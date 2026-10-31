@@ -1,0 +1,29 @@
+{
+  "project_info": {
+    "project_number": "287686845871",
+    "project_id": "flutter-cuanlist",
+    "storage_bucket": "flutter-cuanlist.firebasestorage.app"
+  },
+  "client": [
+    {
+      "client_info": {
+        "mobilesdk_app_id": "1:287686845871:android:f4e7d74236c94dd71cbb5a",
+        "android_client_info": {
+          "package_name": "com.example.cuanlist"
+        }
+      },
+      "oauth_client": [],
+      "api_key": [
+        {
+          "current_key": "AIzaSyAywJQimytEjODyLsYCaVuGsdIEG-wsEyg"
+        }
+      ],
+      "services": {
+        "appinvite_service": {
+          "other_platform_oauth_client": []
+        }
+      }
+    }
+  ],
+  "configuration_version": "1"
+}

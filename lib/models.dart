@@ -1,0 +1,294 @@
+import 'package:cloud_firestore/cloud_firestore.dart';
+
+/// Nilai konstanta yang disimpan sebagai string di Firestore.
+class WalletType {
+  static const cash = 'cash';
+  static const bank = 'bank';
+  static const ewallet = 'ewallet';
+}
+
+class TxType {
+  static const income = 'income';
+  static const expense = 'expense';
+  static const transfer = 'transfer';
+}
+
+class Role {
+  static const owner = 'owner';
+  static const editor = 'editor';
+  static const viewer = 'viewer';
+}
+
+class InvitationStatus {
+  static const pending = 'pending';
+  static const accepted = 'accepted';
+}
+
+DateTime? _ts(dynamic v) => v is Timestamp ? v.toDate() : null;
+
+// ---------------------------------------------------------------- Wallet
+class Wallet {
+  final String id;
+  final String name;
+  final String type; // WalletType
+  final int balance; // rupiah utuh
+  final String ownerId;
+  final Map<String, String> members; // uid -> Role
+  final List<String> memberIds;
+  final String? accountNumber; // nomor rekening/e-wallet (string, opsional)
+  final DateTime? createdAt;
+
+  const Wallet({
+    required this.id,
+    required this.name,
+    required this.type,
+    required this.balance,
+    required this.ownerId,
+    required this.members,
+    required this.memberIds,
+    this.accountNumber,
+    this.createdAt,
+  });
+
+  factory Wallet.fromDoc(DocumentSnapshot<Map<String, dynamic>> d) {
+    final m = d.data()!;
+    return Wallet(
+      id: d.id,
+      name: m['name'] as String,
+      type: m['type'] as String,
+      balance: (m['balance'] as num).toInt(),
+      ownerId: m['ownerId'] as String,
+      members: Map<String, String>.from(m['members'] ?? {}),
+      memberIds: List<String>.from(m['memberIds'] ?? []),
+      accountNumber: m['accountNumber'] as String?,
+      createdAt: _ts(m['createdAt']),
+    );
+  }
+
+  String roleOf(String uid) => members[uid] ?? '';
+  bool canWrite(String uid) => roleOf(uid) == Role.owner || roleOf(uid) == Role.editor;
+  bool isOwner(String uid) => ownerId == uid;
+  bool get isShared => memberIds.length > 1;
+}
+
+// -------------------------------------------------------------- Category
+class CuanCategory {
+  final String id;
+  final String name;
+  final String type; // TxType.income | TxType.expense
+  final String? icon;
+
+  const CuanCategory({
+    required this.id,
+    required this.name,
+    required this.type,
+    this.icon,
+  });
+
+  factory CuanCategory.fromDoc(DocumentSnapshot<Map<String, dynamic>> d) {
+    final m = d.data()!;
+    return CuanCategory(
+      id: d.id,
+      name: m['name'] as String,
+      type: m['type'] as String,
+      icon: m['icon'] as String?,
+    );
+  }
+
+  Map<String, dynamic> toMap() => {
+        'name': name,
+        'type': type,
+        'icon': icon,
+      };
+}
+
+// -------------------------------------------------------------- Reminder
+/// Tagihan rutin bulanan. Disimpan di users/{uid}/reminders.
+class Reminder {
+  final String id;
+  final String name; // mis. "Bayar kos"
+  final String walletId; // dompet yang dipakai membayar
+  final String? categoryId;
+  final String? categoryName; // snapshot
+  final int? amount; // perkiraan nominal, opsional
+  final int dayOfMonth; // 1-31 (dipotong ke hari terakhir bulan bila perlu)
+  final String note;
+  final bool active;
+
+  const Reminder({
+    required this.id,
+    required this.name,
+    required this.walletId,
+    required this.dayOfMonth,
+    this.categoryId,
+    this.categoryName,
+    this.amount,
+    this.note = '',
+    this.active = true,
+  });
+
+  factory Reminder.fromDoc(DocumentSnapshot<Map<String, dynamic>> d) {
+    final m = d.data()!;
+    return Reminder(
+      id: d.id,
+      name: m['name'] as String,
+      walletId: m['walletId'] as String,
+      categoryId: m['categoryId'] as String?,
+      categoryName: m['categoryName'] as String?,
+      amount: (m['amount'] as num?)?.toInt(),
+      dayOfMonth: (m['dayOfMonth'] as num).toInt(),
+      note: (m['note'] as String?) ?? '',
+      active: (m['active'] as bool?) ?? true,
+    );
+  }
+
+  Map<String, dynamic> toMap() => {
+        'name': name.trim(),
+        'walletId': walletId,
+        'categoryId': categoryId,
+        'categoryName': categoryName,
+        'amount': amount,
+        'dayOfMonth': dayOfMonth,
+        'note': note.trim(),
+        'active': active,
+      };
+
+  /// Tanggal jatuh tempo berikutnya (hari ini dihitung masih jatuh tempo).
+  DateTime nextDue(DateTime now) {
+    DateTime inMonth(int y, int m) {
+      final last = DateTime(y, m + 1, 0).day;
+      return DateTime(y, m, dayOfMonth > last ? last : dayOfMonth);
+    }
+
+    final today = DateTime(now.year, now.month, now.day);
+    final thisMonth = inMonth(now.year, now.month);
+    return thisMonth.isBefore(today) ? inMonth(now.year, now.month + 1) : thisMonth;
+  }
+}
+
+// ----------------------------------------------------------- Transaction
+class CuanTransaction {
+  final String id;
+  final String walletId;
+  final String type; // TxType
+  final int amount; // selalu positif
+  final String? categoryId;
+  final String? categoryName; // snapshot nama kategori saat transaksi dibuat
+  final DateTime date;
+  final String note;
+  final String createdBy;
+  final DateTime? createdAt;
+
+  // Khusus transfer / top up
+  final String? direction; // 'out' | 'in'
+  final String? counterWalletId; // dompet lawan
+  final String? transferId;
+
+  const CuanTransaction({
+    required this.id,
+    required this.walletId,
+    required this.type,
+    required this.amount,
+    required this.date,
+    required this.createdBy,
+    this.categoryId,
+    this.categoryName,
+    this.note = '',
+    this.createdAt,
+    this.direction,
+    this.counterWalletId,
+    this.transferId,
+  });
+
+  factory CuanTransaction.fromDoc(DocumentSnapshot<Map<String, dynamic>> d) {
+    final m = d.data()!;
+    return CuanTransaction(
+      id: d.id,
+      walletId: m['walletId'] as String,
+      type: m['type'] as String,
+      amount: (m['amount'] as num).toInt(),
+      categoryId: m['categoryId'] as String?,
+      categoryName: m['categoryName'] as String?,
+      date: (m['date'] as Timestamp).toDate(),
+      note: (m['note'] as String?) ?? '',
+      createdBy: m['createdBy'] as String,
+      createdAt: _ts(m['createdAt']),
+      direction: m['direction'] as String?,
+      counterWalletId: m['counterWalletId'] as String?,
+      transferId: m['transferId'] as String?,
+    );
+  }
+
+  /// Pengaruh transaksi ini terhadap saldo dompetnya (bertanda).
+  int get signedAmount {
+    switch (type) {
+      case TxType.income:
+        return amount;
+      case TxType.expense:
+        return -amount;
+      default:
+        return direction == 'in' ? amount : -amount;
+    }
+  }
+
+  bool get isTransfer => type == TxType.transfer;
+}
+
+// ------------------------------------------------------------ Invitation
+class Invitation {
+  final String id; // {walletId}_{email}
+  final String walletId;
+  final String walletName;
+  final String invitedBy;
+  final String inviteeEmail;
+  final String role;
+  final String status;
+
+  const Invitation({
+    required this.id,
+    required this.walletId,
+    required this.walletName,
+    required this.invitedBy,
+    required this.inviteeEmail,
+    required this.role,
+    required this.status,
+  });
+
+  factory Invitation.fromDoc(DocumentSnapshot<Map<String, dynamic>> d) {
+    final m = d.data()!;
+    return Invitation(
+      id: d.id,
+      walletId: m['walletId'] as String,
+      walletName: m['walletName'] as String,
+      invitedBy: m['invitedBy'] as String,
+      inviteeEmail: m['inviteeEmail'] as String,
+      role: m['role'] as String,
+      status: m['status'] as String,
+    );
+  }
+}
+
+// ---------------------------------------------------------------- Report
+class CashflowReport {
+  final int income;
+  final int expense;
+  final Map<String, int> expenseByCategory;
+  final Map<DateTime, int> netByDay;
+  final List<CuanTransaction> transactions;
+
+  const CashflowReport({
+    required this.income,
+    required this.expense,
+    required this.expenseByCategory,
+    required this.netByDay,
+    required this.transactions,
+  });
+
+  int get net => income - expense;
+
+  /// Persentase pengeluaran per kategori (0-100).
+  Map<String, double> get expensePercent => {
+        for (final e in expenseByCategory.entries)
+          e.key: expense == 0 ? 0 : e.value * 100 / expense,
+      };
+}

@@ -1,0 +1,513 @@
+import 'package:cloud_firestore/cloud_firestore.dart';
+
+import 'models.dart';
+
+class InsufficientBalance implements Exception {
+  final int balance;
+  final int needed;
+  InsufficientBalance(this.balance, this.needed);
+  @override
+  String toString() => 'Saldo tidak cukup (saldo: $balance, dibutuhkan: $needed)';
+}
+
+/// Lapisan akses data Cuanlist. Semua perubahan saldo dilakukan atomik
+/// (runTransaction) bersama pencatatan transaksinya.
+class CuanlistDb {
+  CuanlistDb({FirebaseFirestore? db}) : _db = db ?? FirebaseFirestore.instance;
+  final FirebaseFirestore _db;
+
+  // ---------------------------------------------------------- referensi
+  CollectionReference<Map<String, dynamic>> get _users => _db.collection('users');
+  CollectionReference<Map<String, dynamic>> get _wallets => _db.collection('wallets');
+  CollectionReference<Map<String, dynamic>> get _invites => _db.collection('invitations');
+  CollectionReference<Map<String, dynamic>> _cats(String uid) =>
+      _users.doc(uid).collection('categories');
+  CollectionReference<Map<String, dynamic>> _reminders(String uid) =>
+      _users.doc(uid).collection('reminders');
+  CollectionReference<Map<String, dynamic>> _txs(String walletId) =>
+      _wallets.doc(walletId).collection('transactions');
+
+  static int _effect(String type, String? direction, int amount) {
+    if (type == TxType.income) return amount;
+    if (type == TxType.expense) return -amount;
+    return direction == 'in' ? amount : -amount;
+  }
+
+  // =============================================================== USER
+  /// Panggil sekali setelah registrasi Firebase Auth berhasil.
+  /// Membuat profil, dompet bawaan "Tunai", dan kategori awal.
+  Future<void> bootstrapUser({
+    required String uid,
+    required String email,
+    String? name,
+  }) async {
+    final userRef = _users.doc(uid);
+    if ((await userRef.get()).exists) return; // idempoten
+
+    final batch = _db.batch();
+    batch.set(userRef, {
+      'name': name ?? email.split('@').first,
+      'email': email.toLowerCase(),
+      'createdAt': FieldValue.serverTimestamp(),
+    });
+
+    batch.set(_wallets.doc(), _walletMap(uid, 'Tunai', WalletType.cash, 0));
+
+    const defaults = <(String, String)>[
+      ('Makanan', TxType.expense),
+      ('Transportasi', TxType.expense),
+      ('Tagihan', TxType.expense),
+      ('Hiburan', TxType.expense),
+      ('Uang saku', TxType.income),
+      ('Gaji', TxType.income),
+    ];
+    for (final (n, t) in defaults) {
+      batch.set(_cats(uid).doc(), {'name': n, 'type': t, 'icon': null});
+    }
+    await batch.commit();
+  }
+
+  // ============================================================ WALLET
+  Map<String, dynamic> _walletMap(String uid, String name, String type, int balance,
+          {String? accountNumber}) =>
+      {
+        'name': name.trim(),
+        'accountNumber': accountNumber?.trim(),
+        'type': type,
+        'balance': balance,
+        'ownerId': uid,
+        'members': {uid: Role.owner},
+        'memberIds': [uid],
+        'createdAt': FieldValue.serverTimestamp(),
+        'updatedAt': FieldValue.serverTimestamp(),
+      };
+
+  Future<String> createWallet({
+    required String uid,
+    required String name,
+    required String type,
+    int initialBalance = 0,
+    String? accountNumber,
+  }) async {
+    if (name.trim().isEmpty) throw ArgumentError('Nama dompet wajib diisi');
+    if (initialBalance < 0) throw ArgumentError('Saldo tidak boleh negatif');
+    final ref = await _wallets.add(
+        _walletMap(uid, name, type, initialBalance, accountNumber: accountNumber));
+    return ref.id;
+  }
+
+  /// Hanya pemilik. Saldo tidak diubah di sini (berubah lewat transaksi).
+  Future<void> updateWallet(String walletId,
+      {String? name, String? type, String? accountNumber}) {
+    return _wallets.doc(walletId).update({
+      if (name != null) 'name': name.trim(),
+      if (type != null) 'type': type,
+      if (accountNumber != null) 'accountNumber': accountNumber.trim(),
+      'updatedAt': FieldValue.serverTimestamp(),
+    });
+  }
+
+  /// Hanya pemilik. Menghapus dompet beserta seluruh transaksinya.
+  /// Catatan: sisi lawan dari transfer (di dompet lain) tidak ikut terhapus.
+  Future<void> deleteWallet(String walletId) async {
+    while (true) {
+      final snap = await _txs(walletId).limit(400).get();
+      if (snap.docs.isEmpty) break;
+      final batch = _db.batch();
+      for (final d in snap.docs) {
+        batch.delete(d.reference);
+      }
+      await batch.commit();
+    }
+    await _wallets.doc(walletId).delete();
+  }
+
+  Stream<List<Wallet>> watchWallets(String uid) => _wallets
+      .where('memberIds', arrayContains: uid)
+      .snapshots()
+      .map((s) => s.docs.map(Wallet.fromDoc).toList()
+        ..sort((a, b) => (a.createdAt ?? DateTime(0)).compareTo(b.createdAt ?? DateTime(0))));
+
+  // ========================================================== CATEGORY
+  Stream<List<CuanCategory>> watchCategories(String uid, {String? type}) {
+    Query<Map<String, dynamic>> q = _cats(uid);
+    if (type != null) q = q.where('type', isEqualTo: type);
+    return q.snapshots().map((s) => s.docs.map(CuanCategory.fromDoc).toList()
+      ..sort((a, b) => a.name.compareTo(b.name)));
+  }
+
+  Future<String> addCategory(String uid, CuanCategory c) async =>
+      (await _cats(uid).add(c.toMap())).id;
+
+  Future<void> updateCategory(String uid, CuanCategory c) =>
+      _cats(uid).doc(c.id).update(c.toMap());
+
+  /// Transaksi lama tetap aman karena menyimpan snapshot nama kategori.
+  Future<void> deleteCategory(String uid, String categoryId) =>
+      _cats(uid).doc(categoryId).delete();
+
+  // =========================================================== REMINDER
+  Stream<List<Reminder>> watchReminders(String uid) => _reminders(uid)
+      .snapshots()
+      .map((s) => s.docs.map(Reminder.fromDoc).toList());
+
+  Future<String> addReminder(String uid, Reminder r) async {
+    if (r.name.trim().isEmpty) throw ArgumentError('Nama tagihan wajib diisi');
+    if (r.dayOfMonth < 1 || r.dayOfMonth > 31) throw ArgumentError('Tanggal 1-31');
+    return (await _reminders(uid).add({
+      ...r.toMap(),
+      'createdAt': FieldValue.serverTimestamp(),
+    }))
+        .id;
+  }
+
+  Future<void> updateReminder(String uid, Reminder r) =>
+      _reminders(uid).doc(r.id).update(r.toMap());
+
+  Future<void> deleteReminder(String uid, String reminderId) =>
+      _reminders(uid).doc(reminderId).delete();
+
+  /// Bayar tagihan: mencatat pengeluaran dari dompet & kategori pada reminder.
+  /// [amount] wajib diisi bila reminder tidak punya nominal perkiraan.
+  Future<void> payReminder({
+    required String uid,
+    required Reminder reminder,
+    int? amount,
+    DateTime? date,
+  }) {
+    final nominal = amount ?? reminder.amount;
+    if (nominal == null) throw ArgumentError('Nominal belum diisi');
+    return addTransaction(
+      uid: uid,
+      walletId: reminder.walletId,
+      type: TxType.expense,
+      amount: nominal,
+      date: date ?? DateTime.now(),
+      categoryId: reminder.categoryId,
+      categoryName: reminder.categoryName,
+      note: reminder.name,
+    );
+  }
+
+  // ===================================================== TRANSACTIONS
+  /// Catat pemasukan / pengeluaran + update saldo secara atomik.
+  Future<void> addTransaction({
+    required String uid,
+    required String walletId,
+    required String type, // income | expense
+    required int amount,
+    required DateTime date,
+    String? categoryId,
+    String? categoryName,
+    String note = '',
+  }) async {
+    if (type != TxType.income && type != TxType.expense) {
+      throw ArgumentError('Gunakan transfer() untuk top up antar dompet');
+    }
+    if (amount <= 0) throw ArgumentError('Nominal harus lebih dari 0');
+
+    final wRef = _wallets.doc(walletId);
+    final tRef = _txs(walletId).doc();
+
+    await _db.runTransaction((t) async {
+      final w = await t.get(wRef);
+      if (!w.exists) throw StateError('Dompet tidak ditemukan');
+      final balance = (w['balance'] as num).toInt();
+      final next = balance + _effect(type, null, amount);
+      if (next < 0) throw InsufficientBalance(balance, amount);
+
+      t.update(wRef, {'balance': next, 'updatedAt': FieldValue.serverTimestamp()});
+      t.set(tRef, {
+        'walletId': walletId,
+        'type': type,
+        'amount': amount,
+        'categoryId': categoryId,
+        'categoryName': categoryName,
+        'date': Timestamp.fromDate(date),
+        'note': note.trim(),
+        'createdBy': uid,
+        'createdAt': FieldValue.serverTimestamp(),
+      });
+    });
+  }
+
+  /// Top up / pindah saldo antar dompet. Dua dokumen (keluar & masuk) dengan
+  /// transferId sama, dan dua saldo diperbarui dalam satu transaksi.
+  Future<void> transfer({
+    required String uid,
+    required String fromWalletId,
+    required String toWalletId,
+    required int amount,
+    required DateTime date,
+    String note = '',
+  }) async {
+    if (amount <= 0) throw ArgumentError('Nominal harus lebih dari 0');
+    if (fromWalletId == toWalletId) throw ArgumentError('Dompet sumber dan tujuan sama');
+
+    final transferId = _wallets.doc().id;
+    final fromRef = _wallets.doc(fromWalletId);
+    final toRef = _wallets.doc(toWalletId);
+    final outRef = _txs(fromWalletId).doc('${transferId}_out');
+    final inRef = _txs(toWalletId).doc('${transferId}_in');
+
+    await _db.runTransaction((t) async {
+      final from = await t.get(fromRef);
+      final to = await t.get(toRef);
+      if (!from.exists || !to.exists) throw StateError('Dompet tidak ditemukan');
+
+      final fromBal = (from['balance'] as num).toInt();
+      final toBal = (to['balance'] as num).toInt();
+      if (fromBal < amount) throw InsufficientBalance(fromBal, amount);
+
+      final stamp = FieldValue.serverTimestamp();
+      t.update(fromRef, {'balance': fromBal - amount, 'updatedAt': stamp});
+      t.update(toRef, {'balance': toBal + amount, 'updatedAt': stamp});
+
+      Map<String, dynamic> side(String wId, String dir, String counter) => {
+            'walletId': wId,
+            'type': TxType.transfer,
+            'direction': dir,
+            'counterWalletId': counter,
+            'transferId': transferId,
+            'amount': amount,
+            'categoryId': null,
+            'categoryName': null,
+            'date': Timestamp.fromDate(date),
+            'note': note.trim(),
+            'createdBy': uid,
+            'createdAt': stamp,
+          };
+      t.set(outRef, side(fromWalletId, 'out', toWalletId));
+      t.set(inRef, side(toWalletId, 'in', fromWalletId));
+    });
+  }
+
+  /// Ubah pemasukan/pengeluaran (dompet & tipe tidak berubah). Saldo disesuaikan.
+  Future<void> updateTransaction(
+    CuanTransaction old, {
+    required int amount,
+    required DateTime date,
+    String? categoryId,
+    String? categoryName,
+    String? note,
+  }) async {
+    if (old.isTransfer) throw ArgumentError('Transfer tidak dapat diedit; hapus lalu buat ulang');
+    if (amount <= 0) throw ArgumentError('Nominal harus lebih dari 0');
+
+    final wRef = _wallets.doc(old.walletId);
+    final tRef = _txs(old.walletId).doc(old.id);
+
+    await _db.runTransaction((t) async {
+      final w = await t.get(wRef);
+      final balance = (w['balance'] as num).toInt();
+      final next = balance -
+          _effect(old.type, null, old.amount) +
+          _effect(old.type, null, amount);
+      if (next < 0) throw InsufficientBalance(balance, amount);
+
+      t.update(wRef, {'balance': next, 'updatedAt': FieldValue.serverTimestamp()});
+      t.update(tRef, {
+        'amount': amount,
+        'date': Timestamp.fromDate(date),
+        'categoryId': categoryId,
+        'categoryName': categoryName,
+        'note': (note ?? old.note).trim(),
+      });
+    });
+  }
+
+  /// Hapus transaksi dan kembalikan pengaruhnya pada saldo.
+  /// Untuk transfer, kedua sisi dihapus sekaligus.
+  Future<void> deleteTransaction(CuanTransaction tx) async {
+    final wRef = _wallets.doc(tx.walletId);
+    final tRef = _txs(tx.walletId).doc(tx.id);
+
+    DocumentReference<Map<String, dynamic>>? cwRef;
+    DocumentReference<Map<String, dynamic>>? ctRef;
+    String? counterDir;
+    if (tx.isTransfer) {
+      counterDir = tx.direction == 'out' ? 'in' : 'out';
+      cwRef = _wallets.doc(tx.counterWalletId);
+      ctRef = _txs(tx.counterWalletId!).doc('${tx.transferId}_$counterDir');
+    }
+
+    await _db.runTransaction((t) async {
+      final w = await t.get(wRef);
+      final cw = cwRef == null ? null : await t.get(cwRef);
+
+      final next = (w['balance'] as num).toInt() - tx.signedAmount;
+      if (next < 0) throw InsufficientBalance((w['balance'] as num).toInt(), tx.amount);
+      t.update(wRef, {'balance': next, 'updatedAt': FieldValue.serverTimestamp()});
+      t.delete(tRef);
+
+      if (cw != null && cw.exists) {
+        final cNext = (cw['balance'] as num).toInt() -
+            _effect(TxType.transfer, counterDir, tx.amount);
+        if (cNext < 0) {
+          throw InsufficientBalance((cw['balance'] as num).toInt(), tx.amount);
+        }
+        t.update(cwRef!, {'balance': cNext, 'updatedAt': FieldValue.serverTimestamp()});
+        t.delete(ctRef!);
+      }
+    });
+  }
+
+  /// Riwayat transaksi. [walletIds] maksimal 30 (batas whereIn Firestore).
+  /// Pencarian teks ("Cari transaksi...") difilter di sisi klien.
+  Stream<List<CuanTransaction>> watchTransactions({
+    required List<String> walletIds,
+    String? type,
+    DateTime? from,
+    DateTime? to,
+    int limit = 100,
+  }) {
+    if (walletIds.isEmpty) return Stream.value(const []);
+    return _txQuery(walletIds, type: type, from: from, to: to, limit: limit)
+        .snapshots()
+        .map((s) => s.docs.map(CuanTransaction.fromDoc).toList());
+  }
+
+  Query<Map<String, dynamic>> _txQuery(
+    List<String> walletIds, {
+    String? type,
+    DateTime? from,
+    DateTime? to,
+    int? limit,
+  }) {
+    Query<Map<String, dynamic>> q =
+        _db.collectionGroup('transactions').where('walletId', whereIn: walletIds);
+    if (type != null) q = q.where('type', isEqualTo: type);
+    if (from != null) q = q.where('date', isGreaterThanOrEqualTo: Timestamp.fromDate(from));
+    if (to != null) q = q.where('date', isLessThan: Timestamp.fromDate(to));
+    q = q.orderBy('date', descending: true);
+    if (limit != null) q = q.limit(limit);
+    return q;
+  }
+
+  // =============================================================== LAPORAN
+  /// Laporan arus kas. Transfer antar dompet TIDAK dihitung sebagai
+  /// pemasukan/pengeluaran. [categoryId] difilter di sisi klien.
+  Future<CashflowReport> buildReport({
+    required List<String> walletIds,
+    required DateTime from,
+    required DateTime to, // eksklusif
+    String? categoryId,
+  }) async {
+    final all = <CuanTransaction>[];
+    for (var i = 0; i < walletIds.length; i += 30) {
+      final chunk = walletIds.sublist(i, i + 30 > walletIds.length ? walletIds.length : i + 30);
+      final snap = await _txQuery(chunk, from: from, to: to).get();
+      all.addAll(snap.docs.map(CuanTransaction.fromDoc));
+    }
+
+    final txs = all
+        .where((t) => !t.isTransfer)
+        .where((t) => categoryId == null || t.categoryId == categoryId)
+        .toList()
+      ..sort((a, b) => b.date.compareTo(a.date));
+
+    var income = 0, expense = 0;
+    final byCat = <String, int>{};
+    final byDay = <DateTime, int>{};
+    for (final t in txs) {
+      final day = DateTime(t.date.year, t.date.month, t.date.day);
+      byDay[day] = (byDay[day] ?? 0) + t.signedAmount;
+      if (t.type == TxType.income) {
+        income += t.amount;
+      } else {
+        expense += t.amount;
+        final key = t.categoryName ?? 'Tanpa kategori';
+        byCat[key] = (byCat[key] ?? 0) + t.amount;
+      }
+    }
+    return CashflowReport(
+      income: income,
+      expense: expense,
+      expenseByCategory: byCat,
+      netByDay: byDay,
+      transactions: txs,
+    );
+  }
+
+  /// Isi file CSV untuk tombol "Unduh Laporan (CSV)".
+  String toCsv(List<CuanTransaction> txs, {Map<String, String> walletNames = const {}}) {
+    String esc(String s) => '"${s.replaceAll('"', '""')}"';
+    final b = StringBuffer('Tanggal,Dompet,Jenis,Kategori,Nominal,Keterangan\n');
+    for (final t in txs) {
+      final d = t.date;
+      final date =
+          '${d.year}-${d.month.toString().padLeft(2, '0')}-${d.day.toString().padLeft(2, '0')}';
+      b.writeln([
+        date,
+        esc(walletNames[t.walletId] ?? t.walletId),
+        t.type,
+        esc(t.categoryName ?? ''),
+        t.signedAmount,
+        esc(t.note),
+      ].join(','));
+    }
+    return b.toString();
+  }
+
+  // ============================================================ KOLABORASI
+  static String invitationId(String walletId, String email) =>
+      '${walletId}_${email.trim().toLowerCase()}';
+
+  /// Hanya pemilik dompet.
+  Future<void> inviteCollaborator({
+    required String uid,
+    required String selfEmail,
+    required Wallet wallet,
+    required String email,
+    String role = Role.editor,
+  }) async {
+    final e = email.trim().toLowerCase();
+    if (!RegExp(r'^[^@\s]+@[^@\s]+\.[^@\s]+$').hasMatch(e)) {
+      throw ArgumentError('Format email tidak valid');
+    }
+    if (e == selfEmail.toLowerCase()) throw ArgumentError('Tidak bisa mengundang diri sendiri');
+
+    final ref = _invites.doc(invitationId(wallet.id, e));
+    await ref.delete(); // bersihkan undangan lama (aturan mengizinkan doc kosong)
+    await ref.set({
+      'walletId': wallet.id,
+      'walletName': wallet.name,
+      'invitedBy': uid,
+      'inviteeEmail': e,
+      'role': role,
+      'status': InvitationStatus.pending,
+      'createdAt': FieldValue.serverTimestamp(),
+    });
+  }
+
+  Stream<List<Invitation>> watchMyInvitations(String email) => _invites
+      .where('inviteeEmail', isEqualTo: email.toLowerCase())
+      .where('status', isEqualTo: InvitationStatus.pending)
+      .snapshots()
+      .map((s) => s.docs.map(Invitation.fromDoc).toList());
+
+  Future<void> acceptInvitation(Invitation inv, String uid) async {
+    final batch = _db.batch();
+    batch.update(_wallets.doc(inv.walletId), {
+      'memberIds': FieldValue.arrayUnion([uid]),
+      'members.$uid': inv.role,
+    });
+    batch.update(_invites.doc(inv.id), {'status': InvitationStatus.accepted});
+    await batch.commit();
+  }
+
+  /// Ditolak = dokumen undangan dihapus (sesuai flowchart Gambar 3).
+  Future<void> rejectInvitation(String invitationId) =>
+      _invites.doc(invitationId).delete();
+
+  /// Hanya pemilik.
+  Future<void> removeMember(String walletId, String memberUid) =>
+      _wallets.doc(walletId).update({
+        'memberIds': FieldValue.arrayRemove([memberUid]),
+        'members.$memberUid': FieldValue.delete(),
+      });
+
+  /// Hanya pemilik.
+  Future<void> changeRole(String walletId, String memberUid, String role) =>
+      _wallets.doc(walletId).update({'members.$memberUid': role});
+}
