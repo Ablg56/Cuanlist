@@ -1,0 +1,57 @@
+import 'package:flutter/material.dart';
+import 'package:go_router/go_router.dart';
+import 'package:flutter_bloc/flutter_bloc.dart';
+
+import '../views/wrapper.dart';
+import '../views/beranda.dart';
+import '../views/history_transaksi.dart';
+import '../views/tambah_transaksi.dart';
+import '../views/laporan.dart';
+import '../views/akun.dart';
+
+// Kunci global untuk navigasi ShellRoute
+final _rootNavigatorKey = GlobalKey<NavigatorState>();
+final _shellNavigatorKey = GlobalKey<NavigatorState>();
+
+final GoRouter appRouter = GoRouter(
+  navigatorKey: _rootNavigatorKey,
+  initialLocation: '/beranda',
+  routes: [
+    // ShellRoute berfungsi membungkus halaman-halaman yang memiliki BottomNavigationBar
+    ShellRoute(
+      navigatorKey: _shellNavigatorKey,
+      builder: (context, state, child) {
+        return Wrapper(
+          child: child,
+        );
+      },
+      routes: [
+        GoRoute(
+          path: '/beranda',
+          parentNavigatorKey: _shellNavigatorKey,
+          builder: (context, state) => const Beranda(),
+        ),
+        GoRoute(
+          path: '/history-transaksi',
+          parentNavigatorKey: _shellNavigatorKey,
+          builder: (context, state) => const HistoryTransaksi(),
+        ),
+        GoRoute(
+          path: '/tambah-transaksi',
+          parentNavigatorKey: _shellNavigatorKey,
+          builder: (context, state) => const TambahTransaksi(),
+        ),
+        GoRoute(
+          path: '/laporan',
+          parentNavigatorKey: _shellNavigatorKey,
+          builder: (context, state) => const Laporan(),
+        ),
+        GoRoute(
+          path: '/akun',
+          parentNavigatorKey: _shellNavigatorKey,
+          builder: (context, state) => const Akun(),
+        ),
+      ],
+    ),
+  ],
+);
