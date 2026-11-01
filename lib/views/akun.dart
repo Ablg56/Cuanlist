@@ -36,7 +36,7 @@ class AkunState extends State<Akun> {
   Widget build(BuildContext context) {
     return Scaffold(
       appBar: AppBar(
-        title: const Text('Template Stateful'),
+        title: const Text('Template akun'),
       ),
       body: Center(
         child: Column(

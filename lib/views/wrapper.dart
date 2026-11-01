@@ -58,16 +58,18 @@ class Wrapper extends StatelessWidget {
 
       floatingActionButton: FloatingActionButton(
         onPressed: () => context.go('/tambah-transaksi'),
-        backgroundColor:
-            Colors.white,
+        backgroundColor: Colors.white,
         elevation: 0.0,
         shape: const CircleBorder(),
-        child: Icon(
-          Icons.add_circle_outlined,
-          size: 60,
-          color: _calculateSelectedIndex(context) == 2
-              ? ColorsPalet.primaryNavy
-              : Colors.black54,
+        child: FittedBox(
+          fit: BoxFit.contain,
+          child: Icon(
+            Icons.add_circle_outlined,
+            color: _calculateSelectedIndex(context) == 2
+                ? ColorsPalet.primaryNavy
+                : Colors.black54,
+            size: 75,
+          ),
         ),
       ),
       floatingActionButtonLocation: FloatingActionButtonLocation.centerDocked,
@@ -75,7 +77,6 @@ class Wrapper extends StatelessWidget {
       bottomNavigationBar: BottomAppBar(
         color: Colors.white,
         shape: const CircularNotchedRectangle(),
-        notchMargin: 8.0,
         elevation: 10,
         child: SizedBox(
           height: 60,
@@ -84,7 +85,9 @@ class Wrapper extends StatelessWidget {
             children: [
               _buildNavItem(
                 context: context,
-                icon: Icons.home,
+                icon: _calculateSelectedIndex(context) == 0
+                    ? Icons.dashboard
+                    : Icons.dashboard_outlined,
                 label: 'Beranda',
                 index: 0,
                 route: '/beranda',
@@ -92,7 +95,9 @@ class Wrapper extends StatelessWidget {
 
               _buildNavItem(
                 context: context,
-                icon: Icons.format_list_bulleted,
+                icon: _calculateSelectedIndex(context) == 1
+                    ? Icons.receipt_long
+                    : Icons.receipt_long_outlined,
                 label: 'Transaksi',
                 index: 1,
                 route: '/history-transaksi',
@@ -102,7 +107,9 @@ class Wrapper extends StatelessWidget {
 
               _buildNavItem(
                 context: context,
-                icon: Icons.bar_chart,
+                icon: _calculateSelectedIndex(context) == 3
+                    ? Icons.analytics
+                    : Icons.analytics_outlined,
                 label: 'Laporan',
                 index: 3,
                 route: '/laporan',
@@ -110,7 +117,9 @@ class Wrapper extends StatelessWidget {
 
               _buildNavItem(
                 context: context,
-                icon: Icons.person,
+                icon: _calculateSelectedIndex(context) == 4
+                    ? Icons.person
+                    : Icons.person_outlined,
                 label: 'Akun',
                 index: 4,
                 route: '/akun',
