@@ -1,5 +1,7 @@
 import 'package:flutter/material.dart';
 
+import 'widget/appbar_beranda.dart';
+
 // 1. Definisikan StatefulWidget
 class HistoryTransaksi extends StatefulWidget {
   const HistoryTransaksi({super.key});
@@ -8,7 +10,6 @@ class HistoryTransaksi extends StatefulWidget {
   State<HistoryTransaksi> createState() => _HistoryTransaksiState();
 }
 
-// 2. Definisikan State-nya
 class _HistoryTransaksiState extends State<HistoryTransaksi> {
   int _counter = 0;
 
@@ -24,7 +25,6 @@ class _HistoryTransaksiState extends State<HistoryTransaksi> {
     super.dispose();
   }
 
-  // --- FUNGSI / LOGIKA ---
   void _incrementCounter() {
     setState(() {
       // Mengubah state dan memerintahkan UI untuk merender ulang
@@ -35,16 +35,18 @@ class _HistoryTransaksiState extends State<HistoryTransaksi> {
   @override
   Widget build(BuildContext context) {
     return Scaffold(
-      appBar: AppBar(
-        title: const Text('Template history'),
+      appBar: CustomAppBar(
+        namaUser: 'Muhammad Felix',
+        imageUrl: 'https://encrypted-tbn0.gstatic.com/images?q=tbn:ANd9GcQCCki3YEfSOAQF7CTXlzes9B8gjnTYlAnJ3iXOThQpDQ&s=10',
+        onNotificationTap: () {
+          // Aksi ketika ikon notifikasi ditekan
+        },
       ),
       body: Center(
         child: Column(
           mainAxisAlignment: MainAxisAlignment.center,
           children: [
-            const Text(
-              'Tombol telah ditekan sebanyak:',
-            ),
+            const Text('Tombol telah ditekan sebanyak:'),
             Text(
               '$_counter',
               style: Theme.of(context).textTheme.headlineMedium,
