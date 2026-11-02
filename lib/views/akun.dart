@@ -1,61 +1,511 @@
 import 'package:flutter/material.dart';
 
-// 1. Definisikan StatefulWidget
-class Akun extends StatefulWidget {
+import '../palete/color_palet.dart';
+
+class Akun extends StatelessWidget {
   const Akun({super.key});
 
-  @override
-  State<Akun> createState() => AkunState();
-}
-
-// 2. Definisikan State-nya
-class AkunState extends State<Akun> {
-  int _counter = 0;
-
-  @override
-  void initState() {
-    super.initState();
-    // Dipanggil sekali saat widget pertama kali dibuat
-    // Cocok untuk inisialisasi Controller, API call awal, dll.
+  void _toast(BuildContext context, String msg) {
+    ScaffoldMessenger.of(context)
+      ..hideCurrentSnackBar()
+      ..showSnackBar(SnackBar(content: Text(msg)));
   }
 
-  @override
-  void dispose() {
-    super.dispose();
-  }
+  Future<void> _konfirmasiLogout(BuildContext context) async {
+    final yakin = await showDialog<bool>(
+      context: context,
+      builder: (ctx) => AlertDialog(
+        title: const Text('Keluar dari Akun?'),
+        content: const Text('Kamu harus login lagi untuk mengakses data.'),
+        actions: [
+          TextButton(
+            onPressed: () => Navigator.pop(ctx, false),
+            child: const Text('Batal'),
+          ),
+          TextButton(
+            onPressed: () => Navigator.pop(ctx, true),
+            child: const Text(
+              'Keluar',
+              style: TextStyle(color: ColorsPalet.danger),
+            ),
+          ),
+        ],
+      ),
+    );
 
-  // --- FUNGSI / LOGIKA ---
-  void _incrementCounter() {
-    setState(() {
-      // Mengubah state dan memerintahkan UI untuk merender ulang
-      _counter++;
-    });
+    if (yakin == true && context.mounted) {
+      // TODO: await FirebaseAuth.instance.signOut();
+      // TODO: context.go('/login');
+      _toast(context, 'Berhasil keluar');
+    }
   }
 
   @override
   Widget build(BuildContext context) {
     return Scaffold(
-      appBar: AppBar(
-        title: const Text('Template akun'),
-      ),
-      body: Center(
+      backgroundColor: ColorsPalet.backgroundLight,
+      body: SingleChildScrollView(
         child: Column(
-          mainAxisAlignment: MainAxisAlignment.center,
           children: [
-            const Text(
-              'Tombol telah ditekan sebanyak:',
+            const _ProfileHeader(
+              nama: 'Muhammad Felix',
+              email: 'muhfelix@email.com',
+              status: 'Mahasiswa / Personal',
+              dompetAktif: '3',
+              kategori: '14',
+              bergabung: 'Okt 2024',
             ),
-            Text(
-              '$_counter',
-              style: Theme.of(context).textTheme.headlineMedium,
+            Padding(
+              padding: const EdgeInsets.fromLTRB(16, 20, 16, 0),
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [
+                  const _SectionTitle('MANAJEMEN KEUANGAN'),
+                  _MenuCard(
+                    items: [
+                      _MenuItem(
+                        icon: Icons.category_outlined,
+                        iconBg: ColorsPalet.bgIconProfilBlue,
+                        title: 'Kelola Kategori',
+                        subtitle: '14 kategori pemasukan & pengeluaran',
+                        onTap: () => _toast(context, 'Kelola Kategori'),
+                      ),
+                      _MenuItem(
+                        icon: Icons.group_outlined,
+                        iconBg: ColorsPalet.bgIconProfilGreen,
+                        title: 'Kolaborasi Dompet',
+                        subtitle: '1 dompet bersama aktif (Kas Kos)',
+                        badge: 'Aktif',
+                        onTap: () => _toast(context, 'Kolaborasi Dompet'),
+                      ),
+                      _MenuItem(
+                        icon: Icons.calendar_month_outlined,
+                        iconBg: ColorsPalet.bgIconProfilBlue,
+                        title: 'Pengingat Pembayaran Rutin',
+                        subtitle: 'Bayar Kos, Tagihan Wifi',
+                        onTap: () => _toast(context, 'Pengingat Pembayaran'),
+                      ),
+                    ],
+                  ),
+                  const SizedBox(height: 20),
+                  const _SectionTitle('DATA & KEAMANAN'),
+                  _MenuCard(
+                    items: [
+                      _MenuItem(
+                        icon: Icons.person_outline,
+                        iconBg: ColorsPalet.bgIconProfilGreen,
+                        title: 'Edit Profil',
+                        subtitle: 'Edit Profil Anda',
+                        onTap: () => _toast(context, 'Edit Profil'),
+                      ),
+                    ],
+                  ),
+                  const SizedBox(height: 20),
+                  const _SectionTitle('BANTUAN & INFORMASI'),
+                  _MenuCard(
+                    items: [
+                      _MenuItem(
+                        icon: Icons.help_outline,
+                        iconBg: ColorsPalet.bgIconProfilBlue,
+                        title: 'Pusat Bantuan & FAQ',
+                        showArrow: false,
+                        onTap: () => _toast(context, 'Pusat Bantuan'),
+                      ),
+                      _MenuItem(
+                        icon: Icons.info_outline,
+                        iconBg: ColorsPalet.bgIconProfilBlue,
+                        title: 'Tentang Cuanlist',
+                        showArrow: false,
+                        onTap: () => _toast(context, 'Tentang Cuanlist'),
+                      ),
+                    ],
+                  ),
+                  const SizedBox(height: 24),
+                  _LogoutButton(onTap: () => _konfirmasiLogout(context)),
+                  const SizedBox(height: 14),
+                  const Center(
+                    child: Text(
+                      'Cuanlist Indonesia • Versi 2.4.0 (Build 984A)',
+                      style: TextStyle(
+                        fontSize: 12,
+                        color: ColorsPalet.textSecondary,
+                      ),
+                    ),
+                  ),
+                  const SizedBox(height: 70), // ruang untuk tombol + di navbar
+                ],
+              ),
             ),
           ],
         ),
       ),
-      floatingActionButton: FloatingActionButton(
-        onPressed: _incrementCounter,
-        tooltip: 'Tambah',
-        child: const Icon(Icons.add),
+    );
+  }
+}
+
+/// ===================== HEADER =====================
+class _ProfileHeader extends StatelessWidget {
+  final String nama, email, status, dompetAktif, kategori, bergabung;
+
+  const _ProfileHeader({
+    required this.nama,
+    required this.email,
+    required this.status,
+    required this.dompetAktif,
+    required this.kategori,
+    required this.bergabung,
+  });
+
+  @override
+  @override
+  Widget build(BuildContext context) {
+    return GlassCard(
+      width: double.infinity,
+      padding: EdgeInsets.zero, // padding sudah diatur di dalam
+      borderRadius: const BorderRadius.vertical(bottom: Radius.circular(32)),
+      glowAlignment: Alignment.topRight,
+      glowAlpha: 0.30,
+      glowRadius: 1.1,
+      child: SafeArea(
+        bottom: false,
+        child: Padding(
+          padding: const EdgeInsets.fromLTRB(20, 16, 20, 20),
+          child: Column(
+            children: [
+              Row(
+                children: [
+                  _Avatar(),
+                  const SizedBox(width: 16),
+                  Expanded(
+                    child: Column(
+                      crossAxisAlignment: CrossAxisAlignment.start,
+                      children: [
+                        Text(
+                          nama,
+                          style: const TextStyle(
+                            color: Colors.white,
+                            fontSize: 20,
+                            fontWeight: FontWeight.w700,
+                          ),
+                        ),
+                        const SizedBox(height: 2),
+                        Text(
+                          email,
+                          style: const TextStyle(
+                            color: Colors.white70,
+                            fontSize: 13,
+                          ),
+                        ),
+                        const SizedBox(height: 8),
+                        Container(
+                          padding: const EdgeInsets.symmetric(
+                            horizontal: 10,
+                            vertical: 4,
+                          ),
+                          decoration: BoxDecoration(
+                            color: ColorsPalet.labelBg,
+                            borderRadius: BorderRadius.circular(20),
+                          ),
+                          child: Row(
+                            mainAxisSize: MainAxisSize.min,
+                            children: [
+                              const Icon(
+                                Icons.school_outlined,
+                                size: 13,
+                                color: ColorsPalet.mintGreen,
+                              ),
+                              const SizedBox(width: 5),
+                              Text(
+                                status,
+                                style: const TextStyle(
+                                  color: ColorsPalet.mintGreen,
+                                  fontSize: 11,
+                                  fontWeight: FontWeight.w600,
+                                ),
+                              ),
+                            ],
+                          ),
+                        ),
+                      ],
+                    ),
+                  ),
+                ],
+              ),
+              const SizedBox(height: 18),
+              Divider(color: Colors.white.withValues(alpha: 0.12), height: 1),
+              const SizedBox(height: 14),
+              IntrinsicHeight(
+                child: Row(
+                  children: [
+                    _StatItem(value: dompetAktif, label: 'Dompet Aktif'),
+                    _verticalDivider(),
+                    _StatItem(value: kategori, label: 'Kategori'),
+                    _verticalDivider(),
+                    _StatItem(value: bergabung, label: 'Bergabung'),
+                  ],
+                ),
+              ),
+            ],
+          ),
+        ),
+      ),
+    );
+  }
+
+  Widget _verticalDivider() =>
+      VerticalDivider(color: Colors.white.withValues(alpha: 0.12), width: 1);
+}
+
+//foto profil
+class _Avatar extends StatelessWidget {
+  @override
+  Widget build(BuildContext context) {
+    return Stack(
+      clipBehavior: Clip.none,
+      children: [
+        Container(
+          padding: const EdgeInsets.all(3),
+          decoration: const BoxDecoration(
+            shape: BoxShape.circle,
+            color: Colors.white24,
+          ),
+          child: const CircleAvatar(
+            radius: 34,
+            backgroundColor: Color(0xFF2B3A55),
+            // Ganti dengan foto asli:
+            // backgroundImage: NetworkImage(user.photoURL!),
+            child: Icon(Icons.person, size: 38, color: Colors.white70),
+          ),
+        ),
+      ],
+    );
+  }
+}
+
+class _StatItem extends StatelessWidget {
+  final String value, label;
+  const _StatItem({required this.value, required this.label});
+
+  @override
+  Widget build(BuildContext context) {
+    return Expanded(
+      child: Column(
+        children: [
+          Text(
+            value,
+            style: const TextStyle(
+              color: ColorsPalet.mintGreen,
+              fontSize: 16,
+              fontWeight: FontWeight.w800,
+            ),
+          ),
+          const SizedBox(height: 4),
+          Text(
+            label,
+            style: const TextStyle(color: Colors.white70, fontSize: 12),
+          ),
+        ],
+      ),
+    );
+  }
+}
+
+/// ===================== MENU =====================
+class _SectionTitle extends StatelessWidget {
+  final String text;
+  const _SectionTitle(this.text);
+
+  @override
+  Widget build(BuildContext context) {
+    return Padding(
+      padding: const EdgeInsets.only(left: 4, bottom: 5),
+      child: Text(
+        text,
+        style: const TextStyle(
+          fontSize: 12,
+          fontWeight: FontWeight.w700,
+          letterSpacing: 0.6,
+          color: ColorsPalet.textSecondary,
+        ),
+      ),
+    );
+  }
+}
+
+class _MenuItem {
+  final IconData icon;
+  final Color iconBg;
+  final String title;
+  final String? subtitle;
+  final String? badge;
+  final bool showArrow;
+  final VoidCallback onTap;
+
+  const _MenuItem({
+    required this.icon,
+    required this.iconBg,
+    required this.title,
+    required this.onTap,
+    this.subtitle,
+    this.badge,
+    this.showArrow = true,
+  });
+}
+
+class _MenuCard extends StatelessWidget {
+  final List<_MenuItem> items;
+  const _MenuCard({required this.items});
+
+  @override
+  Widget build(BuildContext context) {
+    return Container(
+      decoration: BoxDecoration(
+        color: Colors.white,
+        borderRadius: BorderRadius.circular(16),
+        border: Border.all(color: const Color(0xFFE6E8F0)),
+        boxShadow: [
+          BoxShadow(
+            color: Colors.black.withValues(alpha: 0.04),
+            blurRadius: 10,
+            offset: const Offset(0, 3),
+          ),
+        ],
+      ),
+      child: ClipRRect(
+        borderRadius: BorderRadius.circular(16),
+        child: Column(
+          children: [
+            for (int i = 0; i < items.length; i++) ...[
+              _MenuTile(item: items[i]),
+              if (i != items.length - 1)
+                const Divider(height: 1, color: Color(0xFFF0F1F6)),
+            ],
+          ],
+        ),
+      ),
+    );
+  }
+}
+
+class _MenuTile extends StatelessWidget {
+  final _MenuItem item;
+  const _MenuTile({required this.item});
+
+  @override
+  Widget build(BuildContext context) {
+    return InkWell(
+      onTap: item.onTap,
+      child: Padding(
+        padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 14),
+        child: Row(
+          children: [
+            Container(
+              width: 40,
+              height: 40,
+              decoration: BoxDecoration(
+                color: item.iconBg,
+                borderRadius: BorderRadius.circular(12),
+              ),
+              child: Icon(
+                item.icon,
+                size: 20,
+                color: ColorsPalet.iconProfilBlue,
+              ),
+            ),
+            const SizedBox(width: 14),
+            Expanded(
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [
+                  Text(
+                    item.title,
+                    style: const TextStyle(
+                      fontSize: 15,
+                      fontWeight: FontWeight.w700,
+                      color: ColorsPalet.primaryNavy,
+                    ),
+                  ),
+                  if (item.subtitle != null) ...[
+                    const SizedBox(height: 2),
+                    Text(
+                      item.subtitle!,
+                      style: const TextStyle(
+                        fontSize: 12.5,
+                        color: ColorsPalet.textSecondary,
+                      ),
+                    ),
+                  ],
+                ],
+              ),
+            ),
+            if (item.badge != null)
+              Container(
+                margin: const EdgeInsets.only(right: 6),
+                padding: const EdgeInsets.symmetric(
+                  horizontal: 10,
+                  vertical: 3,
+                ),
+                decoration: BoxDecoration(
+                  color: ColorsPalet.mintGreen,
+                  borderRadius: BorderRadius.circular(20),
+                ),
+                child: Text(
+                  item.badge!,
+                  style: const TextStyle(
+                    fontSize: 11,
+                    fontWeight: FontWeight.w700,
+                    color: ColorsPalet.iconProfilGreen,
+                  ),
+                ),
+              ),
+            if (item.showArrow)
+              const Icon(
+                Icons.chevron_right,
+                size: 22,
+                color: ColorsPalet.textSecondary,
+              ),
+          ],
+        ),
+      ),
+    );
+  }
+}
+
+/// ===================== LOGOUT =====================
+class _LogoutButton extends StatelessWidget {
+  final VoidCallback onTap;
+  const _LogoutButton({required this.onTap});
+
+  @override
+  Widget build(BuildContext context) {
+    return Material(
+      color: ColorsPalet.dangerBg,
+      borderRadius: BorderRadius.circular(14),
+      child: InkWell(
+        onTap: onTap,
+        borderRadius: BorderRadius.circular(14),
+        child: Container(
+          height: 50,
+          decoration: BoxDecoration(
+            borderRadius: BorderRadius.circular(14),
+            border: Border.all(color: ColorsPalet.dangerBorder),
+          ),
+          child: const Row(
+            mainAxisAlignment: MainAxisAlignment.center,
+            children: [
+              Icon(Icons.logout, size: 20, color: ColorsPalet.danger),
+              SizedBox(width: 8),
+              Text(
+                'Keluar dari Akun',
+                style: TextStyle(
+                  fontSize: 15,
+                  fontWeight: FontWeight.w700,
+                  color: ColorsPalet.danger,
+                ),
+              ),
+            ],
+          ),
+        ),
       ),
     );
   }
