@@ -7,6 +7,7 @@ import '../../palete/color_palet.dart';
 import 'widgets/auth_text_field.dart';
 import 'widgets/google_button.dart';
 import 'widgets/primary_button.dart';
+import 'widgets/validators.dart';
 
 class Register extends StatefulWidget {
   const Register({super.key});
@@ -85,14 +86,7 @@ class _RegisterState extends State<Register> {
     return null;
   }
 
-  String? _validateEmail(String? value) {
-    if (value == null || value.trim().isEmpty) return 'Email wajib diisi';
-    final emailRegExp = RegExp(r'^[\w-\.]+@([\w-]+\.)+[\w-]{2,4}$');
-    if (!emailRegExp.hasMatch(value.trim())) {
-      return 'Format email tidak valid';
-    }
-    return null;
-  }
+  String? _validateEmail(String? value) => validateEmail(value);
 
   String? _validatePassword(String? value) {
     if (value == null || value.isEmpty) return 'Kata sandi wajib diisi';
@@ -466,11 +460,11 @@ class _SegmentButton extends StatelessWidget {
                 ? Border.all(color: ColorsPalet.border, width: 1)
                 : null,
             boxShadow: active
-                ? const [
+                ? [
                     BoxShadow(
-                      color: Colors.black12,
+                      color: ColorsPalet.textPrimary.withValues(alpha: 0.08),
                       blurRadius: 4,
-                      offset: Offset(0, 2),
+                      offset: const Offset(0, 2),
                     )
                   ]
                 : null,

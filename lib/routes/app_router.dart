@@ -10,6 +10,7 @@ import '../views/laporan.dart';
 import '../views/akun.dart';
 import '../views/auth/login.dart';
 import '../views/auth/register.dart';
+import '../views/auth/forgot_password.dart';
 
 // Kunci global untuk navigasi ShellRoute
 final _rootNavigatorKey = GlobalKey<NavigatorState>();
@@ -27,6 +28,10 @@ final GoRouter appRouter = GoRouter(
     GoRoute(
       path: '/daftar',
       builder: (context, state) => const Register(),
+    ),
+    GoRoute(
+      path: '/lupa-sandi',
+      builder: (context, state) => const ForgotPassword(),
     ),
     // ShellRoute berfungsi membungkus halaman-halaman yang memiliki BottomNavigationBar
     ShellRoute(
