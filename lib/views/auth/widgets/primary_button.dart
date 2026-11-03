@@ -21,7 +21,8 @@ class PrimaryButton extends StatelessWidget {
     final bool enabled = onPressed != null && !isLoading;
 
     return SizedBox(
-      height: 48,
+      width: double.infinity,
+      height: 52,
       child: ElevatedButton(
         onPressed: enabled ? onPressed : null,
         style: ElevatedButton.styleFrom(
@@ -29,7 +30,7 @@ class PrimaryButton extends StatelessWidget {
           foregroundColor: ColorsPalet.cardWhite,
           disabledBackgroundColor: ColorsPalet.border,
           disabledForegroundColor: ColorsPalet.textSecondary,
-          elevation: enabled ? 0 : 0,
+          elevation: 0,
           shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(8)),
         ),
         child: isLoading
@@ -41,13 +42,15 @@ class PrimaryButton extends StatelessWidget {
                   color: ColorsPalet.cardWhite,
                 ),
               )
-            : Text(
-                label,
-                style: const TextStyle(
-                  fontSize: 14,
-                  fontWeight: FontWeight.w600,
-                  letterSpacing: 0.01,
-                  color: ColorsPalet.cardWhite,
+            : Center(
+                child: Text(
+                  label,
+                  style: const TextStyle(
+                    fontSize: 14,
+                    fontWeight: FontWeight.w600,
+                    letterSpacing: 0.01,
+                    color: ColorsPalet.cardWhite,
+                  ),
                 ),
               ),
       ),

@@ -242,18 +242,8 @@ class _RegisterState extends State<Register> {
                     crossAxisAlignment: CrossAxisAlignment.start,
                     mainAxisSize: MainAxisSize.min,
                     children: [
-                      const Text(
-                        'Nama Lengkap',
-                        style: TextStyle(
-                          fontSize: 12,
-                          fontWeight: FontWeight.w600,
-                          letterSpacing: 0.02,
-                          color: ColorsPalet.textPrimary,
-                        ),
-                      ),
-                      const SizedBox(height: 6),
                       AuthTextField(
-                        label: '',
+                        label: 'Nama Lengkap',
                         hint: 'cth: Muhammad Felix',
                         controller: _nameController,
                         iconLeft: Icons.person_outline,
@@ -261,18 +251,8 @@ class _RegisterState extends State<Register> {
                         validator: _validateName,
                       ),
                       const SizedBox(height: 16),
-                      const Text(
-                        'Email atau No. WhatsApp',
-                        style: TextStyle(
-                          fontSize: 12,
-                          fontWeight: FontWeight.w600,
-                          letterSpacing: 0.02,
-                          color: ColorsPalet.textPrimary,
-                        ),
-                      ),
-                      const SizedBox(height: 6),
                       AuthTextField(
-                        label: '',
+                        label: 'Email',
                         hint: 'nama@email.com atau 0812...',
                         controller: _emailController,
                         iconLeft: Icons.email_outlined,
@@ -281,18 +261,8 @@ class _RegisterState extends State<Register> {
                         validator: _validateEmail,
                       ),
                       const SizedBox(height: 16),
-                      const Text(
-                        'Kata Sandi Baru',
-                        style: TextStyle(
-                          fontSize: 12,
-                          fontWeight: FontWeight.w600,
-                          letterSpacing: 0.02,
-                          color: ColorsPalet.textPrimary,
-                        ),
-                      ),
-                      const SizedBox(height: 6),
                       AuthTextField(
-                        label: '',
+                        label: 'Kata Sandi Baru',
                         hint: 'Minimal 8 karakter (huruf & angka)',
                         controller: _passwordController,
                         iconLeft: Icons.lock_outline,
@@ -301,18 +271,8 @@ class _RegisterState extends State<Register> {
                         validator: _validatePassword,
                       ),
                       const SizedBox(height: 16),
-                      const Text(
-                        'Konfirmasi Kata Sandi',
-                        style: TextStyle(
-                          fontSize: 12,
-                          fontWeight: FontWeight.w600,
-                          letterSpacing: 0.02,
-                          color: ColorsPalet.textPrimary,
-                        ),
-                      ),
-                      const SizedBox(height: 6),
                       AuthTextField(
-                        label: '',
+                        label: 'Konfirmasi Kata Sandi',
                         hint: 'Ulangi kata sandi',
                         controller: _confirmPasswordController,
                         iconLeft: Icons.lock_outline,

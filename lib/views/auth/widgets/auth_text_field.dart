@@ -40,9 +40,6 @@ class _AuthTextFieldState extends State<AuthTextField> {
   }
 
   Color _borderColor(BuildContext context) {
-    final hasError = widget.validator != null &&
-        widget.validator!(widget.controller?.text) != null;
-    if (hasError) return ColorsPalet.error;
     if (FocusScope.of(context).hasFocus) return ColorsPalet.primaryTeal;
     return ColorsPalet.border;
   }
@@ -62,7 +59,7 @@ class _AuthTextFieldState extends State<AuthTextField> {
             color: ColorsPalet.textSecondary,
           ),
         ),
-        const SizedBox(height: 6),
+        const SizedBox(height: 8),
         SizedBox(
           height: 48,
           child: TextFormField(

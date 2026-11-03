@@ -218,18 +218,8 @@ class _LoginState extends State<Login> {
                     crossAxisAlignment: CrossAxisAlignment.start,
                     mainAxisSize: MainAxisSize.min,
                     children: [
-                      const Text(
-                        'Email atau No. Handphone',
-                        style: TextStyle(
-                          fontSize: 12,
-                          fontWeight: FontWeight.w600,
-                          letterSpacing: 0.02,
-                          color: ColorsPalet.textPrimary,
-                        ),
-                      ),
-                      const SizedBox(height: 6),
                       AuthTextField(
-                        label: '',
+                        label: 'Email',
                         hint: 'cth: muhfelix@email.com',
                         controller: _emailController,
                         iconLeft: Icons.email_outlined,
@@ -238,18 +228,8 @@ class _LoginState extends State<Login> {
                         validator: _validateEmail,
                       ),
                       const SizedBox(height: 16),
-                      const Text(
-                        'Kata Sandi',
-                        style: TextStyle(
-                          fontSize: 12,
-                          fontWeight: FontWeight.w600,
-                          letterSpacing: 0.02,
-                          color: ColorsPalet.textPrimary,
-                        ),
-                      ),
-                      const SizedBox(height: 6),
                       AuthTextField(
-                        label: '',
+                        label: 'Kata Sandi',
                         hint: 'Masukkan kata sandi',
                         controller: _passwordController,
                         iconLeft: Icons.lock_outline,

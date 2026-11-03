@@ -141,18 +141,8 @@ class _ForgotPasswordState extends State<ForgotPassword> {
                       ),
                       const SizedBox(height: 20),
                     ] else ...[
-                      const Text(
-                        'Email',
-                        style: TextStyle(
-                          fontSize: 12,
-                          fontWeight: FontWeight.w600,
-                          letterSpacing: 0.02,
-                          color: ColorsPalet.textPrimary,
-                        ),
-                      ),
-                      const SizedBox(height: 6),
                       AuthTextField(
-                        label: '',
+                        label: 'Email',
                         hint: 'cth: muhfelix@email.com',
                         controller: _emailController,
                         iconLeft: Icons.email_outlined,

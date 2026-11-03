@@ -22,7 +22,8 @@ class GoogleButton extends StatelessWidget {
     final bool enabled = onPressed != null && !isLoading;
 
     return SizedBox(
-      height: 48,
+      width: double.infinity,
+      height: 52,
       child: OutlinedButton(
         onPressed: enabled ? onPressed : null,
         style: OutlinedButton.styleFrom(
