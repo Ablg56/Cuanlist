@@ -14,4 +14,11 @@ class ColorsPalet {
     0xFF2ECC71,
   ); // Status Berhasil / Stok Ada
   static const Color ratingStar = Color(0xFFFFC107); // Bintang
+
+  // Warna Auth / Form
+  static const Color primaryTeal = Color(0xFF135452); // Brand teal logo / focus input
+  static const Color buttonPrimary = Color(0xFF0D2F26); // Tombol primary
+  static const Color textPrimary = Color(0xFF0C2340); // Teks utama / judul
+  static const Color border = Color(0xFFE2E8F0); // Border input / kartu
+  static const Color error = Color(0xFFBA1A1A); // Pesan error
 }

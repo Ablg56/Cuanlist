@@ -8,6 +8,8 @@ import '../views/history_transaksi.dart';
 import '../views/tambah_transaksi.dart';
 import '../views/laporan.dart';
 import '../views/akun.dart';
+import '../views/auth/login.dart';
+import '../views/auth/register.dart';
 
 // Kunci global untuk navigasi ShellRoute
 final _rootNavigatorKey = GlobalKey<NavigatorState>();
@@ -15,8 +17,17 @@ final _shellNavigatorKey = GlobalKey<NavigatorState>();
 
 final GoRouter appRouter = GoRouter(
   navigatorKey: _rootNavigatorKey,
-  initialLocation: '/beranda',
+  initialLocation: '/masuk',
   routes: [
+    // Rute full-screen auth (tanpa bottom nav)
+    GoRoute(
+      path: '/masuk',
+      builder: (context, state) => const Login(),
+    ),
+    GoRoute(
+      path: '/daftar',
+      builder: (context, state) => const Register(),
+    ),
     // ShellRoute berfungsi membungkus halaman-halaman yang memiliki BottomNavigationBar
     ShellRoute(
       navigatorKey: _shellNavigatorKey,

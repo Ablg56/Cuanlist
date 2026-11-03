@@ -12,7 +12,20 @@
           "package_name": "com.example.cuanlist"
         }
       },
-      "oauth_client": [],
+      "oauth_client": [
+        {
+          "client_id": "287686845871-fcogvscjvnbe6s3sd7m5864a4mnvhu0h.apps.googleusercontent.com",
+          "client_type": 1,
+          "android_info": {
+            "package_name": "com.example.cuanlist",
+            "certificate_hash": "a9aba64bded9a457ec59a528b1c13af4842d9e03"
+          }
+        },
+        {
+          "client_id": "287686845871-1372a0gffu91hs3c8ncushrmbpv4859q.apps.googleusercontent.com",
+          "client_type": 3
+        }
+      ],
       "api_key": [
         {
           "current_key": "AIzaSyAywJQimytEjODyLsYCaVuGsdIEG-wsEyg"
@@ -20,7 +33,55 @@
       ],
       "services": {
         "appinvite_service": {
-          "other_platform_oauth_client": []
+          "other_platform_oauth_client": [
+            {
+              "client_id": "287686845871-1372a0gffu91hs3c8ncushrmbpv4859q.apps.googleusercontent.com",
+              "client_type": 3
+            },
+            {
+              "client_id": "287686845871-4efm0o19tcvu5o9uet71o76fgaqavs8o.apps.googleusercontent.com",
+              "client_type": 2,
+              "ios_info": {
+                "bundle_id": "com.example.cuanlistcolab"
+              }
+            }
+          ]
+        }
+      }
+    },
+    {
+      "client_info": {
+        "mobilesdk_app_id": "1:287686845871:android:3da74a4101034c8c1cbb5a",
+        "android_client_info": {
+          "package_name": "com.example.cuanlistcolab"
+        }
+      },
+      "oauth_client": [
+        {
+          "client_id": "287686845871-1372a0gffu91hs3c8ncushrmbpv4859q.apps.googleusercontent.com",
+          "client_type": 3
+        }
+      ],
+      "api_key": [
+        {
+          "current_key": "AIzaSyAywJQimytEjODyLsYCaVuGsdIEG-wsEyg"
+        }
+      ],
+      "services": {
+        "appinvite_service": {
+          "other_platform_oauth_client": [
+            {
+              "client_id": "287686845871-1372a0gffu91hs3c8ncushrmbpv4859q.apps.googleusercontent.com",
+              "client_type": 3
+            },
+            {
+              "client_id": "287686845871-4efm0o19tcvu5o9uet71o76fgaqavs8o.apps.googleusercontent.com",
+              "client_type": 2,
+              "ios_info": {
+                "bundle_id": "com.example.cuanlistcolab"
+              }
+            }
+          ]
         }
       }
     }
