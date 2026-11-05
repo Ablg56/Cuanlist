@@ -78,6 +78,7 @@ class Wrapper extends StatelessWidget {
         color: Colors.white,
         shape: const CircularNotchedRectangle(),
         elevation: 10,
+        shadowColor: Colors.black,
         child: SizedBox(
           height: 60,
           child: Row(

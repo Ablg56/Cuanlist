@@ -1,15 +1,17 @@
 import 'package:flutter/material.dart';
+
 import 'dart:ui';
 
-
 class ColorsPalet {
+  // static const Color accentCoral = Color(0xFFFF5A5F); // Tombol Beli / Diskon
+  // static const Color cardWhite = Color(0xFFFFFFFF); // Background Card Produk
   static const Color primaryNavy = Color(0xFF0A2540); // Brand / Header Utama
-  static const Color accentCoral = Color(0xFFFF5A5F); // Tombol Beli / Diskon
   static const Color backgroundLight = Color(0xFFF4F6F8); // Background Scaffold
-  static const Color cardWhite = Color(0xFFFFFFFF); // Background Card Produk
   static const Color textSecondary = Color(
     0xFF4A5568,
   ); // Teks Deskripsi / Abu-abu
+  static const Color borderUnfocuss = Color(0x4DBBCABF);
+  static const Color textAbu= Color(0xFF6C7A71);
 
   // Warna Status / Penunjang Umum
   static const Color successGreen = Color(
@@ -39,7 +41,6 @@ class ColorsPalet {
     0xFF006C49,
   ); // icon profil card hijau
 }
-
 
 //card biru sinar hijau
 class GlassCard extends StatelessWidget {
