@@ -2,6 +2,8 @@ import 'package:flutter/material.dart';
 
 import '../palete/color_palet.dart';
 import '../views/dompet.dart';
+import 'kelola_profil.dart';
+
 
 class Akun extends StatelessWidget {
   const Akun({super.key});
@@ -112,7 +114,7 @@ class Akun extends StatelessWidget {
                         onTap: () => Navigator.push(
                           context,
                           //Dompet nanti ganti sesuai class file kelen sama import file di atas ye
-                          MaterialPageRoute(builder: (_) => const Dompet()),
+                          MaterialPageRoute(builder: (_) => const KelolaProfil()),
                         ),
                       ),
                     ],
