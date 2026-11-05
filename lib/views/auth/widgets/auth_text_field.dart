@@ -3,9 +3,10 @@ import 'package:flutter/material.dart';
 import '../../../palete/color_palet.dart';
 
 /// Input teks reusable untuk layar auth.
-/// Mengikuti desain Stitch: tinggi 48dp, radius 8dp, label di atas field.
+/// Mengikuti desain Stitch: label di atas, input 44dp, radius 12.
 class AuthTextField extends StatefulWidget {
   final String label;
+  final Widget? labelTrailing;
   final String? hint;
   final TextEditingController? controller;
   final IconData? iconLeft;
@@ -17,6 +18,7 @@ class AuthTextField extends StatefulWidget {
   const AuthTextField({
     super.key,
     required this.label,
+    this.labelTrailing,
     this.hint,
     this.controller,
     this.iconLeft,
@@ -39,29 +41,34 @@ class _AuthTextFieldState extends State<AuthTextField> {
     _obscure = widget.obscureText;
   }
 
-  Color _borderColor(BuildContext context) {
-    if (FocusScope.of(context).hasFocus) return ColorsPalet.primaryTeal;
-    return ColorsPalet.border;
-  }
-
   @override
   Widget build(BuildContext context) {
     return Column(
       crossAxisAlignment: CrossAxisAlignment.start,
       mainAxisSize: MainAxisSize.min,
       children: [
-        Text(
-          widget.label,
-          style: const TextStyle(
-            fontSize: 12,
-            fontWeight: FontWeight.w500,
-            letterSpacing: 0.02,
-            color: ColorsPalet.textSecondary,
-          ),
+        Row(
+          crossAxisAlignment: CrossAxisAlignment.center,
+          children: [
+            Expanded(
+              child: Text(
+                widget.label,
+                style: const TextStyle(
+                  fontSize: 13,
+                  fontWeight: FontWeight.w600,
+                  color: ColorsPalet.textPrimary,
+                ),
+              ),
+            ),
+            if (widget.labelTrailing != null) ...[
+              const SizedBox(width: 6),
+              widget.labelTrailing!,
+            ],
+          ],
         ),
-        const SizedBox(height: 8),
+        const SizedBox(height: 6),
         SizedBox(
-          height: 48,
+          height: 44,
           child: TextFormField(
             controller: widget.controller,
             keyboardType: widget.keyboardType,
@@ -77,20 +84,22 @@ class _AuthTextFieldState extends State<AuthTextField> {
               hintStyle: const TextStyle(
                 fontSize: 14,
                 color: ColorsPalet.textSecondary,
-              ),
+              ).copyWith(color: ColorsPalet.textSecondary.withValues(alpha: 0.6)),
               prefixIcon: widget.iconLeft != null
                   ? Icon(
                       widget.iconLeft,
                       size: 20,
-                      color: ColorsPalet.textSecondary,
+                      color: ColorsPalet.textSecondary.withValues(alpha: 0.6),
                     )
                   : null,
               suffixIcon: widget.obscureText
                   ? IconButton(
                       icon: Icon(
-                        _obscure ? Icons.visibility_off : Icons.visibility,
+                        _obscure
+                            ? Icons.visibility_off_outlined
+                            : Icons.visibility_outlined,
                         size: 20,
-                        color: ColorsPalet.textSecondary,
+                        color: ColorsPalet.textSecondary.withValues(alpha: 0.6),
                       ),
                       onPressed: () =>
                           setState(() => _obscure = !_obscure),
@@ -99,31 +108,33 @@ class _AuthTextFieldState extends State<AuthTextField> {
                     )
                   : null,
               filled: true,
-              fillColor: ColorsPalet.cardWhite,
+              fillColor: ColorsPalet.backgroundLight,
               contentPadding: const EdgeInsets.symmetric(
                 horizontal: 14,
-                vertical: 12,
+                vertical: 10,
               ),
               border: OutlineInputBorder(
-                borderRadius: BorderRadius.circular(8),
-                borderSide: BorderSide(color: _borderColor(context), width: 1),
+                borderRadius: BorderRadius.circular(12),
+                borderSide: BorderSide(color: ColorsPalet.border, width: 1),
               ),
               enabledBorder: OutlineInputBorder(
-                borderRadius: BorderRadius.circular(8),
-                borderSide: BorderSide(color: _borderColor(context), width: 1),
+                borderRadius: BorderRadius.circular(12),
+                borderSide: BorderSide(color: ColorsPalet.border, width: 1),
               ),
               focusedBorder: OutlineInputBorder(
-                borderRadius: BorderRadius.circular(8),
-                borderSide: BorderSide(color: _borderColor(context), width: 1),
+                borderRadius: BorderRadius.circular(12),
+                borderSide:
+                    BorderSide(color: ColorsPalet.primaryTeal, width: 1.5),
               ),
               errorBorder: OutlineInputBorder(
-                borderRadius: BorderRadius.circular(8),
+                borderRadius: BorderRadius.circular(12),
                 borderSide: BorderSide(color: ColorsPalet.error, width: 1),
               ),
               focusedErrorBorder: OutlineInputBorder(
-                borderRadius: BorderRadius.circular(8),
+                borderRadius: BorderRadius.circular(12),
                 borderSide: BorderSide(color: ColorsPalet.error, width: 1),
               ),
+              isDense: true,
             ),
           ),
         ),

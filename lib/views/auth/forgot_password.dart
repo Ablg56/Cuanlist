@@ -143,7 +143,7 @@ class _ForgotPasswordState extends State<ForgotPassword> {
                     ] else ...[
                       AuthTextField(
                         label: 'Email',
-                        hint: 'cth: muhfelix@email.com',
+                        hint: 'cth: vestiazeta@email.com',
                         controller: _emailController,
                         iconLeft: Icons.email_outlined,
                         keyboardType: TextInputType.emailAddress,

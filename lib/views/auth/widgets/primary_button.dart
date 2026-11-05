@@ -3,7 +3,7 @@ import 'package:flutter/material.dart';
 import '../../../palete/color_palet.dart';
 
 /// Tombol utama reusable untuk layar auth.
-/// Warna buttonPrimary, teks putih, dan tampilan nonaktif jelas berbeda.
+/// Warna buttonPrimary, lebar penuh, tinggi 46, radius 12.
 class PrimaryButton extends StatelessWidget {
   final String label;
   final VoidCallback? onPressed;
@@ -22,16 +22,19 @@ class PrimaryButton extends StatelessWidget {
 
     return SizedBox(
       width: double.infinity,
-      height: 52,
+      height: 46,
       child: ElevatedButton(
         onPressed: enabled ? onPressed : null,
         style: ElevatedButton.styleFrom(
-          backgroundColor: enabled ? ColorsPalet.buttonPrimary : ColorsPalet.border,
+          backgroundColor:
+              enabled ? ColorsPalet.buttonPrimary : ColorsPalet.border,
           foregroundColor: ColorsPalet.cardWhite,
           disabledBackgroundColor: ColorsPalet.border,
           disabledForegroundColor: ColorsPalet.textSecondary,
-          elevation: 0,
-          shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(8)),
+          elevation: enabled ? 0 : 0,
+          shadowColor:
+              enabled ? ColorsPalet.buttonPrimary.withValues(alpha: 0.25) : null,
+          shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(12)),
         ),
         child: isLoading
             ? const SizedBox(
@@ -42,16 +45,25 @@ class PrimaryButton extends StatelessWidget {
                   color: ColorsPalet.cardWhite,
                 ),
               )
-            : Center(
-                child: Text(
-                  label,
-                  style: const TextStyle(
-                    fontSize: 14,
-                    fontWeight: FontWeight.w600,
-                    letterSpacing: 0.01,
+            : Row(
+                mainAxisSize: MainAxisSize.min,
+                mainAxisAlignment: MainAxisAlignment.center,
+                children: [
+                  Text(
+                    label,
+                    style: const TextStyle(
+                      fontSize: 14,
+                      fontWeight: FontWeight.w600,
+                      color: ColorsPalet.cardWhite,
+                    ),
+                  ),
+                  const SizedBox(width: 6),
+                  const Icon(
+                    Icons.arrow_forward,
+                    size: 18,
                     color: ColorsPalet.cardWhite,
                   ),
-                ),
+                ],
               ),
       ),
     );

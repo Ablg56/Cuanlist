@@ -4,6 +4,7 @@ import 'package:go_router/go_router.dart';
 import '../../auth/auth_locator.dart';
 import '../../auth/auth_repository.dart';
 import '../../palete/color_palet.dart';
+import 'widgets/auth_tab_switcher.dart';
 import 'widgets/auth_text_field.dart';
 import 'widgets/google_button.dart';
 import 'widgets/primary_button.dart';
@@ -25,14 +26,46 @@ class _RegisterState extends State<Register> {
   bool _isLoading = false;
   bool _agreed = false;
   String? _errorMessage;
+  int _strength = 0;
+  String _strengthLabel = '';
+
+  @override
+  void initState() {
+    super.initState();
+    _passwordController.addListener(_updateStrength);
+  }
 
   @override
   void dispose() {
+    _passwordController.removeListener(_updateStrength);
     _nameController.dispose();
     _emailController.dispose();
     _passwordController.dispose();
     _confirmPasswordController.dispose();
     super.dispose();
+  }
+
+  void _updateStrength() {
+    final pw = _passwordController.text;
+    int score = 0;
+    if (pw.length >= 8) score++;
+    if (pw.contains(RegExp(r'[A-Z]')) && pw.contains(RegExp(r'[a-z]'))) score++;
+    if (pw.contains(RegExp(r'[0-9]'))) score++;
+    if (pw.contains(RegExp(r'[!@#$%^&*(),.?":{}|<>]')) || pw.length >= 12) {
+      score++;
+    }
+    score = score.clamp(0, 4);
+    final label = switch (score) {
+      0 => '',
+      1 => 'Lemah',
+      2 => 'Cukup',
+      3 => 'Baik',
+      _ => 'Kuat',
+    };
+    setState(() {
+      _strength = score;
+      _strengthLabel = label;
+    });
   }
 
   Future<void> _handleRegister() async {
@@ -90,7 +123,7 @@ class _RegisterState extends State<Register> {
 
   String? _validatePassword(String? value) {
     if (value == null || value.isEmpty) return 'Kata sandi wajib diisi';
-    if (value.length < 6) return 'Kata sandi minimal 6 karakter';
+    if (value.length < 8) return 'Kata sandi minimal 8 karakter';
     return null;
   }
 
@@ -102,9 +135,20 @@ class _RegisterState extends State<Register> {
     return null;
   }
 
-  void _handleAgreementChanged(bool? v) {
-    if (_isLoading) return;
-    setState(() => _agreed = v ?? false);
+  Widget _buildStrengthBar(int index) {
+    final filled = index < _strength;
+    final color = filled
+        ? (_strength == 1 ? ColorsPalet.error : ColorsPalet.buttonPrimary)
+        : ColorsPalet.border;
+    return Expanded(
+      child: Container(
+        height: 4,
+        decoration: BoxDecoration(
+          color: color,
+          borderRadius: BorderRadius.circular(2),
+        ),
+      ),
+    );
   }
 
   @override
@@ -172,12 +216,12 @@ class _RegisterState extends State<Register> {
                   color: ColorsPalet.textPrimary,
                 ),
               ),
-              const SizedBox(height: 6),
+              const SizedBox(height: 4),
               const Text(
-                'Kelola Finansial Pribadi & Bersama Tanpa Ribet',
+                'Kelola Finansial Pribadi & Bersama\nTanpa Ribet',
                 textAlign: TextAlign.center,
                 style: TextStyle(
-                  fontSize: 18,
+                  fontSize: 20,
                   fontWeight: FontWeight.bold,
                   color: ColorsPalet.textPrimary,
                 ),
@@ -188,45 +232,19 @@ class _RegisterState extends State<Register> {
                 'bersama teman sekamar atau organisasi.',
                 textAlign: TextAlign.center,
                 style: TextStyle(
-                  fontSize: 12,
+                  fontSize: 13,
                   color: ColorsPalet.textSecondary,
                   height: 1.5,
                 ),
               ),
-              const SizedBox(height: 24),
-              // Segmented control (Daftar aktif)
-              Container(
-                width: double.infinity,
-                decoration: BoxDecoration(
-                  color: ColorsPalet.backgroundLight,
-                  borderRadius: BorderRadius.circular(12),
-                  border: Border.all(color: ColorsPalet.border, width: 1),
-                ),
-                child: Row(
-                  children: [
-                    Expanded(
-                      child: _SegmentButton(
-                        label: 'Masuk',
-                        active: false,
-                        onTap: () => context.go('/masuk'),
-                      ),
-                    ),
-                    Container(
-                      width: 1,
-                      height: 28,
-                      color: ColorsPalet.border,
-                    ),
-                    Expanded(
-                      child: _SegmentButton(
-                        label: 'Daftar Akun Baru',
-                        active: true,
-                        onTap: () {},
-                      ),
-                    ),
-                  ],
-                ),
+              const SizedBox(height: 20),
+              AuthTabSwitcher(
+                activeIndex: 1,
+                onSelectMasuk: () => context.go('/masuk'),
+                onSelectDaftar: () {},
+                enabled: !_isLoading,
               ),
-              const SizedBox(height: 24),
+              const SizedBox(height: 16),
               // Form card
               Container(
                 width: double.infinity,
@@ -244,60 +262,152 @@ class _RegisterState extends State<Register> {
                     children: [
                       AuthTextField(
                         label: 'Nama Lengkap',
-                        hint: 'cth: Muhammad Felix',
+                        hint: 'cth: Vestia Zeta',
                         controller: _nameController,
                         iconLeft: Icons.person_outline,
                         textInputAction: TextInputAction.next,
                         validator: _validateName,
                       ),
-                      const SizedBox(height: 16),
+                      const SizedBox(height: 14),
                       AuthTextField(
                         label: 'Email',
-                        hint: 'nama@email.com atau 0812...',
+                        hint: 'nama@email.com',
                         controller: _emailController,
                         iconLeft: Icons.email_outlined,
                         keyboardType: TextInputType.emailAddress,
                         textInputAction: TextInputAction.next,
                         validator: _validateEmail,
                       ),
-                      const SizedBox(height: 16),
+                      const SizedBox(height: 14),
                       AuthTextField(
                         label: 'Kata Sandi Baru',
-                        hint: 'Minimal 8 karakter (huruf & angka)',
+                        labelTrailing: const Text(
+                          'Min. 8 karakter',
+                          style: TextStyle(
+                            fontSize: 11,
+                            color: ColorsPalet.textSecondary,
+                          ),
+                        ),
+                        hint: 'Masukkan kata sandi',
                         controller: _passwordController,
                         iconLeft: Icons.lock_outline,
                         obscureText: true,
                         textInputAction: TextInputAction.next,
                         validator: _validatePassword,
                       ),
-                      const SizedBox(height: 16),
+                      if (_passwordController.text.isNotEmpty) ...[
+                        const SizedBox(height: 8),
+                        Row(
+                          crossAxisAlignment: CrossAxisAlignment.center,
+                          children: [
+                            const Text(
+                              'Kekuatan Sandi',
+                              style: TextStyle(
+                                fontSize: 11,
+                                color: ColorsPalet.textSecondary,
+                              ),
+                            ),
+                            const Spacer(),
+                            Text(
+                              _strengthLabel,
+                              style: TextStyle(
+                                fontSize: 11,
+                                fontWeight: FontWeight.bold,
+                                color: _strength == 1
+                                    ? ColorsPalet.error
+                                    : ColorsPalet.textPrimary,
+                              ),
+                            ),
+                          ],
+                        ),
+                        const SizedBox(height: 6),
+                        Row(
+                          children: [
+                            _buildStrengthBar(0),
+                            const SizedBox(width: 6),
+                            _buildStrengthBar(1),
+                            const SizedBox(width: 6),
+                            _buildStrengthBar(2),
+                            const SizedBox(width: 6),
+                            _buildStrengthBar(3),
+                          ],
+                        ),
+                      ],
+                      const SizedBox(height: 14),
                       AuthTextField(
                         label: 'Konfirmasi Kata Sandi',
                         hint: 'Ulangi kata sandi',
                         controller: _confirmPasswordController,
-                        iconLeft: Icons.lock_outline,
+                        iconLeft: Icons.sync,
                         obscureText: true,
                         textInputAction: TextInputAction.done,
                         validator: _validateConfirmPassword,
                       ),
-                      const SizedBox(height: 12),
+                      const SizedBox(height: 14),
                       Row(
                         crossAxisAlignment: CrossAxisAlignment.start,
                         children: [
-                          Checkbox(
-                            value: _agreed,
-                            onChanged: _handleAgreementChanged,
-                            activeColor: ColorsPalet.primaryTeal,
+                          GestureDetector(
+                            onTap: _isLoading
+                                ? null
+                                : () =>
+                                    setState(() => _agreed = !_agreed),
+                            child: Container(
+                              width: 18,
+                              height: 18,
+                              decoration: BoxDecoration(
+                                color: _agreed
+                                    ? ColorsPalet.primaryTeal
+                                    : ColorsPalet.cardWhite,
+                                border: Border.all(
+                                  color: _agreed
+                                      ? ColorsPalet.primaryTeal
+                                      : ColorsPalet.border,
+                                  width: 1,
+                                ),
+                                borderRadius: BorderRadius.circular(4),
+                              ),
+                              child: _agreed
+                                  ? const Icon(
+                                      Icons.check,
+                                      size: 12,
+                                      color: ColorsPalet.cardWhite,
+                                    )
+                                  : null,
+                            ),
                           ),
                           const SizedBox(width: 6),
                           Expanded(
-                            child: Text(
-                              'Saya menyetujui Syarat & Ketentuan serta Kebijakan '
-                              'Privasi Cuanlist.',
-                              style: TextStyle(
-                                fontSize: 12,
-                                color: ColorsPalet.textSecondary,
-                                height: 1.4,
+                            child: Text.rich(
+                              TextSpan(
+                                style: const TextStyle(
+                                  fontSize: 12,
+                                  color: ColorsPalet.textSecondary,
+                                  height: 1.4,
+                                ),
+                                children: [
+                                  const TextSpan(
+                                    text: 'Saya menyetujui ',
+                                  ),
+                                  TextSpan(
+                                    text: 'Syarat & Ketentuan',
+                                    style: const TextStyle(
+                                      fontWeight: FontWeight.bold,
+                                      color: ColorsPalet.primaryTeal,
+                                    ),
+                                  ),
+                                  const TextSpan(text: ' serta '),
+                                  TextSpan(
+                                    text: 'Kebijakan Privasi',
+                                    style: const TextStyle(
+                                      fontWeight: FontWeight.bold,
+                                      color: ColorsPalet.primaryTeal,
+                                    ),
+                                  ),
+                                  const TextSpan(
+                                    text: ' Cuanlist.',
+                                  ),
+                                ],
                               ),
                             ),
                           ),
@@ -360,25 +470,58 @@ class _RegisterState extends State<Register> {
                 ),
               ),
               const SizedBox(height: 24),
+              Text.rich(
+                TextSpan(
+                  style: const TextStyle(
+                    fontSize: 11,
+                    color: ColorsPalet.textSecondary,
+                    height: 1.5,
+                  ),
+                  children: [
+                    const TextSpan(
+                      text:
+                          'Dengan masuk atau mendaftar, Anda menyetujui ',
+                    ),
+                    TextSpan(
+                      text: 'Ketentuan Layanan',
+                      style: const TextStyle(
+                        fontWeight: FontWeight.bold,
+                        color: ColorsPalet.primaryTeal,
+                      ),
+                    ),
+                    const TextSpan(text: ' & '),
+                    TextSpan(
+                      text: 'Kebijakan Privasi',
+                      style: const TextStyle(
+                        fontWeight: FontWeight.bold,
+                        color: ColorsPalet.primaryTeal,
+                      ),
+                    ),
+                    const TextSpan(
+                      text: ' Cuanlist Indonesia.',
+                    ),
+                  ],
+                ),
+                textAlign: TextAlign.center,
+              ),
+              const SizedBox(height: 16),
               Row(
                 mainAxisAlignment: MainAxisAlignment.center,
                 children: [
-                  const Text(
-                    'Sudah punya akun? ',
-                    style: TextStyle(
-                      fontSize: 12,
-                      color: ColorsPalet.textSecondary,
+                  Container(
+                    width: 6,
+                    height: 6,
+                    decoration: BoxDecoration(
+                      color: ColorsPalet.successGreen,
+                      shape: BoxShape.circle,
                     ),
                   ),
-                  TextButton(
-                    onPressed: _isLoading ? null : () => context.go('/masuk'),
-                    child: const Text(
-                      'Masuk',
-                      style: TextStyle(
-                        fontSize: 12,
-                        fontWeight: FontWeight.w600,
-                        color: ColorsPalet.primaryTeal,
-                      ),
+                  const SizedBox(width: 6),
+                  const Text(
+                    'Cuanlist v1.0',
+                    style: TextStyle(
+                      fontSize: 11,
+                      color: ColorsPalet.textSecondary,
                     ),
                   ),
                 ],
@@ -392,55 +535,4 @@ class _RegisterState extends State<Register> {
   }
 }
 
-class _SegmentButton extends StatelessWidget {
-  final String label;
-  final bool active;
-  final VoidCallback onTap;
 
-  const _SegmentButton({
-    required this.label,
-    required this.active,
-    required this.onTap,
-  });
-
-  @override
-  Widget build(BuildContext context) {
-    return Material(
-      color: Colors.transparent,
-      child: InkWell(
-        onTap: active ? null : onTap,
-        borderRadius: BorderRadius.circular(10),
-        child: Container(
-          height: 48,
-          alignment: Alignment.center,
-          decoration: BoxDecoration(
-            color: active ? ColorsPalet.cardWhite : Colors.transparent,
-            borderRadius: BorderRadius.circular(10),
-            border: active
-                ? Border.all(color: ColorsPalet.border, width: 1)
-                : null,
-            boxShadow: active
-                ? [
-                    BoxShadow(
-                      color: ColorsPalet.textPrimary.withValues(alpha: 0.08),
-                      blurRadius: 4,
-                      offset: const Offset(0, 2),
-                    )
-                  ]
-                : null,
-          ),
-          child: Text(
-            label,
-            style: TextStyle(
-              fontSize: 11,
-              fontWeight: active ? FontWeight.w600 : FontWeight.w500,
-              color: active
-                  ? ColorsPalet.primaryTeal
-                  : ColorsPalet.textSecondary,
-            ),
-          ),
-        ),
-      ),
-    );
-  }
-}

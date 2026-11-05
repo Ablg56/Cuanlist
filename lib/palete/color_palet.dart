@@ -25,6 +25,9 @@ class ColorsPalet {
   static const Color textPrimary = Color(0xFF0C2340); // Teks utama / judul
   static const Color border = Color(0xFFE2E8F0); // Border input / kartu
   static const Color error = Color(0xFFBA1A1A); // Pesan error
+
+  // Warna Tab Switcher
+  static const Color tabBackground = Color(0xFFE8EEF6); // Latar kontainer tab
   //warning
   static const Color danger = Color(0xFFC62828);
   static const Color dangerBg = Color(0xFFFDEEF1);
