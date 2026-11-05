@@ -1,5 +1,6 @@
 import 'package:flutter/material.dart';
 import '../palete/color_palet.dart';
+import 'widget/appbar_beranda.dart';
 
 class Beranda extends StatefulWidget {
   const Beranda({super.key});
@@ -10,6 +11,15 @@ class Beranda extends StatefulWidget {
 
 class _BerandaState extends State<Beranda> {
   bool saldoVisible = true;
+
+  String _tanggalSekarang() {
+    const bulan = [
+      'Januari', 'Februari', 'Maret', 'April', 'Mei', 'Juni',
+      'Juli', 'Agustus', 'September', 'Oktober', 'November', 'Desember',
+    ];
+    final now = DateTime.now();
+    return '${now.day} ${bulan[now.month - 1]} ${now.year}';
+  }
 
   final List<Map<String, dynamic>> wallets = [
     {
@@ -41,7 +51,6 @@ class _BerandaState extends State<Beranda> {
   final List<Map<String, dynamic>> transactions = [
     {
       'title': 'Gaji Bulanan PT Maju',
-      'category': 'Rek. BCA',
       'date': 'Hari ini 09:30',
       'amount': '+Rp 15.000.000',
       'label': 'Pemasukan',
@@ -50,25 +59,22 @@ class _BerandaState extends State<Beranda> {
     },
     {
       'title': 'Belanja Bulanan Supermarket',
-      'category': 'Makanan & Kebutuhan',
       'date': 'Kemarin',
       'amount': '-Rp 850.000',
-      'label': 'BCA',
+      'label': 'Antar Akun',
       'icon': Icons.shopping_cart_outlined,
       'income': false,
     },
     {
       'title': 'Bayar Tagihan Listrik & WiFi',
-      'category': 'Utilitas',
       'date': '24 Okt',
       'amount': '-Rp 620.000',
-      'label': 'Mandiri',
+      'label': 'Antar Akun',
       'icon': Icons.bolt_outlined,
       'income': false,
     },
     {
       'title': 'Freelance UI Design Project',
-      'category': 'GoPay',
       'date': '22 Okt',
       'amount': '+Rp 3.500.000',
       'label': 'Pemasukan',
@@ -81,6 +87,11 @@ class _BerandaState extends State<Beranda> {
   Widget build(BuildContext context) {
     return Scaffold(
   backgroundColor: ColorsPalet.backgroundLight,
+  appBar: CustomAppBar(
+    namaUser: 'Vestia Zeta',
+    imageUrl: 'https://i.pinimg.com/736x/81/4d/2c/814d2ccf513abce384bface631ab281c.jpg',
+    onNotificationTap: () {},
+  ),
   body: SafeArea(
     bottom: false,
     child: SingleChildScrollView(
@@ -88,8 +99,6 @@ class _BerandaState extends State<Beranda> {
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
-          _buildHeader(),
-          const SizedBox(height: 16),
           _buildBalanceCard(),
           const SizedBox(height: 20),
           _buildBanner(),
@@ -103,81 +112,6 @@ class _BerandaState extends State<Beranda> {
     ),
   ),
 );
-  }
-
-  // HEADER
-  Widget _buildHeader() {
-    return Container(
-      padding: const EdgeInsets.fromLTRB(20, 12, 20, 14),
-      decoration: const BoxDecoration(
-        color: Colors.white,
-        border: Border(
-          bottom: BorderSide(color: Color(0xFFE9EDF2)),
-        ),
-      ),
-      child: Row(
-        children: [
-          Stack(
-            children: [
-              const CircleAvatar(
-                radius: 22,
-                backgroundColor: ColorsPalet.bgIconProfilBlue,
-                child: Icon(
-                  Icons.person,
-                  color: ColorsPalet.primaryNavy,
-                  size: 27,
-                ),
-              ),
-              Positioned(
-                right: 0,
-                bottom: 0,
-                child: Container(
-                  width: 12,
-                  height: 12,
-                  decoration: BoxDecoration(
-                    color: ColorsPalet.mintGreen,
-                    shape: BoxShape.circle,
-                    border: Border.all(color: Colors.white, width: 2),
-                  ),
-                ),
-              ),
-            ],
-          ),
-          const SizedBox(width: 12),
-          const Expanded(
-            child: Column(
-              crossAxisAlignment: CrossAxisAlignment.start,
-              children: [
-                Text(
-                  'Halo',
-                  style: TextStyle(
-                    fontSize: 12,
-                    color: ColorsPalet.textSecondary,
-                  ),
-                ),
-                SizedBox(height: 1),
-                Text(
-                  'Muhammad Felix',
-                  style: TextStyle(
-                    fontSize: 17,
-                    fontWeight: FontWeight.bold,
-                    color: ColorsPalet.primaryNavy,
-                  ),
-                ),
-              ],
-            ),
-          ),
-          IconButton(
-            onPressed: () {},
-            icon: const Icon(
-              Icons.notifications_none_rounded,
-              color: ColorsPalet.primaryNavy,
-              size: 25,
-            ),
-          ),
-        ],
-      ),
-    );
   }
 
   // TOTAL SALDO
@@ -533,11 +467,12 @@ class _BerandaState extends State<Beranda> {
                   ),
                 ),
               ),
-              const Text(
-                '3 Akun Terhubung',
-                style: TextStyle(
+              Text(
+                _tanggalSekarang(),
+                style: const TextStyle(
                   color: ColorsPalet.textSecondary,
-                  fontSize: 10,
+                  fontSize: 11,
+                  fontWeight: FontWeight.w600,
                 ),
               ),
             ],
@@ -697,6 +632,7 @@ class _BerandaState extends State<Beranda> {
 
   Widget _buildTransactionItem(Map<String, dynamic> item) {
     final bool isIncome = item['income'] as bool;
+    final bool isTransfer = item['label'] == 'Antar Akun';
 
     return Padding(
       padding: const EdgeInsets.symmetric(
@@ -737,7 +673,7 @@ class _BerandaState extends State<Beranda> {
                 ),
                 const SizedBox(height: 5),
                 Text(
-                  '${item['category']}  •  ${item['date']}',
+                  item['date'] as String,
                   style: const TextStyle(
                     color: ColorsPalet.textSecondary,
                     fontSize: 10,
@@ -767,17 +703,21 @@ class _BerandaState extends State<Beranda> {
                   vertical: 3,
                 ),
                 decoration: BoxDecoration(
-                  color: isIncome
-                      ? ColorsPalet.bgIconProfilGreen
-                      : ColorsPalet.bgIconProfilBlue,
+                  color: isTransfer
+                      ? const Color(0xFFFFF3CD)
+                      : isIncome
+                          ? ColorsPalet.bgIconProfilGreen
+                          : ColorsPalet.bgIconProfilBlue,
                   borderRadius: BorderRadius.circular(5),
                 ),
                 child: Text(
                   item['label'] as String,
                   style: TextStyle(
-                    color: isIncome
-                        ? ColorsPalet.iconProfilGreen
-                        : ColorsPalet.iconProfilBlue,
+                    color: isTransfer
+                        ? const Color(0xFF9A6700)
+                        : isIncome
+                            ? ColorsPalet.iconProfilGreen
+                            : ColorsPalet.iconProfilBlue,
                     fontSize: 9,
                   ),
                 ),
