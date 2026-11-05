@@ -1,4 +1,5 @@
 import '../utils/transaksi_helper.dart';
+
 import 'package:flutter/material.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
 
@@ -7,7 +8,6 @@ import '../blocs/histori_transaksi/history_bloc.dart';
 import '../blocs/histori_transaksi/history_state.dart';
 import '../blocs/histori_transaksi/history_event.dart';
 import '../models/transaksi_item_model.dart';
-
 
 import 'widget/appbar_beranda.dart';
 import 'widget/select_wallet.dart';
@@ -118,7 +118,9 @@ class _HistoryViewState extends State<HistoryView> {
           labelText: 'Cari Transaksi...',
           prefixIcon: Icon(
             Icons.search,
-            color: _isFocused ? ColorsPalet.primaryNavy : ColorsPalet.borderUnfocuss,
+            color: _isFocused
+                ? ColorsPalet.primaryNavy
+                : ColorsPalet.borderUnfocuss,
           ),
           suffixIcon: _searchController.text.isNotEmpty
               ? IconButton(
@@ -264,16 +266,20 @@ class _HistoryViewState extends State<HistoryView> {
       );
     }
 
-    return _buildGroupedTransactions(context, state.filteredData);
+    return _buildGroupedTransactions(
+      context,
+      state.filteredData,
+      state.historyList,
+    );
   }
 
   // PERULANGAN WIDGET KELOMPOK TANGGAL
   Widget _buildGroupedTransactions(
     BuildContext context,
     List<TransactionItemModel> data,
+    List<TransactionItemModel> allTransactions,
   ) {
     final groupedData = TransactionHelper.groupByDate(data);
-
     final dates = groupedData.keys.toList();
 
     return RefreshIndicator(
@@ -283,9 +289,19 @@ class _HistoryViewState extends State<HistoryView> {
       child: ListView.builder(
         physics: const AlwaysScrollableScrollPhysics(),
         padding: const EdgeInsets.only(bottom: 20),
-        itemCount: dates.length,
+        itemCount: dates.length + 1,
+
         itemBuilder: (context, index) {
-          final tanggal = dates[index];
+          // RINGKASAN BULANAN
+          if (index == 0) {
+            return Padding(
+              padding: const EdgeInsets.only(bottom: 12),
+              child: _buildMonthlySummary(allTransactions),
+            );
+          }
+
+          // GROUP TRANSAKSI
+          final tanggal = dates[index - 1];
 
           return TransactionDateGroup(
             tanggal: tanggal,
@@ -295,6 +311,225 @@ class _HistoryViewState extends State<HistoryView> {
             },
           );
         },
+      ),
+    );
+  }
+
+  // ==========================================
+  // WIDGET RINGKASAN BULANAN
+  // ==========================================
+
+  Widget _buildMonthlySummary(List<TransactionItemModel> transactions) {
+    final summary = TransactionHelper.ringkasanBulanIni(transactions);
+
+    final pemasukan = summary['pemasukan']!;
+    final pengeluaran = summary['pengeluaran']!;
+    final surplus = summary['surplus']!;
+
+    final now = DateTime.now();
+
+    const bulan = [
+      'Januari',
+      'Februari',
+      'Maret',
+      'April',
+      'Mei',
+      'Juni',
+      'Juli',
+      'Agustus',
+      'September',
+      'Oktober',
+      'November',
+      'Desember',
+    ];
+
+    return Container(
+      padding: const EdgeInsets.all(14),
+      decoration: BoxDecoration(
+        color: Colors.white,
+        borderRadius: BorderRadius.circular(22),
+        border: Border.all(color: Colors.grey.shade200),
+        boxShadow: [
+          BoxShadow(
+            color: Colors.black.withValues(alpha: 0.04),
+            blurRadius: 8,
+            offset: const Offset(0, 3),
+          ),
+        ],
+      ),
+      child: Column(
+        children: [
+          // HEADER
+          Row(
+            children: [
+              const Icon(
+                Icons.calendar_month,
+                color: Color(0xFF007A53),
+                size: 27,
+              ),
+              const SizedBox(width: 10),
+
+              Expanded(
+                child: Text(
+                  '${bulan[now.month - 1]} ${now.year}',
+                  style: const TextStyle(
+                    fontSize: 17,
+                    fontWeight: FontWeight.bold,
+                    color: Color(0xFF172033),
+                  ),
+                ),
+              ),
+
+              Container(
+                padding: const EdgeInsets.symmetric(
+                  horizontal: 10,
+                  vertical: 6,
+                ),
+                decoration: BoxDecoration(
+                  color: const Color(0xFFD5F8EB),
+                  borderRadius: BorderRadius.circular(10),
+                ),
+                child: const Text(
+                  'Bulan Berjalan',
+                  style: TextStyle(
+                    color: Color(0xFF007A53),
+                    fontSize: 11,
+                    fontWeight: FontWeight.w600,
+                  ),
+                ),
+              ),
+            ],
+          ),
+
+          const SizedBox(height: 6),
+
+          Divider(color: Colors.grey.shade200, height: 1),
+
+          const SizedBox(height: 14),
+
+          // KARTU RINGKASAN
+          Row(
+            children: [
+              Expanded(
+                child: _summaryItem(
+                  title: 'Pemasukan',
+                  icon: Icons.arrow_downward,
+                  amount: pemasukan,
+                  color: Colors.green.shade800,
+                  background: const Color(0xFFF4F5FC),
+                  prefix: '+',
+                ),
+              ),
+
+              const SizedBox(width:5),
+
+              Expanded(
+                child: _summaryItem(
+                  title: 'Pengeluaran',
+                  icon: Icons.arrow_upward,
+                  amount: pengeluaran,
+                  color: Colors.red.shade700,
+                  background: const Color(0xFFF4F5FC),
+                  prefix: '-',
+                ),
+              ),
+
+              const SizedBox(width: 5),
+
+              Expanded(
+                child: _summaryItem(
+                  title: 'Surplus',
+                  icon: Icons.savings_outlined,
+                  amount: surplus.abs(),
+                  color: surplus >= 0
+                      ? Colors.green.shade800
+                      : Colors.red.shade700,
+                  background: const Color(0xFFF1F8F5),
+                  prefix: surplus >= 0 ? '+' : '-',
+                  highlighted: true,
+                ),
+              ),
+            ],
+          ),
+        ],
+      ),
+    );
+  }
+
+  // ==========================================
+  // SATU KARTU RINGKASAN
+  // ==========================================
+
+  Widget _summaryItem({
+    required String title,
+    required IconData icon,
+    required int amount,
+    required Color color,
+    required Color background,
+    required String prefix,
+    bool highlighted = false,
+  }) {
+    return Container(
+      constraints: const BoxConstraints(minHeight: 125),
+      padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 12),
+      decoration: BoxDecoration(
+        color: background,
+        borderRadius: BorderRadius.circular(18),
+        border: Border.all(
+          color: highlighted
+              ? const Color(0xFFBBDDD0)
+              : const Color(0xFFECEEF5),
+          width: highlighted ? 1.5 : 1,
+        ),
+      ),
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        mainAxisAlignment: MainAxisAlignment.center,
+        children: [
+          Row(
+            children: [
+              Icon(icon, color: color, size: 14),
+              const SizedBox(width: 3),
+              Expanded(
+                child: Text(
+                  title,
+                  overflow: TextOverflow.ellipsis,
+                  style: TextStyle(
+                    fontSize: 12,
+                    fontWeight: FontWeight.w600,
+                    color: color,
+                  ),
+                ),
+              ),
+            ],
+          ),
+
+          const SizedBox(height: 12),
+
+          Text(
+            '${prefix}Rp',
+            style: TextStyle(
+              fontSize: 15,
+              fontWeight: FontWeight.bold,
+              color: color,
+            ),
+          ),
+
+          const SizedBox(height: 3),
+
+          FittedBox(
+            fit: BoxFit.scaleDown,
+            alignment: Alignment.centerLeft,
+            child: Text(
+              TransactionHelper.formatRP(amount),
+              style: TextStyle(
+                fontSize: 18,
+                fontWeight: FontWeight.bold,
+                color: color,
+              ),
+            ),
+          ),
+        ],
       ),
     );
   }

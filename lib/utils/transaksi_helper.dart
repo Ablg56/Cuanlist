@@ -3,14 +3,14 @@ import 'package:flutter/material.dart';
 import '../models/transaksi_item_model.dart';
 
 class TransactionHelper {
-
-  static String formatRP(int transaction){
+  static String formatRP(int transaction) {
     final String formattedAmount = transaction.toString().replaceAllMapped(
       RegExp(r'(\d{1,3})(?=(\d{3})+(?!\d))'),
       (Match m) => '${m[1]}.',
     );
     return formattedAmount;
   }
+
   static Map<DateTime, List<TransactionItemModel>> groupByDate(
     List<TransactionItemModel> transactions,
   ) {
@@ -54,6 +54,30 @@ class TransactionHelper {
 
   static int totalKeseluruhan(List<TransactionItemModel> transactions) {
     return totalMasuk(transactions) - totalKeluar(transactions);
+  }
+
+  static Map<String, int> ringkasanBulanIni(
+    List<TransactionItemModel> transactions,
+  ) {
+    final now = DateTime.now();
+
+    final transaksiBulanIni = transactions.where((t) {
+      return t.tanggal.year == now.year && t.tanggal.month == now.month;
+    });
+
+    final pemasukan = transaksiBulanIni
+        .where((t) => t.alur.toUpperCase() == 'MASUK')
+        .fold<int>(0, (sum, t) => sum + t.amount);
+
+    final pengeluaran = transaksiBulanIni
+        .where((t) => t.alur.toUpperCase() == 'KELUAR')
+        .fold<int>(0, (sum, t) => sum + t.amount);
+
+    return {
+      'pemasukan': pemasukan,
+      'pengeluaran': pengeluaran,
+      'surplus': pemasukan - pengeluaran,
+    };
   }
 
   static String formatTanggal(DateTime tanggal) {
