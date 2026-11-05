@@ -48,8 +48,8 @@ class Akun extends StatelessWidget {
         child: Column(
           children: [
             const _ProfileHeader(
-              nama: 'Muhammad Felix',
-              email: 'muhfelix@email.com',
+              nama: 'Vestia Zeta',
+              email: 'vestzeta@email.com',
               status: 'Mahasiswa / Personal',
               dompetAktif: '3',
               kategori: '14',
