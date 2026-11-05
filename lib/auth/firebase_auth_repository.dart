@@ -23,7 +23,8 @@ class FirebaseAuthRepository implements AuthRepository {
         case 'invalid-email':
           return AuthFailure('Format email tidak valid');
         case 'email-already-in-use':
-          return AuthFailure('Email sudah digunakan');
+        case 'account-exists-with-different-credential':
+          return AuthFailure('Email ini sudah terdaftar dengan metode masuk lain');
         case 'weak-password':
           return AuthFailure('Kata sandi terlalu lemah');
         case 'network-request-failed':
@@ -92,7 +93,44 @@ class FirebaseAuthRepository implements AuthRepository {
 
   @override
   Future<void> signInWithGoogle() async {
-    throw AuthFailure('Login Google belum tersedia');
+    final googleUser = await GoogleSignIn().signIn();
+    // Pengguna membatalkan: bukan error, tidak menampilkan pesan.
+    if (googleUser == null) {
+      return;
+    }
+
+    try {
+      final googleAuth = await googleUser.authentication;
+      final credential = GoogleAuthProvider.credential(
+        idToken: googleAuth.idToken,
+        accessToken: googleAuth.accessToken,
+      );
+      final userCred = await _auth.signInWithCredential(credential);
+
+      // bootstrapUser setelah login; kegagalan tidak membatalkan login.
+      try {
+        final user = userCred.user;
+        if (user != null) {
+          final name = (googleUser.displayName ?? '').isNotEmpty
+              ? googleUser.displayName!
+              : (user.email ?? '').split('@').first;
+          await CuanlistDb().bootstrapUser(
+            uid: user.uid,
+            email: user.email ?? '',
+            name: name,
+          );
+        }
+      } catch (e, stack) {
+        debugPrint('FirebaseAuthRepository.signInWithGoogle bootstrapUser gagal: $e\n$stack');
+      }
+    } on FirebaseAuthException catch (e) {
+      // Jika signInWithCredential gagal setelah Google sukses, bersihkan sesi Google.
+      await GoogleSignIn().signOut();
+      throw _mapException(e);
+    } catch (e, s) {
+      debugPrint('FirebaseAuthRepository.signInWithGoogle error: $e\n$s');
+      throw AuthFailure('Gagal masuk dengan Google, coba lagi');
+    }
   }
 
   @override
