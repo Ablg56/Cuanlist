@@ -22,6 +22,14 @@
           }
         },
         {
+          "client_id": "287686845871-vgi31hiqlpeptc6fnse15cu1pag8hudd.apps.googleusercontent.com",
+          "client_type": 1,
+          "android_info": {
+            "package_name": "com.example.cuanlist",
+            "certificate_hash": "33e499448f21e875ac21fab16e70d44972655fa1"
+          }
+        },
+        {
           "client_id": "287686845871-1372a0gffu91hs3c8ncushrmbpv4859q.apps.googleusercontent.com",
           "client_type": 3
         }
