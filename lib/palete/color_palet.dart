@@ -11,7 +11,8 @@ class ColorsPalet {
     0xFF4A5568,
   ); // Teks Deskripsi / Abu-abu
   static const Color borderUnfocuss = Color(0x4DBBCABF);
-  static const Color textAbu= Color(0xFF6C7A71);
+  static const Color textAbu = Color(0xFF6C7A71);
+  static const Color bgAppbar = Color(0xFFF8F9FF);
 
   // Warna Status / Penunjang Umum
   static const Color successGreen = Color(

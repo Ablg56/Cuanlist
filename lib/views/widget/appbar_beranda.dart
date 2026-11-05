@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+import '../../palete/color_palet.dart';
 
 // Wajib implement PreferredSizeWidget agar bisa dipasang di properti appBar:
 class CustomAppBar extends StatelessWidget implements PreferredSizeWidget {
@@ -17,7 +18,7 @@ class CustomAppBar extends StatelessWidget implements PreferredSizeWidget {
   Widget build(BuildContext context) {
     return AppBar(
       shape: Border(
-        bottom: BorderSide(color: Colors.grey.shade300, width: 1.0),
+        bottom: BorderSide(color: ColorsPalet.bgAppbar, width: 1.0),
       ),
       backgroundColor: const Color.fromARGB(255, 250, 248, 255),
       surfaceTintColor: Colors.transparent,
