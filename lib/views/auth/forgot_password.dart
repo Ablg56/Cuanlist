@@ -17,19 +17,38 @@ class ForgotPassword extends StatefulWidget {
 
 class _ForgotPasswordState extends State<ForgotPassword> {
   final _formKey = GlobalKey<FormState>();
+  final _emailFocus = FocusNode();
   final _emailController = TextEditingController();
   bool _isLoading = false;
   String? _errorMessage;
   bool _resetSent = false;
+  bool _hasSubmitted = false;
+
+  @override
+  void initState() {
+    super.initState();
+    _emailController.addListener(_clearErrorOnType);
+  }
 
   @override
   void dispose() {
+    _emailFocus.dispose();
     _emailController.dispose();
     super.dispose();
   }
 
+  void _clearErrorOnType() {
+    if (_errorMessage != null) {
+      setState(() => _errorMessage = null);
+    }
+  }
+
   Future<void> _handleSendReset() async {
-    if (!_formKey.currentState!.validate()) return;
+    setState(() => _hasSubmitted = true);
+    if (!_formKey.currentState!.validate()) {
+      _focusFirstError();
+      return;
+    }
     setState(() {
       _isLoading = true;
       _errorMessage = null;
@@ -58,6 +77,13 @@ class _ForgotPasswordState extends State<ForgotPassword> {
   }
 
   String? _validateEmail(String? value) => validateEmail(value);
+
+  void _focusFirstError() {
+    if (validateEmail(_emailController.text) != null) {
+      _emailFocus.requestFocus();
+      return;
+    }
+  }
 
   @override
   Widget build(BuildContext context) {
@@ -112,10 +138,15 @@ class _ForgotPasswordState extends State<ForgotPassword> {
                   borderRadius: BorderRadius.circular(16),
                   border: Border.all(color: ColorsPalet.border, width: 1),
                 ),
-                child: Column(
-                  crossAxisAlignment: CrossAxisAlignment.start,
-                  mainAxisSize: MainAxisSize.min,
-                  children: [
+                child: Form(
+                  key: _formKey,
+                  autovalidateMode: _hasSubmitted
+                      ? AutovalidateMode.onUserInteraction
+                      : AutovalidateMode.disabled,
+                  child: Column(
+                    crossAxisAlignment: CrossAxisAlignment.start,
+                    mainAxisSize: MainAxisSize.min,
+                    children: [
                     if (_resetSent) ...[
                       const SizedBox(height: 8),
                       Row(
@@ -145,6 +176,7 @@ class _ForgotPasswordState extends State<ForgotPassword> {
                         label: 'Email',
                         hint: 'cth: vestiazeta@email.com',
                         controller: _emailController,
+                        focusNode: _emailFocus,
                         iconLeft: Icons.email_outlined,
                         keyboardType: TextInputType.emailAddress,
                         textInputAction: TextInputAction.done,
@@ -168,7 +200,8 @@ class _ForgotPasswordState extends State<ForgotPassword> {
                         isLoading: _isLoading,
                       ),
                     ],
-                  ],
+                    ],
+                  ),
                 ),
               ),
               const SizedBox(height: 24),

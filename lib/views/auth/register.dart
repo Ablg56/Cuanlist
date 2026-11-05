@@ -20,6 +20,10 @@ class Register extends StatefulWidget {
 
 class _RegisterState extends State<Register> {
   final _formKey = GlobalKey<FormState>();
+  final _nameFocus = FocusNode();
+  final _emailFocus = FocusNode();
+  final _passwordFocus = FocusNode();
+  final _confirmFocus = FocusNode();
   final _nameController = TextEditingController();
   final _emailController = TextEditingController();
   final _passwordController = TextEditingController();
@@ -29,21 +33,36 @@ class _RegisterState extends State<Register> {
   String? _errorMessage;
   int _strength = 0;
   String _strengthLabel = '';
+  bool _hasSubmitted = false;
 
   @override
   void initState() {
     super.initState();
     _passwordController.addListener(_updateStrength);
+    _nameController.addListener(_clearErrorOnType);
+    _emailController.addListener(_clearErrorOnType);
+    _passwordController.addListener(_clearErrorOnType);
+    _confirmPasswordController.addListener(_clearErrorOnType);
   }
 
   @override
   void dispose() {
     _passwordController.removeListener(_updateStrength);
+    _nameFocus.dispose();
+    _emailFocus.dispose();
+    _passwordFocus.dispose();
+    _confirmFocus.dispose();
     _nameController.dispose();
     _emailController.dispose();
     _passwordController.dispose();
     _confirmPasswordController.dispose();
     super.dispose();
+  }
+
+  void _clearErrorOnType() {
+    if (_errorMessage != null) {
+      setState(() => _errorMessage = null);
+    }
   }
 
   void _updateStrength() {
@@ -70,7 +89,11 @@ class _RegisterState extends State<Register> {
   }
 
   Future<void> _handleRegister() async {
-    if (!_formKey.currentState!.validate()) return;
+    setState(() => _hasSubmitted = true);
+    if (!_formKey.currentState!.validate()) {
+      _focusFirstError();
+      return;
+    }
     if (!_agreed) return;
     setState(() {
       _isLoading = true;
@@ -115,25 +138,35 @@ class _RegisterState extends State<Register> {
     }
   }
 
-  String? _validateName(String? value) {
-    if (value == null || value.trim().isEmpty) return 'Nama tidak boleh kosong';
-    return null;
-  }
+  String? _validateName(String? value) => validateName(value);
 
   String? _validateEmail(String? value) => validateEmail(value);
 
-  String? _validatePassword(String? value) {
-    if (value == null || value.isEmpty) return 'Kata sandi wajib diisi';
-    if (value.length < 8) return 'Kata sandi minimal 8 karakter';
-    return null;
-  }
+  String? _validatePassword(String? value) =>
+      validatePassword(value, minLength: 8);
 
-  String? _validateConfirmPassword(String? value) {
-    if (value == null || value.isEmpty) return 'Konfirmasi kata sandi wajib diisi';
-    if (value != _passwordController.text) {
-      return 'Konfirmasi kata sandi harus sama';
+  String? _validateConfirmPassword(String? value) =>
+      validateConfirmPassword(value, _passwordController.text);
+
+  void _focusFirstError() {
+    if (validateName(_nameController.text) != null) {
+      _nameFocus.requestFocus();
+      return;
     }
-    return null;
+    if (validateEmail(_emailController.text) != null) {
+      _emailFocus.requestFocus();
+      return;
+    }
+    if (validatePassword(_passwordController.text, minLength: 8) != null) {
+      _passwordFocus.requestFocus();
+      return;
+    }
+    if (validateConfirmPassword(
+            _confirmPasswordController.text, _passwordController.text) !=
+        null) {
+      _confirmFocus.requestFocus();
+      return;
+    }
   }
 
   Widget _buildStrengthBar(int index) {
@@ -214,6 +247,9 @@ class _RegisterState extends State<Register> {
                 ),
                 child: Form(
                   key: _formKey,
+                  autovalidateMode: _hasSubmitted
+                      ? AutovalidateMode.onUserInteraction
+                      : AutovalidateMode.disabled,
                   child: Column(
                     crossAxisAlignment: CrossAxisAlignment.start,
                     mainAxisSize: MainAxisSize.min,
@@ -222,6 +258,7 @@ class _RegisterState extends State<Register> {
                         label: 'Nama Lengkap',
                         hint: 'cth: Vestia Zeta',
                         controller: _nameController,
+                        focusNode: _nameFocus,
                         iconLeft: Icons.person_outline,
                         textInputAction: TextInputAction.next,
                         validator: _validateName,
@@ -231,6 +268,7 @@ class _RegisterState extends State<Register> {
                         label: 'Email',
                         hint: 'nama@email.com',
                         controller: _emailController,
+                        focusNode: _emailFocus,
                         iconLeft: Icons.email_outlined,
                         keyboardType: TextInputType.emailAddress,
                         textInputAction: TextInputAction.next,
@@ -248,6 +286,7 @@ class _RegisterState extends State<Register> {
                         ),
                         hint: 'Masukkan kata sandi',
                         controller: _passwordController,
+                        focusNode: _passwordFocus,
                         iconLeft: Icons.lock_outline,
                         obscureText: true,
                         textInputAction: TextInputAction.next,
@@ -296,6 +335,7 @@ class _RegisterState extends State<Register> {
                         label: 'Konfirmasi Kata Sandi',
                         hint: 'Ulangi kata sandi',
                         controller: _confirmPasswordController,
+                        focusNode: _confirmFocus,
                         iconLeft: Icons.sync,
                         obscureText: true,
                         textInputAction: TextInputAction.done,

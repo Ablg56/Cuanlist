@@ -20,21 +20,43 @@ class Login extends StatefulWidget {
 
 class _LoginState extends State<Login> {
   final _formKey = GlobalKey<FormState>();
+  final _emailFocus = FocusNode();
+  final _passwordFocus = FocusNode();
   final _emailController = TextEditingController();
   final _passwordController = TextEditingController();
   bool _isLoading = false;
   bool _rememberMe = true;
   String? _errorMessage;
+  bool _hasSubmitted = false;
+
+  @override
+  void initState() {
+    super.initState();
+    _emailController.addListener(_clearErrorOnType);
+    _passwordController.addListener(_clearErrorOnType);
+  }
 
   @override
   void dispose() {
+    _emailFocus.dispose();
+    _passwordFocus.dispose();
     _emailController.dispose();
     _passwordController.dispose();
     super.dispose();
   }
 
+  void _clearErrorOnType() {
+    if (_errorMessage != null) {
+      setState(() => _errorMessage = null);
+    }
+  }
+
   Future<void> _handleSignIn() async {
-    if (!_formKey.currentState!.validate()) return;
+    setState(() => _hasSubmitted = true);
+    if (!_formKey.currentState!.validate()) {
+      _focusFirstError();
+      return;
+    }
     setState(() {
       _isLoading = true;
       _errorMessage = null;
@@ -61,6 +83,7 @@ class _LoginState extends State<Login> {
     setState(() {
       _isLoading = true;
       _errorMessage = null;
+      _hasSubmitted = true;
     });
     try {
       await authRepository.signInWithGoogle();
@@ -77,12 +100,22 @@ class _LoginState extends State<Login> {
     }
   }
 
+  void _focusFirstError() {
+    final emailError = validateEmail(_emailController.text);
+    if (emailError != null) {
+      _emailFocus.requestFocus();
+      return;
+    }
+    final pwError = _validatePassword(_passwordController.text);
+    if (pwError != null) {
+      _passwordFocus.requestFocus();
+      return;
+    }
+  }
+
   String? _validateEmail(String? value) => validateEmail(value);
 
-  String? _validatePassword(String? value) {
-    if (value == null || value.isEmpty) return 'Kata sandi wajib diisi';
-    return null;
-  }
+  String? _validatePassword(String? value) => validatePassword(value);
 
   @override
   Widget build(BuildContext context) {
@@ -146,6 +179,8 @@ class _LoginState extends State<Login> {
                 ),
                 child: Form(
                   key: _formKey,
+                  autovalidateMode:
+                      _hasSubmitted ? AutovalidateMode.onUserInteraction : AutovalidateMode.disabled,
                   child: Column(
                     crossAxisAlignment: CrossAxisAlignment.start,
                     mainAxisSize: MainAxisSize.min,
@@ -154,6 +189,7 @@ class _LoginState extends State<Login> {
                         label: 'Email',
                         hint: 'cth: vestiazeta@email.com',
                         controller: _emailController,
+                        focusNode: _emailFocus,
                         iconLeft: Icons.email_outlined,
                         keyboardType: TextInputType.emailAddress,
                         textInputAction: TextInputAction.next,
@@ -171,6 +207,7 @@ class _LoginState extends State<Login> {
                         ),
                         hint: 'Masukkan kata sandi',
                         controller: _passwordController,
+                        focusNode: _passwordFocus,
                         iconLeft: Icons.lock_outline,
                         obscureText: true,
                         textInputAction: TextInputAction.done,

@@ -78,51 +78,59 @@ class Wrapper extends StatelessWidget {
         color: Colors.white,
         shape: const CircularNotchedRectangle(),
         elevation: 10,
+        shadowColor: Colors.black,
         child: SizedBox(
           height: 60,
           child: Row(
             mainAxisAlignment: MainAxisAlignment.spaceAround,
             children: [
-              _buildNavItem(
-                context: context,
-                icon: _calculateSelectedIndex(context) == 0
-                    ? Icons.dashboard
-                    : Icons.dashboard_outlined,
-                label: 'Beranda',
-                index: 0,
-                route: '/beranda',
+              Expanded(
+                child: _buildNavItem(
+                  context: context,
+                  icon: _calculateSelectedIndex(context) == 0
+                      ? Icons.dashboard
+                      : Icons.dashboard_outlined,
+                  label: 'Beranda',
+                  index: 0,
+                  route: '/beranda',
+                ),
               ),
 
-              _buildNavItem(
-                context: context,
-                icon: _calculateSelectedIndex(context) == 1
-                    ? Icons.receipt_long
-                    : Icons.receipt_long_outlined,
-                label: 'Transaksi',
-                index: 1,
-                route: '/history-transaksi',
+              Expanded(
+                child: _buildNavItem(
+                  context: context,
+                  icon: _calculateSelectedIndex(context) == 1
+                      ? Icons.receipt_long
+                      : Icons.receipt_long_outlined,
+                  label: 'Transaksi',
+                  index: 1,
+                  route: '/history-transaksi',
+                ),
+              ),
+              const SizedBox(width: 60),
+
+              Expanded(
+                child: _buildNavItem(
+                  context: context,
+                  icon: _calculateSelectedIndex(context) == 3
+                      ? Icons.analytics
+                      : Icons.analytics_outlined,
+                  label: 'Laporan',
+                  index: 3,
+                  route: '/laporan',
+                ),
               ),
 
-              const SizedBox(width: 25),
-
-              _buildNavItem(
-                context: context,
-                icon: _calculateSelectedIndex(context) == 3
-                    ? Icons.analytics
-                    : Icons.analytics_outlined,
-                label: 'Laporan',
-                index: 3,
-                route: '/laporan',
-              ),
-
-              _buildNavItem(
-                context: context,
-                icon: _calculateSelectedIndex(context) == 4
-                    ? Icons.person
-                    : Icons.person_outlined,
-                label: 'Akun',
-                index: 4,
-                route: '/akun',
+              Expanded(
+                child: _buildNavItem(
+                  context: context,
+                  icon: _calculateSelectedIndex(context) == 4
+                      ? Icons.person
+                      : Icons.person_outlined,
+                  label: 'Akun',
+                  index: 4,
+                  route: '/akun',
+                ),
               ),
             ],
           ),

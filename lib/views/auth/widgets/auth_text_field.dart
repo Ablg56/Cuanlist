@@ -3,12 +3,14 @@ import 'package:flutter/material.dart';
 import '../../../palete/color_palet.dart';
 
 /// Input teks reusable untuk layar auth.
-/// Mengikuti desain Stitch: label di atas, input 44dp, radius 12.
+/// Mengikuti desain Stitch: label di atas, radius 12, tidak ada tinggi paksa
+/// (tinggi diatur oleh contentPadding, membesar otomatis saat errorText muncul).
 class AuthTextField extends StatefulWidget {
   final String label;
   final Widget? labelTrailing;
   final String? hint;
   final TextEditingController? controller;
+  final FocusNode? focusNode;
   final IconData? iconLeft;
   final TextInputType? keyboardType;
   final TextInputAction? textInputAction;
@@ -21,6 +23,7 @@ class AuthTextField extends StatefulWidget {
     this.labelTrailing,
     this.hint,
     this.controller,
+    this.focusNode,
     this.iconLeft,
     this.keyboardType,
     this.textInputAction,
@@ -67,75 +70,79 @@ class _AuthTextFieldState extends State<AuthTextField> {
           ],
         ),
         const SizedBox(height: 6),
-        SizedBox(
-          height: 44,
-          child: TextFormField(
-            controller: widget.controller,
-            keyboardType: widget.keyboardType,
-            textInputAction: widget.textInputAction,
-            validator: widget.validator,
-            obscureText: _obscure,
-            style: const TextStyle(
+        TextFormField(
+          controller: widget.controller,
+          focusNode: widget.focusNode,
+          keyboardType: widget.keyboardType,
+          textInputAction: widget.textInputAction,
+          validator: widget.validator,
+          obscureText: _obscure,
+          style: const TextStyle(
+            fontSize: 14,
+            color: ColorsPalet.textPrimary,
+          ),
+          decoration: InputDecoration(
+            hintText: widget.hint,
+            hintStyle: const TextStyle(
               fontSize: 14,
-              color: ColorsPalet.textPrimary,
-            ),
-            decoration: InputDecoration(
-              hintText: widget.hint,
-              hintStyle: const TextStyle(
-                fontSize: 14,
-                color: ColorsPalet.textSecondary,
-              ).copyWith(color: ColorsPalet.textSecondary.withValues(alpha: 0.6)),
-              prefixIcon: widget.iconLeft != null
-                  ? Icon(
-                      widget.iconLeft,
+              color: ColorsPalet.textSecondary,
+            ).copyWith(color: ColorsPalet.textSecondary.withValues(alpha: 0.6)),
+            prefixIcon: widget.iconLeft != null
+                ? Icon(
+                    widget.iconLeft,
+                    size: 20,
+                    color: ColorsPalet.textSecondary.withValues(alpha: 0.6),
+                  )
+                : null,
+            suffixIcon: widget.obscureText
+                ? IconButton(
+                    icon: Icon(
+                      _obscure
+                          ? Icons.visibility_off_outlined
+                          : Icons.visibility_outlined,
                       size: 20,
                       color: ColorsPalet.textSecondary.withValues(alpha: 0.6),
-                    )
-                  : null,
-              suffixIcon: widget.obscureText
-                  ? IconButton(
-                      icon: Icon(
-                        _obscure
-                            ? Icons.visibility_off_outlined
-                            : Icons.visibility_outlined,
-                        size: 20,
-                        color: ColorsPalet.textSecondary.withValues(alpha: 0.6),
-                      ),
-                      onPressed: () =>
-                          setState(() => _obscure = !_obscure),
-                      constraints: const BoxConstraints(),
-                      padding: EdgeInsets.zero,
-                    )
-                  : null,
-              filled: true,
-              fillColor: ColorsPalet.backgroundLight,
-              contentPadding: const EdgeInsets.symmetric(
-                horizontal: 14,
-                vertical: 10,
-              ),
-              border: OutlineInputBorder(
-                borderRadius: BorderRadius.circular(12),
-                borderSide: BorderSide(color: ColorsPalet.border, width: 1),
-              ),
-              enabledBorder: OutlineInputBorder(
-                borderRadius: BorderRadius.circular(12),
-                borderSide: BorderSide(color: ColorsPalet.border, width: 1),
-              ),
-              focusedBorder: OutlineInputBorder(
-                borderRadius: BorderRadius.circular(12),
-                borderSide:
-                    BorderSide(color: ColorsPalet.primaryTeal, width: 1.5),
-              ),
-              errorBorder: OutlineInputBorder(
-                borderRadius: BorderRadius.circular(12),
-                borderSide: BorderSide(color: ColorsPalet.error, width: 1),
-              ),
-              focusedErrorBorder: OutlineInputBorder(
-                borderRadius: BorderRadius.circular(12),
-                borderSide: BorderSide(color: ColorsPalet.error, width: 1),
-              ),
-              isDense: true,
+                    ),
+                    onPressed: () =>
+                        setState(() => _obscure = !_obscure),
+                    constraints: const BoxConstraints(),
+                    padding: EdgeInsets.zero,
+                  )
+                : null,
+            filled: true,
+            fillColor: ColorsPalet.backgroundLight,
+            contentPadding: const EdgeInsets.symmetric(
+              horizontal: 14,
+              vertical: 13,
             ),
+            border: OutlineInputBorder(
+              borderRadius: BorderRadius.circular(12),
+              borderSide: BorderSide(color: ColorsPalet.border, width: 1),
+            ),
+            enabledBorder: OutlineInputBorder(
+              borderRadius: BorderRadius.circular(12),
+              borderSide: BorderSide(color: ColorsPalet.border, width: 1),
+            ),
+            focusedBorder: OutlineInputBorder(
+              borderRadius: BorderRadius.circular(12),
+              borderSide:
+                  BorderSide(color: ColorsPalet.primaryTeal, width: 1.5),
+            ),
+            errorBorder: OutlineInputBorder(
+              borderRadius: BorderRadius.circular(12),
+              borderSide: BorderSide(color: ColorsPalet.error, width: 1),
+            ),
+            focusedErrorBorder: OutlineInputBorder(
+              borderRadius: BorderRadius.circular(12),
+              borderSide: BorderSide(color: ColorsPalet.error, width: 1),
+            ),
+            errorStyle: const TextStyle(
+              fontSize: 12,
+              color: ColorsPalet.error,
+              height: 1.3,
+            ),
+            errorMaxLines: 2,
+            isDense: true,
           ),
         ),
       ],
