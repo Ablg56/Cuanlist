@@ -5,6 +5,7 @@ import '../../auth/auth_locator.dart';
 import '../../auth/auth_repository.dart';
 import '../../palete/color_palet.dart';
 import 'widgets/auth_tab_switcher.dart';
+import 'widgets/auth_logo.dart';
 import 'widgets/auth_text_field.dart';
 import 'widgets/google_button.dart';
 import 'widgets/primary_button.dart';
@@ -162,50 +163,7 @@ class _RegisterState extends State<Register> {
             crossAxisAlignment: CrossAxisAlignment.center,
             children: [
               const SizedBox(height: 8),
-              Stack(
-                clipBehavior: Clip.none,
-                alignment: Alignment.center,
-                children: [
-                  Container(
-                    width: 56,
-                    height: 56,
-                    decoration: BoxDecoration(
-                      color: ColorsPalet.primaryTeal,
-                      shape: BoxShape.circle,
-                    ),
-                    child: const Center(
-                      child: Icon(
-                        Icons.account_balance_wallet,
-                        color: ColorsPalet.cardWhite,
-                        size: 28,
-                      ),
-                    ),
-                  ),
-                  Positioned(
-                    right: -4,
-                    top: -4,
-                    child: Container(
-                      width: 24,
-                      height: 24,
-                      decoration: BoxDecoration(
-                        color: ColorsPalet.successGreen,
-                        shape: BoxShape.circle,
-                        border: Border.all(
-                          color: ColorsPalet.cardWhite,
-                          width: 2,
-                        ),
-                      ),
-                      child: const Center(
-                        child: Icon(
-                          Icons.star,
-                          color: ColorsPalet.cardWhite,
-                          size: 14,
-                        ),
-                      ),
-                    ),
-                  ),
-                ],
-              ),
+              const AuthLogo(),
               const SizedBox(height: 12),
               const Text(
                 'Cuanlist',
