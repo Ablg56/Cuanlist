@@ -13,6 +13,7 @@ class ColorsPalet {
   static const Color borderUnfocuss = Color(0x4DBBCABF);
   static const Color textAbu = Color(0xFF6C7A71);
   static const Color bgAppbar = Color(0xFFF8F9FF);
+  static const Color cardWhite = Color(0xFFFFFFFF); // Background Card Produk
 
   // Warna Status / Penunjang Umum
   static const Color successGreen = Color(
