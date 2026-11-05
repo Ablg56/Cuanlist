@@ -20,6 +20,9 @@ class CustomAppBar extends StatelessWidget implements PreferredSizeWidget {
         bottom: BorderSide(color: Colors.grey.shade300, width: 1.0),
       ),
       backgroundColor: const Color.fromARGB(255, 250, 248, 255),
+      surfaceTintColor: Colors.transparent,
+      scrolledUnderElevation: 0,
+      elevation: 0,
       toolbarHeight: 70,
       title: Padding(
         padding: EdgeInsets.only(top: 5, bottom: 10, left: 6, right: 6),
