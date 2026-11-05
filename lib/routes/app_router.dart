@@ -1,3 +1,4 @@
+import 'package:firebase_auth/firebase_auth.dart';
 import 'package:flutter/material.dart';
 import 'package:go_router/go_router.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
@@ -11,6 +12,7 @@ import '../views/akun.dart';
 import '../views/auth/login.dart';
 import '../views/auth/register.dart';
 import '../views/auth/forgot_password.dart';
+import 'auth_guard.dart';
 
 // Kunci global untuk navigasi ShellRoute
 final _rootNavigatorKey = GlobalKey<NavigatorState>();
@@ -19,6 +21,19 @@ final _shellNavigatorKey = GlobalKey<NavigatorState>();
 final GoRouter appRouter = GoRouter(
   navigatorKey: _rootNavigatorKey,
   initialLocation: '/masuk',
+  refreshListenable: authGuard,
+  redirect: (context, state) {
+    final isPublicRoute = [
+      '/masuk',
+      '/daftar',
+      '/lupa-sandi',
+    ].contains(state.matchedLocation);
+    final isLoggedIn = FirebaseAuth.instance.currentUser != null;
+
+    if (!isLoggedIn && !isPublicRoute) return '/masuk';
+    if (isLoggedIn && isPublicRoute) return '/beranda';
+    return null;
+  },
   routes: [
     // Rute full-screen auth (tanpa bottom nav)
     GoRoute(

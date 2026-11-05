@@ -1,6 +1,8 @@
 import 'package:flutter/material.dart';
 
 import '../palete/color_palet.dart';
+import '../../auth/auth_locator.dart';
+import '../../auth/auth_repository.dart';
 
 class Akun extends StatelessWidget {
   const Akun({super.key});
@@ -15,8 +17,8 @@ class Akun extends StatelessWidget {
     final yakin = await showDialog<bool>(
       context: context,
       builder: (ctx) => AlertDialog(
-        title: const Text('Keluar dari Akun?'),
-        content: const Text('Kamu harus login lagi untuk mengakses data.'),
+        title: const Text('Keluar dari akun?'),
+        content: const Text('Anda perlu masuk lagi untuk menggunakan Cuanlist.'),
         actions: [
           TextButton(
             onPressed: () => Navigator.pop(ctx, false),
@@ -34,9 +36,14 @@ class Akun extends StatelessWidget {
     );
 
     if (yakin == true && context.mounted) {
-      // TODO: await FirebaseAuth.instance.signOut();
-      // TODO: context.go('/login');
-      _toast(context, 'Berhasil keluar');
+      try {
+        await authRepository.signOut();
+        // Auth guard otomatis mengalihkan ke /masuk setelah signOut.
+      } on AuthFailure catch (e) {
+        if (context.mounted) _toast(context, e.message);
+      } catch (_) {
+        if (context.mounted) _toast(context, 'Gagal keluar, coba lagi');
+      }
     }
   }
 
