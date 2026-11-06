@@ -6,7 +6,6 @@ import '../auth/auth_repository.dart';
 import '../views/dompet.dart';
 import 'kelola_profil.dart';
 
-
 class Akun extends StatelessWidget {
   const Akun({super.key});
 
