@@ -3,6 +3,7 @@ import 'package:flutter/material.dart';
 import '../palete/color_palet.dart';
 import '../../auth/auth_locator.dart';
 import '../../auth/auth_repository.dart';
+import 'package:go_router/go_router.dart';
 
 class Akun extends StatelessWidget {
   const Akun({super.key});
@@ -83,7 +84,7 @@ class Akun extends StatelessWidget {
                         title: 'Kolaborasi Dompet',
                         subtitle: '1 dompet bersama aktif (Kas Kos)',
                         badge: 'Aktif',
-                        onTap: () => _toast(context, 'Kolaborasi Dompet'),
+                        onTap: () => context.go('/akun/dompet'),
                       ),
                       _MenuItem(
                         icon: Icons.calendar_month_outlined,

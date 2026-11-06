@@ -6,6 +6,7 @@ import 'package:flutter_bloc/flutter_bloc.dart';
 import '../views/wrapper.dart';
 import '../views/beranda.dart';
 import '../views/history_transaksi.dart';
+import '../views/dompet.dart';
 import '../views/tambah_transaksi.dart';
 import '../views/laporan.dart';
 import '../views/akun.dart';
@@ -36,14 +37,8 @@ final GoRouter appRouter = GoRouter(
   },
   routes: [
     // Rute full-screen auth (tanpa bottom nav)
-    GoRoute(
-      path: '/masuk',
-      builder: (context, state) => const Login(),
-    ),
-    GoRoute(
-      path: '/daftar',
-      builder: (context, state) => const Register(),
-    ),
+    GoRoute(path: '/masuk', builder: (context, state) => const Login()),
+    GoRoute(path: '/daftar', builder: (context, state) => const Register()),
     GoRoute(
       path: '/lupa-sandi',
       builder: (context, state) => const ForgotPassword(),
@@ -52,9 +47,7 @@ final GoRouter appRouter = GoRouter(
     ShellRoute(
       navigatorKey: _shellNavigatorKey,
       builder: (context, state, child) {
-        return Wrapper(
-          child: child,
-        );
+        return Wrapper(child: child);
       },
       routes: [
         GoRoute(
@@ -81,6 +74,12 @@ final GoRouter appRouter = GoRouter(
           path: '/akun',
           parentNavigatorKey: _shellNavigatorKey,
           builder: (context, state) => const Akun(),
+          routes: [
+            GoRoute(
+              path: 'dompet',
+              builder: (context, state) => const Dompet(),
+            ),
+          ],
         ),
       ],
     ),
