@@ -1,8 +1,9 @@
 import 'package:flutter/material.dart';
 
 import '../palete/color_palet.dart';
-import '../../auth/auth_locator.dart';
-import '../../auth/auth_repository.dart';
+import '../views/dompet.dart';
+import 'kelola_profil.dart';
+
 
 class Akun extends StatelessWidget {
   const Akun({super.key});
@@ -75,7 +76,11 @@ class Akun extends StatelessWidget {
                         iconBg: ColorsPalet.bgIconProfilBlue,
                         title: 'Kelola Kategori',
                         subtitle: '14 kategori pemasukan & pengeluaran',
-                        onTap: () => _toast(context, 'Kelola Kategori'),
+                        onTap: () => Navigator.push(
+                          context,
+                          //Dompet nanti ganti sesuai class file kelen sama impor file di atas ye
+                          MaterialPageRoute(builder: (_) => const Dompet()),
+                        ),
                       ),
                       _MenuItem(
                         icon: Icons.group_outlined,
@@ -83,14 +88,22 @@ class Akun extends StatelessWidget {
                         title: 'Kolaborasi Dompet',
                         subtitle: '1 dompet bersama aktif (Kas Kos)',
                         badge: 'Aktif',
-                        onTap: () => _toast(context, 'Kolaborasi Dompet'),
+                        onTap: () => Navigator.push(
+                          context,
+                          //Dompet nanti ganti sesuai class file kelen sama impor file di atas ye
+                          MaterialPageRoute(builder: (_) => const Dompet()),
+                        ),
                       ),
                       _MenuItem(
                         icon: Icons.calendar_month_outlined,
                         iconBg: ColorsPalet.bgIconProfilBlue,
                         title: 'Pengingat Pembayaran Rutin',
                         subtitle: 'Bayar Kos, Tagihan Wifi',
-                        onTap: () => _toast(context, 'Pengingat Pembayaran'),
+                        onTap: () => Navigator.push(
+                          context,
+                          //Dompet nanti ganti sesuai class file kelen sama impor file di atas ye
+                          MaterialPageRoute(builder: (_) => const Dompet()),
+                        ),
                       ),
                     ],
                   ),
@@ -103,7 +116,11 @@ class Akun extends StatelessWidget {
                         iconBg: ColorsPalet.bgIconProfilGreen,
                         title: 'Edit Profil',
                         subtitle: 'Edit Profil Anda',
-                        onTap: () => _toast(context, 'Edit Profil'),
+                        onTap: () => Navigator.push(
+                          context,
+                          //Dompet nanti ganti sesuai class file kelen sama import file di atas ye
+                          MaterialPageRoute(builder: (_) => const KelolaProfil()),
+                        ),
                       ),
                     ],
                   ),
@@ -116,14 +133,22 @@ class Akun extends StatelessWidget {
                         iconBg: ColorsPalet.bgIconProfilBlue,
                         title: 'Pusat Bantuan & FAQ',
                         showArrow: false,
-                        onTap: () => _toast(context, 'Pusat Bantuan'),
+                        onTap: () => Navigator.push(
+                          context,
+                          //Dompet nanti ganti sesuai class file kelen sama import file di atas ye
+                          MaterialPageRoute(builder: (_) => const Dompet()),
+                        ),
                       ),
                       _MenuItem(
                         icon: Icons.info_outline,
                         iconBg: ColorsPalet.bgIconProfilBlue,
                         title: 'Tentang Cuanlist',
                         showArrow: false,
-                        onTap: () => _toast(context, 'Tentang Cuanlist'),
+                        onTap: () => Navigator.push(
+                          context,
+                          //Dompet nanti ganti sesuai class file kelen, sama import file di atas ye
+                          MaterialPageRoute(builder: (_) => const Dompet()),
+                        ),
                       ),
                     ],
                   ),
