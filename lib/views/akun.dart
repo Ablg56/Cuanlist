@@ -1,6 +1,8 @@
 import 'package:flutter/material.dart';
 
 import '../palete/color_palet.dart';
+import '../auth/auth_locator.dart';
+import '../auth/auth_repository.dart';
 import '../views/dompet.dart';
 import 'kelola_profil.dart';
 
