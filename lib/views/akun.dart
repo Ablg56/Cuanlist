@@ -6,6 +6,9 @@ import '../auth/auth_repository.dart';
 import '../views/dompet.dart';
 import 'kelola_profil.dart';
 
+import 'package:cloud_firestore/cloud_firestore.dart';
+import 'package:firebase_auth/firebase_auth.dart';
+
 class Akun extends StatelessWidget {
   const Akun({super.key});
 
@@ -15,12 +18,50 @@ class Akun extends StatelessWidget {
       ..showSnackBar(SnackBar(content: Text(msg)));
   }
 
+  String? _teks(Object? v) {
+    final s = v is String ? v.trim() : '';
+    return s.isEmpty ? null : s;
+  }
+
+  Widget _headerDariUser() {
+    final user = FirebaseAuth.instance.currentUser;
+    // Auth guard akan mengalihkan ke /masuk kalau belum login.
+    if (user == null) return const SizedBox.shrink();
+
+    return StreamBuilder<DocumentSnapshot<Map<String, dynamic>>>(
+      stream: FirebaseFirestore.instance
+          .collection('users')
+          .doc(user.uid)
+          .snapshots(),
+      builder: (context, snap) {
+        final data = snap.data?.data();
+        final email = user.email ?? _teks(data?['email']) ?? '-';
+        final nama =
+            _teks(data?['name']) ??
+            _teks(user.displayName) ??
+            email.split('@').first;
+        final status = _teks(data?['status']) ?? 'Personal';
+
+        return _ProfileHeader(
+          nama: nama,
+          email: email,
+          status: status,
+          dompetAktif: '3',
+          kategori: '14',
+          bergabung: 'Okt 2024',
+        );
+      },
+    );
+  }
+
   Future<void> _konfirmasiLogout(BuildContext context) async {
     final yakin = await showDialog<bool>(
       context: context,
       builder: (ctx) => AlertDialog(
         title: const Text('Keluar dari akun?'),
-        content: const Text('Anda perlu masuk lagi untuk menggunakan Cuanlist.'),
+        content: const Text(
+          'Anda perlu masuk lagi untuk menggunakan Cuanlist.',
+        ),
         actions: [
           TextButton(
             onPressed: () => Navigator.pop(ctx, false),
@@ -56,14 +97,7 @@ class Akun extends StatelessWidget {
       body: SingleChildScrollView(
         child: Column(
           children: [
-            const _ProfileHeader(
-              nama: 'Vestia Zeta',
-              email: 'vestzeta@email.com',
-              status: 'Mahasiswa / Personal',
-              dompetAktif: '3',
-              kategori: '14',
-              bergabung: 'Okt 2024',
-            ),
+            _headerDariUser(),
             Padding(
               padding: const EdgeInsets.fromLTRB(16, 20, 16, 0),
               child: Column(
@@ -120,7 +154,9 @@ class Akun extends StatelessWidget {
                         onTap: () => Navigator.push(
                           context,
                           //Dompet nanti ganti sesuai class file kelen sama import file di atas ye
-                          MaterialPageRoute(builder: (_) => const KelolaProfil()),
+                          MaterialPageRoute(
+                            builder: (_) => const KelolaProfil(),
+                          ),
                         ),
                       ),
                     ],

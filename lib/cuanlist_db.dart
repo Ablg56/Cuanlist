@@ -26,6 +26,7 @@ class CuanlistDb {
       _users.doc(uid).collection('reminders');
   CollectionReference<Map<String, dynamic>> _txs(String walletId) =>
       _wallets.doc(walletId).collection('transactions');
+  
 
   static int _effect(String type, String? direction, int amount) {
     if (type == TxType.income) return amount;

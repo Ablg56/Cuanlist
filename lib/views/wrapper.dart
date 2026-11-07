@@ -53,89 +53,96 @@ class Wrapper extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
+    final sembunyikanNav = GoRouterState.of(context).uri
+        .toString()
+        .startsWith('/tambah-transaksi');
     return Scaffold(
       body: child,
 
-      floatingActionButton: FloatingActionButton(
-        onPressed: () => context.go('/tambah-transaksi'),
-        backgroundColor: Colors.white,
-        elevation: 0.0,
-        shape: const CircleBorder(),
-        child: FittedBox(
-          fit: BoxFit.contain,
-          child: Icon(
-            Icons.add_circle_outlined,
-            color: _calculateSelectedIndex(context) == 2
-                ? ColorsPalet.primaryNavy
-                : Colors.black54,
-            size: 75,
-          ),
-        ),
-      ),
+      floatingActionButton: sembunyikanNav
+          ? null
+          : FloatingActionButton(
+              onPressed: () => context.go('/tambah-transaksi'),
+              backgroundColor: Colors.white,
+              elevation: 0.0,
+              shape: const CircleBorder(),
+              child: FittedBox(
+                fit: BoxFit.contain,
+                child: Icon(
+                  Icons.add_circle_outlined,
+                  color: _calculateSelectedIndex(context) == 2
+                      ? ColorsPalet.primaryNavy
+                      : Colors.black54,
+                  size: 75,
+                ),
+              ),
+            ),
       floatingActionButtonLocation: FloatingActionButtonLocation.centerDocked,
 
-      bottomNavigationBar: BottomAppBar(
-        color: Colors.white,
-        shape: const CircularNotchedRectangle(),
-        elevation: 10,
-        shadowColor: Colors.black,
-        child: SizedBox(
-          height: 60,
-          child: Row(
-            mainAxisAlignment: MainAxisAlignment.spaceAround,
-            children: [
-              Expanded(
-                child: _buildNavItem(
-                  context: context,
-                  icon: _calculateSelectedIndex(context) == 0
-                      ? Icons.dashboard
-                      : Icons.dashboard_outlined,
-                  label: 'Beranda',
-                  index: 0,
-                  route: '/beranda',
-                ),
-              ),
+      bottomNavigationBar: sembunyikanNav
+          ? null
+          : BottomAppBar(
+              color: Colors.white,
+              shape: const CircularNotchedRectangle(),
+              elevation: 10,
+              shadowColor: Colors.black,
+              child: SizedBox(
+                height: 60,
+                child: Row(
+                  mainAxisAlignment: MainAxisAlignment.spaceAround,
+                  children: [
+                    Expanded(
+                      child: _buildNavItem(
+                        context: context,
+                        icon: _calculateSelectedIndex(context) == 0
+                            ? Icons.dashboard
+                            : Icons.dashboard_outlined,
+                        label: 'Beranda',
+                        index: 0,
+                        route: '/beranda',
+                      ),
+                    ),
 
-              Expanded(
-                child: _buildNavItem(
-                  context: context,
-                  icon: _calculateSelectedIndex(context) == 1
-                      ? Icons.receipt_long
-                      : Icons.receipt_long_outlined,
-                  label: 'Transaksi',
-                  index: 1,
-                  route: '/history-transaksi',
-                ),
-              ),
-              const SizedBox(width: 60),
+                    Expanded(
+                      child: _buildNavItem(
+                        context: context,
+                        icon: _calculateSelectedIndex(context) == 1
+                            ? Icons.receipt_long
+                            : Icons.receipt_long_outlined,
+                        label: 'Transaksi',
+                        index: 1,
+                        route: '/history-transaksi',
+                      ),
+                    ),
+                    const SizedBox(width: 60),
 
-              Expanded(
-                child: _buildNavItem(
-                  context: context,
-                  icon: _calculateSelectedIndex(context) == 3
-                      ? Icons.analytics
-                      : Icons.analytics_outlined,
-                  label: 'Laporan',
-                  index: 3,
-                  route: '/laporan',
-                ),
-              ),
+                    Expanded(
+                      child: _buildNavItem(
+                        context: context,
+                        icon: _calculateSelectedIndex(context) == 3
+                            ? Icons.analytics
+                            : Icons.analytics_outlined,
+                        label: 'Laporan',
+                        index: 3,
+                        route: '/laporan',
+                      ),
+                    ),
 
-              Expanded(
-                child: _buildNavItem(
-                  context: context,
-                  icon: _calculateSelectedIndex(context) == 4
-                      ? Icons.person
-                      : Icons.person_outlined,
-                  label: 'Akun',
-                  index: 4,
-                  route: '/akun',
+                    Expanded(
+                      child: _buildNavItem(
+                        context: context,
+                        icon: _calculateSelectedIndex(context) == 4
+                            ? Icons.person
+                            : Icons.person_outlined,
+                        label: 'Akun',
+                        index: 4,
+                        route: '/akun',
+                      ),
+                    ),
+                  ],
                 ),
               ),
-            ],
-          ),
-        ),
-      ),
+            ),
     );
   }
 }
