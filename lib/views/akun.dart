@@ -5,6 +5,8 @@ import '../auth/auth_locator.dart';
 import '../auth/auth_repository.dart';
 import '../views/dompet.dart';
 import 'kelola_profil.dart';
+import 'kelola_kategori.dart';
+
 
 import 'package:cloud_firestore/cloud_firestore.dart';
 import 'package:firebase_auth/firebase_auth.dart';
@@ -114,7 +116,7 @@ class Akun extends StatelessWidget {
                         onTap: () => Navigator.push(
                           context,
                           //Dompet nanti ganti sesuai class file kelen sama impor file di atas ye
-                          MaterialPageRoute(builder: (_) => const Dompet()),
+                          MaterialPageRoute(builder: (_) => const KelolaKategori()),
                         ),
                       ),
                       _MenuItem(
