@@ -87,11 +87,7 @@ class _BerandaState extends State<Beranda> {
   Widget build(BuildContext context) {
     return Scaffold(
   backgroundColor: ColorsPalet.backgroundLight,
-  appBar: CustomAppBar(
-    namaUser: 'Vestia Zeta',
-    imageUrl: 'https://i.pinimg.com/736x/81/4d/2c/814d2ccf513abce384bface631ab281c.jpg',
-    onNotificationTap: () {},
-  ),
+  appBar: CustomAppBar(),
   body: SafeArea(
     bottom: false,
     child: SingleChildScrollView(

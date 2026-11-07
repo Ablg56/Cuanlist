@@ -69,11 +69,7 @@ class _HistoryViewState extends State<HistoryView> {
       child: Scaffold(
         backgroundColor: ColorsPalet.backgroundLight,
 
-        appBar: CustomAppBar(
-          namaUser: 'Vestia Zeta',
-          imageUrl: 'https://i.pinimg.com/736x/81/4d/2c/814d2ccf513abce384bface631ab281c.jpg',
-          onNotificationTap: () {},
-        ),
+        appBar: CustomAppBar(),
 
         body: Padding(
           padding: const EdgeInsets.fromLTRB(16, 16, 16, 10),
