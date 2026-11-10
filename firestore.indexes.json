@@ -1,0 +1,67 @@
+{
+  "indexes": [
+    {
+      "collectionGroup": "TRANSAKSI",
+      "queryScope": "COLLECTION",
+      "fields": [
+        { "fieldPath": "USER_ID", "order": "ASCENDING" },
+        { "fieldPath": "TANGGAL", "order": "DESCENDING" }
+      ]
+    },
+    {
+      "collectionGroup": "TRANSAKSI",
+      "queryScope": "COLLECTION",
+      "fields": [
+        { "fieldPath": "USER_ID", "order": "ASCENDING" },
+        { "fieldPath": "WALLET_ID", "order": "ASCENDING" },
+        { "fieldPath": "TANGGAL", "order": "DESCENDING" }
+      ]
+    },
+    {
+      "collectionGroup": "TRANSAKSI",
+      "queryScope": "COLLECTION",
+      "fields": [
+        { "fieldPath": "USER_ID", "order": "ASCENDING" },
+        { "fieldPath": "ALUR", "order": "ASCENDING" },
+        { "fieldPath": "TANGGAL", "order": "DESCENDING" }
+      ]
+    },
+    {
+      "collectionGroup": "TRANSAKSI",
+      "queryScope": "COLLECTION",
+      "fields": [
+        { "fieldPath": "USER_ID", "order": "ASCENDING" },
+        { "fieldPath": "WALLET_ID", "order": "ASCENDING" },
+        { "fieldPath": "ALUR", "order": "ASCENDING" },
+        { "fieldPath": "TANGGAL", "order": "DESCENDING" }
+      ]
+    },
+    {
+      "collectionGroup": "TRANSFER",
+      "queryScope": "COLLECTION",
+      "fields": [
+        { "fieldPath": "USER_ID", "order": "ASCENDING" },
+        { "fieldPath": "TANGGAL", "order": "DESCENDING" }
+      ]
+    },
+    {
+      "collectionGroup": "TRANSFER",
+      "queryScope": "COLLECTION",
+      "fields": [
+        { "fieldPath": "USER_ID", "order": "ASCENDING" },
+        { "fieldPath": "WALLET_ID_SUMBER", "order": "ASCENDING" },
+        { "fieldPath": "TANGGAL", "order": "DESCENDING" }
+      ]
+    },
+    {
+      "collectionGroup": "TRANSFER",
+      "queryScope": "COLLECTION",
+      "fields": [
+        { "fieldPath": "USER_ID", "order": "ASCENDING" },
+        { "fieldPath": "WALLET_ID_TUJUAN", "order": "ASCENDING" },
+        { "fieldPath": "TANGGAL", "order": "DESCENDING" }
+      ]
+    }
+  ],
+  "fieldOverrides": []
+}

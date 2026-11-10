@@ -1,0 +1,155 @@
+rules_version = '2';
+
+service cloud.firestore {
+  match /databases/{database}/documents {
+    match /{document=**} {
+      allow read, write: if true;
+    }
+    // ---------- Helper ----------
+    function signedIn() {
+      return request.auth != null;
+    }
+
+    function walletData(walletId) {
+      return get(/databases/$(database)/documents/wallets/$(walletId)).data;
+    }
+
+    function isMember(walletId) {
+      return signedIn() && request.auth.uid in walletData(walletId).memberIds;
+    }
+
+    function canWrite(walletId) {
+      return signedIn()
+        && walletData(walletId).members[request.auth.uid] in ['owner', 'editor'];
+    }
+
+    function isOwner(walletId) {
+      return signedIn() && walletData(walletId).ownerId == request.auth.uid;
+    }
+
+    // ---------- users & categories ----------
+    match /users/{uid} {
+      // Profil (nama/email) boleh dibaca user login lain agar daftar kolaborator
+      // bisa menampilkan nama. Sub-koleksi categories tetap privat.
+      allow read: if signedIn();
+      allow create, update: if signedIn() && request.auth.uid == uid;
+      allow delete: if false;
+
+      match /categories/{categoryId} {
+        allow read, write: if signedIn() && request.auth.uid == uid;
+      }
+
+      match /reminders/{reminderId} {
+        allow read, delete: if signedIn() && request.auth.uid == uid;
+        allow create, update: if signedIn() && request.auth.uid == uid
+          && request.resource.data.name is string
+          && request.resource.data.dayOfMonth is int
+          && request.resource.data.dayOfMonth >= 1
+          && request.resource.data.dayOfMonth <= 31;
+      }
+    }
+
+    // ---------- wallets ----------
+    match /wallets/{walletId} {
+      allow read: if signedIn() && request.auth.uid in resource.data.memberIds;
+
+      // Dompet baru: pemilik = pembuat, anggota awal hanya pembuat
+      allow create: if signedIn()
+        && request.resource.data.ownerId == request.auth.uid
+        && request.resource.data.memberIds == [request.auth.uid]
+        && request.resource.data.members[request.auth.uid] == 'owner'
+        && request.resource.data.members.keys().hasOnly([request.auth.uid])
+        && request.resource.data.type in ['cash', 'bank', 'ewallet']
+        && request.resource.data.balance is int
+        && request.resource.data.balance >= 0;
+
+      allow update: if signedIn() && (
+        // 1) Pemilik: ubah nama/tipe, kelola anggota. ownerId tidak boleh berubah.
+        (resource.data.ownerId == request.auth.uid
+          && request.resource.data.ownerId == resource.data.ownerId
+          && request.resource.data.balance is int
+          && request.resource.data.balance >= 0)
+        ||
+        // 2) Editor: hanya boleh mengubah saldo (efek dari pencatatan transaksi)
+        (resource.data.members[request.auth.uid] == 'editor'
+          && request.resource.data.diff(resource.data).affectedKeys()
+               .hasOnly(['balance', 'updatedAt'])
+          && request.resource.data.balance is int
+          && request.resource.data.balance >= 0)
+        ||
+        // 3) Calon kolaborator menerima undangan: hanya menambahkan dirinya sendiri
+        (!(request.auth.uid in resource.data.memberIds)
+          && request.resource.data.diff(resource.data).affectedKeys()
+               .hasOnly(['memberIds', 'members'])
+          && request.resource.data.memberIds.toSet()
+               == resource.data.memberIds.toSet().union([request.auth.uid].toSet())
+          && request.resource.data.members.diff(resource.data.members)
+               .affectedKeys().hasOnly([request.auth.uid])
+          && exists(/databases/$(database)/documents/invitations/$(walletId + '_' + request.auth.token.email))
+          && get(/databases/$(database)/documents/invitations/$(walletId + '_' + request.auth.token.email)).data.status == 'pending'
+          && get(/databases/$(database)/documents/invitations/$(walletId + '_' + request.auth.token.email)).data.role
+               == request.resource.data.members[request.auth.uid])
+      );
+
+      allow delete: if signedIn() && resource.data.ownerId == request.auth.uid;
+
+      // ---------- transactions (sub-koleksi dompet) ----------
+      match /transactions/{txId} {
+        allow create: if canWrite(walletId)
+          && request.resource.data.walletId == walletId
+          && request.resource.data.createdBy == request.auth.uid
+          && request.resource.data.amount is int
+          && request.resource.data.amount > 0
+          && request.resource.data.type in ['income', 'expense', 'transfer'];
+
+        allow update: if canWrite(walletId)
+          && request.resource.data.walletId == resource.data.walletId
+          && request.resource.data.createdBy == resource.data.createdBy
+          && request.resource.data.type == resource.data.type
+          && request.resource.data.amount is int
+          && request.resource.data.amount > 0;
+
+        allow delete: if canWrite(walletId);
+        // read diatur di aturan collection group di bawah
+      }
+    }
+
+    // Membaca transaksi (satu dompet maupun collectionGroup untuk "Semua akun")
+    match /{path=**}/transactions/{txId} {
+      allow read: if signedIn()
+        && request.auth.uid in walletData(resource.data.walletId).memberIds;
+    }
+
+    // ---------- invitations ----------
+    // ID dokumen: {walletId}_{emailKolaboratorHurufKecil}
+    match /invitations/{invId} {
+      allow get: if signedIn() && (
+        resource == null
+        || resource.data.invitedBy == request.auth.uid
+        || resource.data.inviteeEmail == request.auth.token.email);
+
+      allow list: if signedIn() && (
+        resource.data.invitedBy == request.auth.uid
+        || resource.data.inviteeEmail == request.auth.token.email);
+
+      allow create: if signedIn()
+        && request.resource.data.invitedBy == request.auth.uid
+        && isOwner(request.resource.data.walletId)
+        && invId == request.resource.data.walletId + '_' + request.resource.data.inviteeEmail
+        && request.resource.data.status == 'pending'
+        && request.resource.data.role in ['editor', 'viewer'];
+
+      // Penerima hanya boleh mengubah status menjadi accepted
+      allow update: if signedIn()
+        && resource.data.inviteeEmail == request.auth.token.email
+        && request.resource.data.diff(resource.data).affectedKeys().hasOnly(['status'])
+        && request.resource.data.status == 'accepted';
+
+      // Penolakan / pembatalan = hapus dokumen
+      allow delete: if signedIn() && (
+        resource == null
+        || resource.data.invitedBy == request.auth.uid
+        || resource.data.inviteeEmail == request.auth.token.email);
+    }
+  }
+}

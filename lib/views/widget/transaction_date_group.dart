@@ -1,9 +1,7 @@
-import '../../utils/transaksi_helper.dart';
 
 import 'package:flutter/material.dart';
 
 import '../../palete/color_palet.dart';
-
 import '../../models/transaksi_item_model.dart';
 import '../../utils/transaksi_helper.dart';
 import 'transaction_card.dart';
@@ -12,24 +10,27 @@ class TransactionDateGroup extends StatelessWidget {
   final DateTime tanggal;
   final List<TransactionItemModel> transactions;
   final Function(TransactionItemModel)? onTransactionTap;
+  final bool hideDailyTotal;
 
   const TransactionDateGroup({
     super.key,
     required this.tanggal,
     required this.transactions,
     this.onTransactionTap,
+    this.hideDailyTotal = false,
   });
 
   @override
   Widget build(BuildContext context) {
-    final totalAmount = TransactionHelper.formatRP(
-      TransactionHelper.totalKeseluruhan(transactions),
-    );
-    final isSurplus = int.parse(totalAmount.replaceAll('.', '')) > 0;
+    final total = TransactionHelper.totalKeseluruhan(transactions);
+
+    final isSurplus = total > 0;
+
+    final totalAmount = TransactionHelper.formatRP(total.abs());
+
     return Column(
       crossAxisAlignment: CrossAxisAlignment.start,
       children: [
-        // Header tanggal.
         Padding(
           padding: const EdgeInsets.only(
             top: 18,
@@ -48,6 +49,7 @@ class TransactionDateGroup extends StatelessWidget {
                 ),
               ),
               const SizedBox(width: 10),
+
               Text(
                 TransactionHelper.formatTanggal(tanggal),
                 style: const TextStyle(
@@ -55,17 +57,20 @@ class TransactionDateGroup extends StatelessWidget {
                   fontWeight: FontWeight.bold,
                 ),
               ),
+
               const Spacer(),
-              Text(
-                '${isSurplus ? '+' : '-'}Rp $totalAmount',
-                style: TextStyle(
-                  fontSize: 12,
-                  color: isSurplus
-                      ? ColorsPalet.iconProfilGreen
-                      : ColorsPalet.danger,
-                  fontWeight: FontWeight.bold,
+
+              if (!hideDailyTotal)
+                Text(
+                  '${isSurplus ? '+' : '-'}Rp $totalAmount',
+                  style: TextStyle(
+                    fontSize: 12,
+                    color: isSurplus
+                        ? ColorsPalet.iconProfilGreen
+                        : ColorsPalet.danger,
+                    fontWeight: FontWeight.bold,
+                  ),
                 ),
-              ),
             ],
           ),
         ),
@@ -76,10 +81,10 @@ class TransactionDateGroup extends StatelessWidget {
 
           return TransactionCardWidget(
             transaction: transaction,
-            isFirst:
-                index == 0, // Diperbaiki dari index == 1 menjadi index == 0
+            isFirst: index == 0,
             isLast: index == transactions.length - 1,
             onTap: () => onTransactionTap?.call(transaction),
+            hide: hideDailyTotal
           );
         }),
       ],

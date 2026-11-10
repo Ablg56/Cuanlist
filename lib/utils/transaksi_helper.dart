@@ -42,13 +42,13 @@ class TransactionHelper {
 
   static int totalMasuk(List<TransactionItemModel> transactions) {
     return transactions
-        .where((t) => t.alur == 'Masuk')
+        .where((t) => t.alur == 'MASUK')
         .fold<int>(0, (sum, t) => sum + t.amount);
   }
 
   static int totalKeluar(List<TransactionItemModel> transactions) {
     return transactions
-        .where((t) => t.alur == 'Keluar')
+        .where((t) => t.alur == 'KELUAR')
         .fold<int>(0, (sum, t) => sum + t.amount);
   }
 
@@ -109,29 +109,32 @@ class TransactionHelper {
     return '${tanggal.day} ${bulan[tanggal.month - 1]} ${tanggal.year}';
   }
 
-  // ==========================================
-  // 3. ICON BERDASARKAN KATEGORI
-  // ==========================================
-
   static IconData getIcon(String kategori) {
-    switch (kategori.toLowerCase()) {
-      case 'makanan':
-        return Icons.restaurant;
-      case 'transport':
-        return Icons.directions_car;
-      case 'gaji':
-        return Icons.account_balance_wallet;
-      case 'belanja':
-        return Icons.shopping_bag;
-      case 'hiburan':
-        return Icons.movie;
-      case 'tagihan':
-        return Icons.receipt_long;
-      case 'kesehatan':
-        return Icons.medical_services;
-      default:
-        return Icons.account_balance_wallet;
+    final n = kategori.toLowerCase().trim();
+    if (n.contains('makan') || n.contains('minum')) {
+      return Icons.restaurant;
     }
+    if (n.contains('transport')) {
+      return Icons.directions_car_outlined;
+    }
+    if (n.contains('belanja')) {
+      return Icons.shopping_bag_outlined;
+    }
+    if (n.contains('tagihan') ||
+        n.contains('utilitas') ||
+        n.contains('listrik')) {
+      return Icons.bolt;
+    }
+    if (n.contains('kesehatan')) {
+      return Icons.medical_services_outlined;
+    }
+    if (n.contains('hibur')) {
+      return Icons.movie_outlined;
+    }
+    if (n.contains('gaji') || n.contains('uang saku')) {
+      return Icons.payments_outlined;
+    }
+    return Icons.sell_outlined;
   }
 
   // ==========================================

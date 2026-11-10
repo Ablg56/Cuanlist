@@ -8,6 +8,7 @@ class TransactionCardWidget extends StatelessWidget {
   final TransactionItemModel transaction;
   final VoidCallback? onTap;
   final bool isLast;
+  final bool hide;
   final bool isFirst;
 
   const TransactionCardWidget({
@@ -16,31 +17,40 @@ class TransactionCardWidget extends StatelessWidget {
     this.onTap,
     required this.isLast,
     required this.isFirst,
+    required this.hide,
   });
 
   @override
   Widget build(BuildContext context) {
-    // Tentukan BorderRadius berdasarkan posisi
-    BorderRadius borderRadius = BorderRadius.zero;
-    if (isFirst && isLast) {
-      borderRadius = BorderRadius.circular(16); // Jika hanya ada 1 item
-    } else if (isFirst) {
-      borderRadius = const BorderRadius.vertical(
-        top: Radius.circular(16),
-      ); // Atas kiri & atas kanan
-    } else if (isLast) {
-      borderRadius = const BorderRadius.vertical(
-        bottom: Radius.circular(16),
-      ); // Bawah kiri & bawah kanan
-    }
+    final BorderRadius borderRadius = _getBorderRadius();
 
-    final isKeluar = transaction.alur == 'Keluar';
+    // Deteksi transaksi transfer.
+    final bool isTransfer =
+        transaction.category.toUpperCase() == 'TRANSFER' ||
+        transaction.alur.toUpperCase() == 'TRANSFER';
 
-    // String formattedAmount = transaction.amount.toString().replaceAllMapped(
-    //   RegExp(r'(\d{1,3})(?=(\d{3})+(?!\d))'),
-    //   (Match m) => '${m[1]}.',
-    // );
-    String formattedAmount = TransactionHelper.formatRP(transaction.amount);
+    final bool isKeluar = transaction.alur.toUpperCase() == 'KELUAR';
+
+    final String formattedAmount = TransactionHelper.formatRP(
+      transaction.amount,
+    );
+
+    // Warna khusus transfer.
+    final Color iconColor = isTransfer
+        ? Colors.orange.shade800
+        : TransactionHelper.getIconColor(transaction.alur);
+
+    final Color iconBgColor = isTransfer
+        ? const Color(0xFFFFF3CD)
+        : TransactionHelper.getIconBgColor(transaction.alur);
+
+    final Color amountColor = isTransfer
+        ? Colors.orange.shade800
+        : isKeluar
+        ? Colors.red.shade700
+        : ColorsPalet.iconProfilGreen;
+
+    final String statusText = isTransfer ? 'TRANSFER' : transaction.status;
 
     return Material(
       color: Colors.white,
@@ -56,15 +66,20 @@ class TransactionCardWidget extends StatelessWidget {
         leading: Container(
           width: 44,
           height: 44,
-          decoration: BoxDecoration(
-            color: transaction.iconBgColor,
-            shape: BoxShape.circle,
+          decoration: BoxDecoration(color: iconBgColor, shape: BoxShape.circle),
+          child: Icon(
+            isTransfer
+                ? Icons.swap_horiz_rounded
+                : TransactionHelper.getIcon(transaction.category),
+            color: iconColor,
+            size: 22,
           ),
-          child: Icon(transaction.icon, color: transaction.iconColor, size: 22),
         ),
 
         title: Text(
           transaction.title,
+          maxLines: 1,
+          overflow: TextOverflow.ellipsis,
           style: const TextStyle(
             fontWeight: FontWeight.bold,
             fontSize: 14,
@@ -75,31 +90,62 @@ class TransactionCardWidget extends StatelessWidget {
         subtitle: Padding(
           padding: const EdgeInsets.only(top: 4),
           child: Text(
-            '${transaction.time}',
-            style: TextStyle(fontSize: 11, color: ColorsPalet.textAbu, fontWeight: FontWeight.bold),
+            transaction.time,
+            style: TextStyle(
+              fontSize: 11,
+              color: ColorsPalet.textAbu,
+              fontWeight: FontWeight.bold,
+            ),
           ),
         ),
 
         trailing: Column(
           mainAxisAlignment: MainAxisAlignment.center,
           crossAxisAlignment: CrossAxisAlignment.end,
+          mainAxisSize: MainAxisSize.min,
           children: [
             Text(
-              '${isKeluar ? '-' : '+'}Rp $formattedAmount',
+              '${hide?"":isKeluar ? '-' : '+'}Rp $formattedAmount',
+              maxLines: 1,
+              overflow: TextOverflow.ellipsis,
               style: TextStyle(
                 fontWeight: FontWeight.bold,
                 fontSize: 14,
-                color: isKeluar ? Colors.red.shade700 : ColorsPalet.iconProfilGreen,
+                color: amountColor,
               ),
             ),
+
             const SizedBox(height: 4),
+
             Text(
-              transaction.status,
-              style: TextStyle(fontSize: 11, color: ColorsPalet.textAbu,fontWeight: FontWeight.bold),
+              statusText,
+              style: TextStyle(
+                fontSize: 11,
+                color: isTransfer
+                    ? Colors.orange.shade800
+                    : ColorsPalet.textAbu,
+                fontWeight: FontWeight.bold,
+              ),
             ),
           ],
         ),
       ),
     );
+  }
+
+  BorderRadius _getBorderRadius() {
+    if (isFirst && isLast) {
+      return BorderRadius.circular(16);
+    }
+
+    if (isFirst) {
+      return const BorderRadius.vertical(top: Radius.circular(16));
+    }
+
+    if (isLast) {
+      return const BorderRadius.vertical(bottom: Radius.circular(16));
+    }
+
+    return BorderRadius.zero;
   }
 }
