@@ -61,6 +61,21 @@
         { "fieldPath": "WALLET_ID_TUJUAN", "order": "ASCENDING" },
         { "fieldPath": "TANGGAL", "order": "DESCENDING" }
       ]
+    },
+
+    {
+      "collectionGroup": "TRANSAKSI",
+      "queryScope": "COLLECTION",
+      "fields": [
+        {
+          "fieldPath": "WALLET_ID",
+          "order": "ASCENDING"
+        },
+        {
+          "fieldPath": "TANGGAL",
+          "order": "DESCENDING"
+        }
+      ]
     }
   ],
   "fieldOverrides": []

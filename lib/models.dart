@@ -1,3 +1,4 @@
+import 'package:flutter/material.dart';
 import 'package:cloud_firestore/cloud_firestore.dart';
 
 /// Nilai konstanta yang disimpan sebagai string di Firestore.
@@ -66,7 +67,8 @@ class Wallet {
   }
 
   String roleOf(String uid) => members[uid] ?? '';
-  bool canWrite(String uid) => roleOf(uid) == Role.owner || roleOf(uid) == Role.editor;
+  bool canWrite(String uid) =>
+      roleOf(uid) == Role.owner || roleOf(uid) == Role.editor;
   bool isOwner(String uid) => ownerId == uid;
   bool get isShared => memberIds.length > 1;
 }
@@ -95,11 +97,7 @@ class CuanCategory {
     );
   }
 
-  Map<String, dynamic> toMap() => {
-        'name': name,
-        'type': type,
-        'icon': icon,
-      };
+  Map<String, dynamic> toMap() => {'name': name, 'type': type, 'icon': icon};
 }
 
 // -------------------------------------------------------------- Reminder
@@ -143,15 +141,15 @@ class Reminder {
   }
 
   Map<String, dynamic> toMap() => {
-        'name': name.trim(),
-        'walletId': walletId,
-        'categoryId': categoryId,
-        'categoryName': categoryName,
-        'amount': amount,
-        'dayOfMonth': dayOfMonth,
-        'note': note.trim(),
-        'active': active,
-      };
+    'name': name.trim(),
+    'walletId': walletId,
+    'categoryId': categoryId,
+    'categoryName': categoryName,
+    'amount': amount,
+    'dayOfMonth': dayOfMonth,
+    'note': note.trim(),
+    'active': active,
+  };
 
   /// Tanggal jatuh tempo berikutnya (hari ini dihitung masih jatuh tempo).
   DateTime nextDue(DateTime now) {
@@ -162,7 +160,9 @@ class Reminder {
 
     final today = DateTime(now.year, now.month, now.day);
     final thisMonth = inMonth(now.year, now.month);
-    return thisMonth.isBefore(today) ? inMonth(now.year, now.month + 1) : thisMonth;
+    return thisMonth.isBefore(today)
+        ? inMonth(now.year, now.month + 1)
+        : thisMonth;
   }
 }
 
@@ -234,6 +234,162 @@ class CuanTransaction {
   bool get isTransfer => type == TxType.transfer;
 }
 
+class HistCuanTransaction {
+  final String id;
+  final String walletId;
+  final String type;
+  final int amount;
+  final String? categoryId;
+  final String categoryName;
+  final DateTime date;
+  final String time;
+  final String note;
+  final String createdBy;
+  final DateTime? createdAt;
+  final String? walletName;
+  final String? direction;
+  final String? counterWalletId;
+  final String? transferId;
+
+  String get title => note.trim().isNotEmpty ? note : categoryName;
+
+  String get category => categoryName;
+
+  String get wallet => walletName ?? '-';
+  const HistCuanTransaction({
+    required this.id,
+    required this.walletId,
+    required this.time,
+    required this.type,
+    required this.amount,
+    required this.date,
+    required this.createdBy,
+    this.categoryId,
+    this.walletName,
+    required this.categoryName,
+    this.note = '',
+    this.createdAt,
+    this.direction,
+    this.counterWalletId,
+    this.transferId,
+  });
+
+  factory HistCuanTransaction.fromDoc(
+    DocumentSnapshot<Map<String, dynamic>> d,
+  ) {
+    final m = d.data()!;
+    DateTime parsedDate = DateTime.now();
+    if (m['TANGGAL'] != null) {
+      parsedDate = (m['TANGGAL'] as Timestamp).toDate();
+    }
+    ;
+
+    return HistCuanTransaction(
+      id: d.id,
+      walletId: m['walletId'] as String,
+      type: m['type'] as String,
+      amount: (m['amount'] as num).toInt(),
+      categoryId: m['categoryId'] as String?,
+      categoryName: m['categoryName'] as String,
+      date: (m['date'] as Timestamp).toDate(),
+      time:
+          "${parsedDate.hour.toString().padLeft(2, '0')}:${parsedDate.minute.toString().padLeft(2, '0')}",
+      note: m['note'] as String? ?? '',
+      createdBy: m['createdBy'] as String,
+      createdAt: _ts(m['createdAt']),
+      direction: m['direction'] as String?,
+      counterWalletId: m['counterWalletId'] as String?,
+      transferId: m['transferId'] as String?,
+    );
+  }
+
+  int get signedAmount {
+    if (type == TxType.income) return amount;
+    if (type == TxType.expense) return -amount;
+
+    if (type == TxType.transfer) {
+      return direction == 'in' ? amount : -amount;
+    }
+
+    return 0;
+  }
+
+  bool get isTransfer => type == TxType.transfer;
+
+  Map<String, dynamic> toHistoryMap({String walletName = '-'}) {
+    String alur;
+
+    if (type == TxType.income) {
+      alur = 'MASUK';
+    } else if (type == TxType.expense) {
+      alur = 'KELUAR';
+    } else {
+      alur = direction == 'in' ? 'MASUK' : 'KELUAR';
+    }
+
+    return {
+      'id': id,
+      'walletId': walletId,
+      'WALLET_ID': walletId,
+      'WALLET_NAMA': walletName,
+
+      'ALUR': alur,
+      'NOMINAL': amount,
+      'TANGGAL': Timestamp.fromDate(date),
+
+      'KATEGORI_ID': categoryId,
+
+      'KATEGORI_NAMA': categoryName ?? (isTransfer ? 'Transfer' : 'Umum'),
+
+      'KETERANGAN': note.isNotEmpty
+          ? note
+          : (isTransfer
+                ? 'Transfer antar dompet'
+                : categoryName ?? 'Transaksi'),
+
+      'JENIS_TRANSAKSI': type,
+
+      'TRANSFER_ID': transferId,
+      'COUNTER_WALLET_ID': counterWalletId,
+      'DIRECTION': direction,
+    };
+  }
+
+  factory HistCuanTransaction.fromMap(Map<String, dynamic> m) {
+    DateTime parsedDate = DateTime.now();
+
+    if (m['date'] is Timestamp) {
+      parsedDate = (m['date'] as Timestamp).toDate();
+    } else if (m['TANGGAL'] is Timestamp) {
+      parsedDate = (m['TANGGAL'] as Timestamp).toDate();
+    }
+
+    final jam =
+        '${parsedDate.hour.toString().padLeft(2, '0')}:${parsedDate.minute.toString().padLeft(2, '0')} WIB';
+
+    return HistCuanTransaction(
+      id: m['id']?.toString() ?? '',
+      walletName: m['WALLET_NAMA'],
+
+      walletId: (m['walletId'] ?? m['WALLET_ID']).toString(),
+      type: m['type']?.toString() ?? m['JENIS_TRANSAKSI']?.toString() ?? '',
+      amount: ((m['amount'] ?? m['NOMINAL']) as num).toInt(),
+      categoryId: (m['categoryId'] ?? m['KATEGORI_ID']) as String?,
+      categoryName: (m['categoryName'] ?? m['KATEGORI_NAMA']) as String,
+      date: parsedDate,
+      time: jam,
+      note: (m['note'] ?? m['KETERANGAN'])?.toString() ?? '',
+      createdBy: m['createdBy']?.toString() ?? m['USER_ID']?.toString() ?? '',
+      createdAt: _ts(m['createdAt']),
+      direction: m['direction']?.toString() ?? m['DIRECTION']?.toString(),
+      counterWalletId:
+          m['counterWalletId']?.toString() ??
+          m['COUNTER_WALLET_ID']?.toString(),
+      transferId: m['transferId']?.toString() ?? m['TRANSFER_ID']?.toString(),
+    );
+  }
+}
+
 // ------------------------------------------------------------ Invitation
 class Invitation {
   final String id; // {walletId}_{email}
@@ -288,7 +444,7 @@ class CashflowReport {
 
   /// Persentase pengeluaran per kategori (0-100).
   Map<String, double> get expensePercent => {
-        for (final e in expenseByCategory.entries)
-          e.key: expense == 0 ? 0 : e.value * 100 / expense,
-      };
+    for (final e in expenseByCategory.entries)
+      e.key: expense == 0 ? 0 : e.value * 100 / expense,
+  };
 }

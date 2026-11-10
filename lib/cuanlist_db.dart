@@ -1,3 +1,4 @@
+import 'package:rxdart/rxdart.dart';
 import 'package:cloud_firestore/cloud_firestore.dart';
 
 import 'models.dart';
@@ -7,7 +8,8 @@ class InsufficientBalance implements Exception {
   final int needed;
   InsufficientBalance(this.balance, this.needed);
   @override
-  String toString() => 'Saldo tidak cukup (saldo: $balance, dibutuhkan: $needed)';
+  String toString() =>
+      'Saldo tidak cukup (saldo: $balance, dibutuhkan: $needed)';
 }
 
 /// Lapisan akses data Cuanlist. Semua perubahan saldo dilakukan atomik
@@ -17,16 +19,20 @@ class CuanlistDb {
   final FirebaseFirestore _db;
 
   // ---------------------------------------------------------- referensi
-  CollectionReference<Map<String, dynamic>> get _users => _db.collection('users');
-  CollectionReference<Map<String, dynamic>> get _wallets => _db.collection('wallets');
-  CollectionReference<Map<String, dynamic>> get _invites => _db.collection('invitations');
+  CollectionReference<Map<String, dynamic>> get _users =>
+      _db.collection('users');
+  CollectionReference<Map<String, dynamic>> get _wallets =>
+      _db.collection('wallets');
+  CollectionReference<Map<String, dynamic>> get _invites =>
+      _db.collection('invitations');
   CollectionReference<Map<String, dynamic>> _cats(String uid) =>
       _users.doc(uid).collection('categories');
   CollectionReference<Map<String, dynamic>> _reminders(String uid) =>
       _users.doc(uid).collection('reminders');
   CollectionReference<Map<String, dynamic>> _txs(String walletId) =>
       _wallets.doc(walletId).collection('transactions');
-  
+  // CollectionReference<Map<String, dynamic>> _histxs(String walletId) =>
+  //     _db.collection('TRANSAKSI');
 
   static int _effect(String type, String? direction, int amount) {
     if (type == TxType.income) return amount;
@@ -69,19 +75,23 @@ class CuanlistDb {
   }
 
   // ============================================================ WALLET
-  Map<String, dynamic> _walletMap(String uid, String name, String type, int balance,
-          {String? accountNumber}) =>
-      {
-        'name': name.trim(),
-        'accountNumber': accountNumber?.trim(),
-        'type': type,
-        'balance': balance,
-        'ownerId': uid,
-        'members': {uid: Role.owner},
-        'memberIds': [uid],
-        'createdAt': FieldValue.serverTimestamp(),
-        'updatedAt': FieldValue.serverTimestamp(),
-      };
+  Map<String, dynamic> _walletMap(
+    String uid,
+    String name,
+    String type,
+    int balance, {
+    String? accountNumber,
+  }) => {
+    'name': name.trim(),
+    'accountNumber': accountNumber?.trim(),
+    'type': type,
+    'balance': balance,
+    'ownerId': uid,
+    'members': {uid: Role.owner},
+    'memberIds': [uid],
+    'createdAt': FieldValue.serverTimestamp(),
+    'updatedAt': FieldValue.serverTimestamp(),
+  };
 
   Future<String> createWallet({
     required String uid,
@@ -93,13 +103,18 @@ class CuanlistDb {
     if (name.trim().isEmpty) throw ArgumentError('Nama dompet wajib diisi');
     if (initialBalance < 0) throw ArgumentError('Saldo tidak boleh negatif');
     final ref = await _wallets.add(
-        _walletMap(uid, name, type, initialBalance, accountNumber: accountNumber));
+      _walletMap(uid, name, type, initialBalance, accountNumber: accountNumber),
+    );
     return ref.id;
   }
 
   /// Hanya pemilik. Saldo tidak diubah di sini (berubah lewat transaksi).
-  Future<void> updateWallet(String walletId,
-      {String? name, String? type, String? accountNumber}) {
+  Future<void> updateWallet(
+    String walletId, {
+    String? name,
+    String? type,
+    String? accountNumber,
+  }) {
     return _wallets.doc(walletId).update({
       if (name != null) 'name': name.trim(),
       if (type != null) 'type': type,
@@ -126,15 +141,24 @@ class CuanlistDb {
   Stream<List<Wallet>> watchWallets(String uid) => _wallets
       .where('memberIds', arrayContains: uid)
       .snapshots()
-      .map((s) => s.docs.map(Wallet.fromDoc).toList()
-        ..sort((a, b) => (a.createdAt ?? DateTime(0)).compareTo(b.createdAt ?? DateTime(0))));
+      .map(
+        (s) => s.docs.map(Wallet.fromDoc).toList()
+          ..sort(
+            (a, b) => (a.createdAt ?? DateTime(0)).compareTo(
+              b.createdAt ?? DateTime(0),
+            ),
+          ),
+      );
 
   // ========================================================== CATEGORY
   Stream<List<CuanCategory>> watchCategories(String uid, {String? type}) {
     Query<Map<String, dynamic>> q = _cats(uid);
     if (type != null) q = q.where('type', isEqualTo: type);
-    return q.snapshots().map((s) => s.docs.map(CuanCategory.fromDoc).toList()
-      ..sort((a, b) => a.name.compareTo(b.name)));
+    return q.snapshots().map(
+      (s) =>
+          s.docs.map(CuanCategory.fromDoc).toList()
+            ..sort((a, b) => a.name.compareTo(b.name)),
+    );
   }
 
   Future<String> addCategory(String uid, CuanCategory c) async =>
@@ -148,17 +172,17 @@ class CuanlistDb {
       _cats(uid).doc(categoryId).delete();
 
   // =========================================================== REMINDER
-  Stream<List<Reminder>> watchReminders(String uid) => _reminders(uid)
-      .snapshots()
-      .map((s) => s.docs.map(Reminder.fromDoc).toList());
+  Stream<List<Reminder>> watchReminders(String uid) =>
+      _reminders(uid)
+          .snapshots()
+          .map((s) => s.docs.map(Reminder.fromDoc).toList());
 
   Future<String> addReminder(String uid, Reminder r) async {
     if (r.name.trim().isEmpty) throw ArgumentError('Nama tagihan wajib diisi');
-    if (r.dayOfMonth < 1 || r.dayOfMonth > 31) throw ArgumentError('Tanggal 1-31');
-    return (await _reminders(uid).add({
-      ...r.toMap(),
-      'createdAt': FieldValue.serverTimestamp(),
-    }))
+    if (r.dayOfMonth < 1 || r.dayOfMonth > 31)
+      throw ArgumentError('Tanggal 1-31');
+    return (await _reminders(uid)
+            .add({...r.toMap(), 'createdAt': FieldValue.serverTimestamp()}))
         .id;
   }
 
@@ -217,7 +241,10 @@ class CuanlistDb {
       final next = balance + _effect(type, null, amount);
       if (next < 0) throw InsufficientBalance(balance, amount);
 
-      t.update(wRef, {'balance': next, 'updatedAt': FieldValue.serverTimestamp()});
+      t.update(wRef, {
+        'balance': next,
+        'updatedAt': FieldValue.serverTimestamp(),
+      });
       t.set(tRef, {
         'walletId': walletId,
         'type': type,
@@ -243,7 +270,8 @@ class CuanlistDb {
     String note = '',
   }) async {
     if (amount <= 0) throw ArgumentError('Nominal harus lebih dari 0');
-    if (fromWalletId == toWalletId) throw ArgumentError('Dompet sumber dan tujuan sama');
+    if (fromWalletId == toWalletId)
+      throw ArgumentError('Dompet sumber dan tujuan sama');
 
     final transferId = _wallets.doc().id;
     final fromRef = _wallets.doc(fromWalletId);
@@ -254,7 +282,8 @@ class CuanlistDb {
     await _db.runTransaction((t) async {
       final from = await t.get(fromRef);
       final to = await t.get(toRef);
-      if (!from.exists || !to.exists) throw StateError('Dompet tidak ditemukan');
+      if (!from.exists || !to.exists)
+        throw StateError('Dompet tidak ditemukan');
 
       final fromBal = (from['balance'] as num).toInt();
       final toBal = (to['balance'] as num).toInt();
@@ -265,19 +294,19 @@ class CuanlistDb {
       t.update(toRef, {'balance': toBal + amount, 'updatedAt': stamp});
 
       Map<String, dynamic> side(String wId, String dir, String counter) => {
-            'walletId': wId,
-            'type': TxType.transfer,
-            'direction': dir,
-            'counterWalletId': counter,
-            'transferId': transferId,
-            'amount': amount,
-            'categoryId': null,
-            'categoryName': null,
-            'date': Timestamp.fromDate(date),
-            'note': note.trim(),
-            'createdBy': uid,
-            'createdAt': stamp,
-          };
+        'walletId': wId,
+        'type': TxType.transfer,
+        'direction': dir,
+        'counterWalletId': counter,
+        'transferId': transferId,
+        'amount': amount,
+        'categoryId': null,
+        'categoryName': null,
+        'date': Timestamp.fromDate(date),
+        'note': note.trim(),
+        'createdBy': uid,
+        'createdAt': stamp,
+      };
       t.set(outRef, side(fromWalletId, 'out', toWalletId));
       t.set(inRef, side(toWalletId, 'in', fromWalletId));
     });
@@ -292,7 +321,8 @@ class CuanlistDb {
     String? categoryName,
     String? note,
   }) async {
-    if (old.isTransfer) throw ArgumentError('Transfer tidak dapat diedit; hapus lalu buat ulang');
+    if (old.isTransfer)
+      throw ArgumentError('Transfer tidak dapat diedit; hapus lalu buat ulang');
     if (amount <= 0) throw ArgumentError('Nominal harus lebih dari 0');
 
     final wRef = _wallets.doc(old.walletId);
@@ -301,12 +331,16 @@ class CuanlistDb {
     await _db.runTransaction((t) async {
       final w = await t.get(wRef);
       final balance = (w['balance'] as num).toInt();
-      final next = balance -
+      final next =
+          balance -
           _effect(old.type, null, old.amount) +
           _effect(old.type, null, amount);
       if (next < 0) throw InsufficientBalance(balance, amount);
 
-      t.update(wRef, {'balance': next, 'updatedAt': FieldValue.serverTimestamp()});
+      t.update(wRef, {
+        'balance': next,
+        'updatedAt': FieldValue.serverTimestamp(),
+      });
       t.update(tRef, {
         'amount': amount,
         'date': Timestamp.fromDate(date),
@@ -337,17 +371,25 @@ class CuanlistDb {
       final cw = cwRef == null ? null : await t.get(cwRef);
 
       final next = (w['balance'] as num).toInt() - tx.signedAmount;
-      if (next < 0) throw InsufficientBalance((w['balance'] as num).toInt(), tx.amount);
-      t.update(wRef, {'balance': next, 'updatedAt': FieldValue.serverTimestamp()});
+      if (next < 0)
+        throw InsufficientBalance((w['balance'] as num).toInt(), tx.amount);
+      t.update(wRef, {
+        'balance': next,
+        'updatedAt': FieldValue.serverTimestamp(),
+      });
       t.delete(tRef);
 
       if (cw != null && cw.exists) {
-        final cNext = (cw['balance'] as num).toInt() -
+        final cNext =
+            (cw['balance'] as num).toInt() -
             _effect(TxType.transfer, counterDir, tx.amount);
         if (cNext < 0) {
           throw InsufficientBalance((cw['balance'] as num).toInt(), tx.amount);
         }
-        t.update(cwRef!, {'balance': cNext, 'updatedAt': FieldValue.serverTimestamp()});
+        t.update(cwRef!, {
+          'balance': cNext,
+          'updatedAt': FieldValue.serverTimestamp(),
+        });
         t.delete(ctRef!);
       }
     });
@@ -363,9 +405,175 @@ class CuanlistDb {
     int limit = 100,
   }) {
     if (walletIds.isEmpty) return Stream.value(const []);
-    return _txQuery(walletIds, type: type, from: from, to: to, limit: limit)
-        .snapshots()
-        .map((s) => s.docs.map(CuanTransaction.fromDoc).toList());
+    return _txQuery(
+      walletIds,
+      type: type,
+      from: from,
+      to: to,
+      limit: limit,
+    ).snapshots().map((s) => s.docs.map(CuanTransaction.fromDoc).toList());
+  }
+
+  Stream<List<HistCuanTransaction>> watchHistTransactions({
+    required List<String> walletIds,
+    String? type,
+    DateTime? from,
+    DateTime? to,
+    int limit = 100,
+  }) {
+    if (walletIds.isEmpty) {
+      return Stream.value([]);
+    }
+
+    final showRegular =
+        type == null || type == TxType.income || type == TxType.expense;
+
+    final showTransfer = type == null || type == TxType.transfer;
+
+    final transactionStream = showRegular
+        ? _db
+              .collection('TRANSAKSI')
+              .where('WALLET_ID', whereIn: walletIds)
+              .snapshots()
+        : Stream.value(null);
+
+    final transferStream = showTransfer
+        ? _db
+              .collection('TRANSFER')
+              .where(
+                Filter.or(
+                  Filter('WALLET_ID_SUMBER', whereIn: walletIds),
+                  Filter('WALLET_ID_TUJUAN', whereIn: walletIds),
+                ),
+              )
+              .snapshots()
+        : Stream.value(null);
+
+    return Rx.combineLatest2(transactionStream, transferStream, (
+      QuerySnapshot<Map<String, dynamic>>? txSnap,
+      QuerySnapshot<Map<String, dynamic>>? transferSnap,
+    ) {
+      final result = <HistCuanTransaction>[];
+
+      if (txSnap != null) {
+        for (final doc in txSnap.docs) {
+          final data = doc.data();
+
+          final txType = data['ALUR'] == 'MASUK'
+              ? TxType.income
+              : TxType.expense;
+
+          final date = (data['TANGGAL'] as Timestamp).toDate();
+          final String jam =
+              '${date.hour.toString().padLeft(2, '0')}:${date.minute.toString().padLeft(2, '0')} WIB';
+
+          if (from != null && date.isBefore(from)) continue;
+          if (to != null && !date.isBefore(to)) continue;
+
+          if (type != null && txType != type) continue;
+
+          result.add(
+            HistCuanTransaction(
+              id: doc.id,
+              walletId: data['WALLET_ID'] as String,
+              type: txType,
+              amount: (data['NOMINAL'] as num).toInt(),
+              date: date,
+              createdBy: data['USER_ID'] as String,
+              categoryId: data['KATEGORI_ID'] as String?,
+              categoryName: data['KATEGORI_NAMA'] as String,
+              note: data['KETERANGAN'] as String? ?? '',
+              time: jam,
+            ),
+          );
+        }
+      }
+
+      if (transferSnap != null) {
+        for (final doc in transferSnap.docs) {
+          final data = doc.data();
+
+          final fromId = data['WALLET_ID_SUMBER'] as String;
+          final toId = data['WALLET_ID_TUJUAN'] as String;
+          final date = (data['TANGGAL'] as Timestamp).toDate();
+          final amount = (data['NOMINAL'] as num).toInt();
+
+          if (from != null && date.isBefore(from)) continue;
+          if (to != null && !date.isBefore(to)) continue;
+
+          final isFromSelected = walletIds.contains(fromId);
+          final isToSelected = walletIds.contains(toId);
+          final String jam =
+              '${date.hour.toString().padLeft(2, '0')}:${date.minute.toString().padLeft(2, '0')} WIB';
+
+          // Kedua dompet dipilih: tampilkan transfer satu kali.
+          if (isFromSelected && isToSelected) {
+            result.add(
+              HistCuanTransaction(
+                categoryName: data['KATEGORI_NAMA'] ?? 'Umum',
+                id: doc.id,
+                walletId: fromId,
+                type: TxType.transfer,
+                amount: amount,
+                date: date,
+                createdBy: data['USER_ID'] as String,
+                direction: 'out',
+                counterWalletId: toId,
+                transferId: doc.id,
+                note: data['KETERANGAN'] as String? ?? '',
+                time: jam,
+              ),
+            );
+          } else {
+            // Hanya dompet sumber yang dipilih.
+            final String jam =
+                '${date.hour.toString().padLeft(2, '0')}:${date.minute.toString().padLeft(2, '0')} WIB';
+            if (isFromSelected) {
+              result.add(
+                HistCuanTransaction(
+                  categoryName: data['KATEGORI_NAMA'] ?? 'Umum',
+                  id: '${doc.id}_out',
+                  walletId: fromId,
+                  type: TxType.transfer,
+                  amount: amount,
+                  date: date,
+                  createdBy: data['USER_ID'] as String,
+                  direction: 'out',
+                  counterWalletId: toId,
+                  transferId: doc.id,
+                  note: data['KETERANGAN'] as String? ?? '',
+                  time: jam,
+                ),
+              );
+            }
+
+            // Hanya dompet tujuan yang dipilih.
+            if (isToSelected) {
+              result.add(
+                HistCuanTransaction(
+                  id: '${doc.id}_in',
+                  walletId: toId,
+                  type: TxType.transfer,
+                  amount: amount,
+                  date: date,
+                  createdBy: data['USER_ID'] as String,
+                  direction: 'in',
+                  counterWalletId: fromId,
+                  transferId: doc.id,
+                  note: data['KETERANGAN'] as String? ?? '',
+                  time: jam,
+                  categoryName: data['KATEGORI_NAMA'] ?? 'Umum',
+                ),
+              );
+            }
+          }
+        }
+      }
+
+      result.sort((a, b) => b.date.compareTo(a.date));
+
+      return result.take(limit).toList();
+    });
   }
 
   Query<Map<String, dynamic>> _txQuery(
@@ -375,10 +583,31 @@ class CuanlistDb {
     DateTime? to,
     int? limit,
   }) {
-    Query<Map<String, dynamic>> q =
-        _db.collectionGroup('transactions').where('walletId', whereIn: walletIds);
+    Query<Map<String, dynamic>> q = _db
+        .collectionGroup('transactions')
+        .where('walletId', whereIn: walletIds);
     if (type != null) q = q.where('type', isEqualTo: type);
-    if (from != null) q = q.where('date', isGreaterThanOrEqualTo: Timestamp.fromDate(from));
+    if (from != null)
+      q = q.where('date', isGreaterThanOrEqualTo: Timestamp.fromDate(from));
+    if (to != null) q = q.where('date', isLessThan: Timestamp.fromDate(to));
+    q = q.orderBy('date', descending: true);
+    if (limit != null) q = q.limit(limit);
+    return q;
+  }
+
+  Query<Map<String, dynamic>> _hisrtxQuery(
+    List<String> walletIds, {
+    String? type,
+    DateTime? from,
+    DateTime? to,
+    int? limit,
+  }) {
+    Query<Map<String, dynamic>> q = _db
+        .collection('TRANSAKSI')
+        .where('walletId', whereIn: walletIds);
+    if (type != null) q = q.where('type', isEqualTo: type);
+    if (from != null)
+      q = q.where('date', isGreaterThanOrEqualTo: Timestamp.fromDate(from));
     if (to != null) q = q.where('date', isLessThan: Timestamp.fromDate(to));
     q = q.orderBy('date', descending: true);
     if (limit != null) q = q.limit(limit);
@@ -396,16 +625,20 @@ class CuanlistDb {
   }) async {
     final all = <CuanTransaction>[];
     for (var i = 0; i < walletIds.length; i += 30) {
-      final chunk = walletIds.sublist(i, i + 30 > walletIds.length ? walletIds.length : i + 30);
+      final chunk = walletIds.sublist(
+        i,
+        i + 30 > walletIds.length ? walletIds.length : i + 30,
+      );
       final snap = await _txQuery(chunk, from: from, to: to).get();
       all.addAll(snap.docs.map(CuanTransaction.fromDoc));
     }
 
-    final txs = all
-        .where((t) => !t.isTransfer)
-        .where((t) => categoryId == null || t.categoryId == categoryId)
-        .toList()
-      ..sort((a, b) => b.date.compareTo(a.date));
+    final txs =
+        all
+            .where((t) => !t.isTransfer)
+            .where((t) => categoryId == null || t.categoryId == categoryId)
+            .toList()
+          ..sort((a, b) => b.date.compareTo(a.date));
 
     var income = 0, expense = 0;
     final byCat = <String, int>{};
@@ -431,21 +664,28 @@ class CuanlistDb {
   }
 
   /// Isi file CSV untuk tombol "Unduh Laporan (CSV)".
-  String toCsv(List<CuanTransaction> txs, {Map<String, String> walletNames = const {}}) {
+  String toCsv(
+    List<CuanTransaction> txs, {
+    Map<String, String> walletNames = const {},
+  }) {
     String esc(String s) => '"${s.replaceAll('"', '""')}"';
-    final b = StringBuffer('Tanggal,Dompet,Jenis,Kategori,Nominal,Keterangan\n');
+    final b = StringBuffer(
+      'Tanggal,Dompet,Jenis,Kategori,Nominal,Keterangan\n',
+    );
     for (final t in txs) {
       final d = t.date;
       final date =
           '${d.year}-${d.month.toString().padLeft(2, '0')}-${d.day.toString().padLeft(2, '0')}';
-      b.writeln([
-        date,
-        esc(walletNames[t.walletId] ?? t.walletId),
-        t.type,
-        esc(t.categoryName ?? ''),
-        t.signedAmount,
-        esc(t.note),
-      ].join(','));
+      b.writeln(
+        [
+          date,
+          esc(walletNames[t.walletId] ?? t.walletId),
+          t.type,
+          esc(t.categoryName ?? ''),
+          t.signedAmount,
+          esc(t.note),
+        ].join(','),
+      );
     }
     return b.toString();
   }
@@ -466,10 +706,12 @@ class CuanlistDb {
     if (!RegExp(r'^[^@\s]+@[^@\s]+\.[^@\s]+$').hasMatch(e)) {
       throw ArgumentError('Format email tidak valid');
     }
-    if (e == selfEmail.toLowerCase()) throw ArgumentError('Tidak bisa mengundang diri sendiri');
+    if (e == selfEmail.toLowerCase())
+      throw ArgumentError('Tidak bisa mengundang diri sendiri');
 
     final ref = _invites.doc(invitationId(wallet.id, e));
-    await ref.delete(); // bersihkan undangan lama (aturan mengizinkan doc kosong)
+    await ref
+        .delete(); // bersihkan undangan lama (aturan mengizinkan doc kosong)
     await ref.set({
       'walletId': wallet.id,
       'walletName': wallet.name,

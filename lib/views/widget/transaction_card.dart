@@ -1,11 +1,11 @@
 import 'package:flutter/material.dart';
 
+import '../../models.dart';
 import '../../utils/transaksi_helper.dart';
-import '../../models/transaksi_item_model.dart';
 import '../../palete/color_palet.dart';
 
 class TransactionCardWidget extends StatelessWidget {
-  final TransactionItemModel transaction;
+  final HistCuanTransaction transaction;
   final VoidCallback? onTap;
   final bool isLast;
   final bool hide;
@@ -24,33 +24,46 @@ class TransactionCardWidget extends StatelessWidget {
   Widget build(BuildContext context) {
     final BorderRadius borderRadius = _getBorderRadius();
 
-    // Deteksi transaksi transfer.
-    final bool isTransfer =
-        transaction.category.toUpperCase() == 'TRANSFER' ||
-        transaction.alur.toUpperCase() == 'TRANSFER';
+    // Deteksi tipe transaksi berdasarkan TxType.
+    final bool isTransfer = transaction.type == TxType.transfer;
 
-    final bool isKeluar = transaction.alur.toUpperCase() == 'KELUAR';
+    final bool isKeluar =
+        transaction.type == TxType.expense ||
+        (isTransfer && transaction.direction == 'out');
+
+    final bool isMasuk =
+        transaction.type == TxType.income ||
+        (isTransfer && transaction.direction == 'in');
 
     final String formattedAmount = TransactionHelper.formatRP(
       transaction.amount,
     );
 
-    // Warna khusus transfer.
-    final Color iconColor = isTransfer
-        ? Colors.orange.shade800
-        : TransactionHelper.getIconColor(transaction.alur);
+    // Sembunyikan tanda hanya untuk transfer ketika semua dompet dipilih.
+    final bool hideTransferSign = hide && isTransfer;
 
-    final Color iconBgColor = isTransfer
-        ? const Color(0xFFFFF3CD)
-        : TransactionHelper.getIconBgColor(transaction.alur);
+    final String nominalText =
+        '${hideTransferSign
+            ? ''
+            : isKeluar
+            ? '-'
+            : '+'}Rp $formattedAmount';
 
     final Color amountColor = isTransfer
         ? Colors.orange.shade800
         : isKeluar
         ? Colors.red.shade700
-        : ColorsPalet.iconProfilGreen;
+        : isMasuk? ColorsPalet.iconProfilGreen:Colors.black;
 
-    final String statusText = isTransfer ? 'TRANSFER' : transaction.status;
+    final Color iconColor = isTransfer
+        ? Colors.orange.shade800
+        : TransactionHelper.getIconColor(transaction.type);
+
+    final Color iconBgColor = isTransfer
+        ? const Color(0xFFFFF3CD)
+        : TransactionHelper.getIconBgColor(transaction.type);
+
+    final String statusText = isTransfer ? 'TRANSFER' : 'Berhasil';
 
     return Material(
       color: Colors.white,
@@ -70,7 +83,7 @@ class TransactionCardWidget extends StatelessWidget {
           child: Icon(
             isTransfer
                 ? Icons.swap_horiz_rounded
-                : TransactionHelper.getIcon(transaction.category),
+                : TransactionHelper.getIcon(transaction.categoryName),
             color: iconColor,
             size: 22,
           ),
@@ -105,7 +118,7 @@ class TransactionCardWidget extends StatelessWidget {
           mainAxisSize: MainAxisSize.min,
           children: [
             Text(
-              '${hide?"":isKeluar ? '-' : '+'}Rp $formattedAmount',
+              nominalText,
               maxLines: 1,
               overflow: TextOverflow.ellipsis,
               style: TextStyle(

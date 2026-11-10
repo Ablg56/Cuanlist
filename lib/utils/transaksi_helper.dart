@@ -1,6 +1,6 @@
 import 'package:flutter/material.dart';
 
-import '../models/transaksi_item_model.dart';
+import '../models.dart';
 
 class TransactionHelper {
   static String formatRP(int transaction) {
@@ -11,24 +11,24 @@ class TransactionHelper {
     return formattedAmount;
   }
 
-  static Map<DateTime, List<TransactionItemModel>> groupByDate(
-    List<TransactionItemModel> transactions,
+  static Map<DateTime, List<HistCuanTransaction>> groupByDate(
+    List<HistCuanTransaction> transactions,
   ) {
     // 1. Salin data agar data asli tidak berubah.
-    final sortedTransactions = List<TransactionItemModel>.from(transactions);
+    final sortedTransactions = List<HistCuanTransaction>.from(transactions);
 
     // 2. Urutkan transaksi berdasarkan tanggal terbaru.
-    sortedTransactions.sort((a, b) => b.tanggal.compareTo(a.tanggal));
+    sortedTransactions.sort((a, b) => b.date.compareTo(a.date));
 
     // 3. Kelompokkan transaksi berdasarkan tanggal.
-    final Map<DateTime, List<TransactionItemModel>> grouped = {};
+    final Map<DateTime, List<HistCuanTransaction>> grouped = {};
 
     for (final transaction in sortedTransactions) {
-      final tanggal = transaction.tanggal;
+      final tanggal = transaction.date;
 
       final dateKey = DateTime(tanggal.year, tanggal.month, tanggal.day);
 
-      grouped.putIfAbsent(dateKey, () => <TransactionItemModel>[]);
+      grouped.putIfAbsent(dateKey, () => <HistCuanTransaction>[]);
 
       grouped[dateKey]!.add(transaction);
     }
@@ -40,37 +40,40 @@ class TransactionHelper {
     return {for (final date in sortedDates) date: grouped[date]!};
   }
 
-  static int totalMasuk(List<TransactionItemModel> transactions) {
+  static int totalMasuk(List<HistCuanTransaction> transactions) {
     return transactions
-        .where((t) => t.alur == 'MASUK')
+        .where((t) => t.type == TxType.income)
         .fold<int>(0, (sum, t) => sum + t.amount);
   }
 
-  static int totalKeluar(List<TransactionItemModel> transactions) {
+  static int totalKeluar(List<HistCuanTransaction> transactions) {
     return transactions
-        .where((t) => t.alur == 'KELUAR')
+        .where((t) => t.type == TxType.expense)
         .fold<int>(0, (sum, t) => sum + t.amount);
   }
 
-  static int totalKeseluruhan(List<TransactionItemModel> transactions) {
-    return totalMasuk(transactions) - totalKeluar(transactions);
+  static int totalKeseluruhan(
+    List<HistCuanTransaction> transactions, {
+    bool ignoreTransfer = false,
+  }) {
+    return transactions.fold<int>(0, (sum, t) {
+      if (ignoreTransfer && t.isTransfer) {
+        return sum;
+      }
+
+      return sum + t.signedAmount;
+    });
   }
 
   static Map<String, int> ringkasanBulanIni(
-    List<TransactionItemModel> transactions,
+    List<HistCuanTransaction> transactions,
   ) {
-    final now = DateTime.now();
-
-    final transaksiBulanIni = transactions.where((t) {
-      return t.tanggal.year == now.year && t.tanggal.month == now.month;
-    });
-
-    final pemasukan = transaksiBulanIni
-        .where((t) => t.alur.toUpperCase() == 'MASUK')
+    final pemasukan = transactions
+        .where((t) => t.type == TxType.income)
         .fold<int>(0, (sum, t) => sum + t.amount);
 
-    final pengeluaran = transaksiBulanIni
-        .where((t) => t.alur.toUpperCase() == 'KELUAR')
+    final pengeluaran = transactions
+        .where((t) => t.type == TxType.expense)
         .fold<int>(0, (sum, t) => sum + t.amount);
 
     return {
@@ -138,20 +141,31 @@ class TransactionHelper {
   }
 
   // ==========================================
-  // 4. WARNA ICON BERDASARKAN ALUR
+  // 4. WARNA ICON BERDASARKAN type
   // ==========================================
 
-  static Color getIconColor(String alur) {
-    return alur.toUpperCase() == 'MASUK' ? Colors.teal : Colors.red;
+  static Color getIconColor(String type) {
+    if (type == TxType.income) {
+      return Colors.teal;
+    }
+
+    if (type == TxType.transfer) {
+      return Colors.orange.shade800;
+    }
+
+    return Colors.red;
   }
 
-  // ==========================================
-  // 5. WARNA BACKGROUND ICON BERDASARKAN ALUR
-  // ==========================================
+  // Warna background icon
+  static Color getIconBgColor(String type) {
+    if (type == TxType.income) {
+      return Colors.teal.shade50;
+    }
 
-  static Color getIconBgColor(String alur) {
-    return alur.toUpperCase() == 'MASUK'
-        ? Colors.teal.shade50
-        : Colors.red.shade50;
+    if (type == TxType.transfer) {
+      return Colors.orange.shade50;
+    }
+
+    return Colors.red.shade50;
   }
 }
