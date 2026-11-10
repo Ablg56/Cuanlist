@@ -1,16 +1,16 @@
-
 import 'package:flutter/material.dart';
 
 import '../../palete/color_palet.dart';
-import '../../models/transaksi_item_model.dart';
 import '../../utils/transaksi_helper.dart';
 import 'transaction_card.dart';
+import '../../models.dart';
 
 class TransactionDateGroup extends StatelessWidget {
   final DateTime tanggal;
-  final List<TransactionItemModel> transactions;
-  final Function(TransactionItemModel)? onTransactionTap;
+  final List<HistCuanTransaction> transactions;
+  final Function(HistCuanTransaction)? onTransactionTap;
   final bool hideDailyTotal;
+  final String walletId;
 
   const TransactionDateGroup({
     super.key,
@@ -18,16 +18,23 @@ class TransactionDateGroup extends StatelessWidget {
     required this.transactions,
     this.onTransactionTap,
     this.hideDailyTotal = false,
+    required this.walletId,
   });
 
   @override
   Widget build(BuildContext context) {
-    final total = TransactionHelper.totalKeseluruhan(transactions);
+    final bool isAllWallet = walletId == '0';
 
-    final isSurplus = total > 0;
+    final total = TransactionHelper.totalKeseluruhan(
+      transactions,
+      ignoreTransfer: isAllWallet,
+    );
 
+    final isSurplus = total >= 0;
     final totalAmount = TransactionHelper.formatRP(total.abs());
-
+    final String textAmount = hideDailyTotal
+        ? ''
+        : '${isSurplus ? '+' : '-'}Rp $totalAmount';
     return Column(
       crossAxisAlignment: CrossAxisAlignment.start,
       children: [
@@ -62,7 +69,7 @@ class TransactionDateGroup extends StatelessWidget {
 
               if (!hideDailyTotal)
                 Text(
-                  '${isSurplus ? '+' : '-'}Rp $totalAmount',
+                  textAmount,
                   style: TextStyle(
                     fontSize: 12,
                     color: isSurplus
@@ -84,7 +91,9 @@ class TransactionDateGroup extends StatelessWidget {
             isFirst: index == 0,
             isLast: index == transactions.length - 1,
             onTap: () => onTransactionTap?.call(transaction),
-            hide: hideDailyTotal
+
+            // Hanya sembunyikan tanda transfer pada semua dompet.
+            hide: isAllWallet,
           );
         }),
       ],

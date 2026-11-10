@@ -1,11 +1,10 @@
-import 'package:rxdart/rxdart.dart';
-import 'package:cloud_firestore/cloud_firestore.dart';
 import 'package:firebase_auth/firebase_auth.dart';
 import 'package:flutter/material.dart';
 
+import '../cuanlist_db.dart';
+import '../models.dart';
 import '../utils/transaksi_helper.dart';
 import '../palete/color_palet.dart';
-import '../models/transaksi_item_model.dart';
 
 import 'widget/appbar_beranda.dart';
 import 'widget/transaction_search.dart';
@@ -56,97 +55,9 @@ class _HistoryTransaksiState extends State<HistoryTransaksi> {
   //       .snapshots();
   // }
 
-  Map<String, Query<Map<String, dynamic>>> _buildTransactionQuery({
-    String? walletId,
-    String? alur,
-    DateTime? from,
-    DateTime? to,
-    int? limit,
-  }) {
-    final collection = FirebaseFirestore.instance.collection('TRANSAKSI');
-
-    Query<Map<String, dynamic>> allDataQuery = collection
-        .where('USER_ID', isEqualTo: userId)
-        .orderBy('TANGGAL', descending: true);
-
-    Query<Map<String, dynamic>> filteredAlurQuery = allDataQuery;
-
-    if (walletId != null && walletId.isNotEmpty) {
-      filteredAlurQuery = filteredAlurQuery.where(
-        'WALLET_ID',
-        isEqualTo: walletId,
-      );
-    }
-
-    if (alur != null) {
-      filteredAlurQuery = filteredAlurQuery.where('ALUR', isEqualTo: alur);
-    }
-
-    if (from != null) {
-      final startDate = DateTime(from.year, from.month, from.day);
-
-      filteredAlurQuery = filteredAlurQuery.where(
-        'TANGGAL',
-        isGreaterThanOrEqualTo: Timestamp.fromDate(startDate),
-      );
-    }
-
-    if (to != null) {
-      final endDate = DateTime(to.year, to.month, to.day + 1);
-
-      filteredAlurQuery = filteredAlurQuery.where(
-        'TANGGAL',
-        isLessThan: Timestamp.fromDate(endDate),
-      );
-    }
-
-    if (limit != null) {
-      filteredAlurQuery = filteredAlurQuery.limit(limit);
-    }
-
-    return {'allData': allDataQuery, 'filteredAlur': filteredAlurQuery};
-  }
-
-  Query<Map<String, dynamic>> _buildTransferQuery({
-    String? walletId,
-    DateTime? from,
-    DateTime? to,
-  }) {
-    Query<Map<String, dynamic>> query = FirebaseFirestore.instance
-        .collection('TRANSFER')
-        .where('USER_ID', isEqualTo: userId);
-
-    if (walletId != null && walletId.isNotEmpty) {
-      query = query.where(
-        Filter.or(
-          Filter('WALLET_ID_SUMBER', isEqualTo: walletId),
-          Filter('WALLET_ID_TUJUAN', isEqualTo: walletId),
-        ),
-      );
-    }
-
-    if (from != null) {
-      final startDate = DateTime(from.year, from.month, from.day);
-
-      query = query.where(
-        'TANGGAL',
-        isGreaterThanOrEqualTo: Timestamp.fromDate(startDate),
-      );
-    }
-
-    if (to != null) {
-      final endDate = DateTime(to.year, to.month, to.day + 1);
-
-      query = query.where('TANGGAL', isLessThan: Timestamp.fromDate(endDate));
-    }
-
-    return query.orderBy('TANGGAL', descending: true);
-
-    return query.orderBy('TANGGAL', descending: true);
-  }
-
   @override
   Widget build(BuildContext context) {
+    final CuanlistDb _db = CuanlistDb();
     return Listener(
       onPointerDown: (_) {
         FocusManager.instance.primaryFocus?.unfocus();
@@ -186,287 +97,136 @@ class _HistoryTransaksiState extends State<HistoryTransaksi> {
               ),
               const SizedBox(height: 10),
               Expanded(
-                child: StreamBuilder<List<QuerySnapshot<Map<String, dynamic>>>>(
-                  stream: CombineLatestStream.list([
-                    // 1. Semua transaksi biasa untuk Monthly Summary
-                    _buildTransactionQuery(
-                      walletId: null,
-                      alur: null,
-                      from: _filterFrom,
-                      to: _filterTo,
-                    )['allData']!.snapshots(),
-
-                    // 2. Transaksi biasa untuk daftar transaksi
-                    _buildTransactionQuery(
-                      walletId: _selectedWalletId,
-                      alur: _selectedAlur == 1
-                          ? 'KELUAR'
-                          : _selectedAlur == 2
-                          ? 'MASUK'
-                          : _selectedAlur == 3
-                          ? 'TRANSFER'
-                          : null,
-                      from: _filterFrom,
-                      to: _filterTo,
-                    )['filteredAlur']!.snapshots(),
-
-                    // 3. Transfer berdasarkan wallet sumber atau tujuan
-                    _buildTransferQuery(
-                      walletId: _selectedWalletId,
-                      from: _filterFrom,
-                      to: _filterTo,
-                    ).snapshots(),
-                  ]),
-                  builder: (context, snapshot) {
-                    if (snapshot.connectionState == ConnectionState.waiting) {
-                      return const Center(child: CircularProgressIndicator());
-                    }
-
-                    if (snapshot.hasError) {
-                      return Center(
-                        child: Text(
-                          'Gagal mengambil data:\n${snapshot.error}',
-                          textAlign: TextAlign.center,
-                        ),
-                      );
-                    }
-
-                    final allDocs = snapshot.data?[0].docs ?? [];
-                    final filteredDocs = snapshot.data?[1].docs ?? [];
-                    final transferDocs = snapshot.data?[2].docs ?? [];
-
-                    final allTransactions = allDocs.map((doc) {
-                      return {...doc.data(), 'id': doc.id};
-                    }).toList();
-
-                    final filteredTransactions = filteredDocs.map((doc) {
-                      return {...doc.data(), 'id': doc.id};
-                    }).toList();
-
-                    // debugPrint('Wallet dipilih: $_selectedWalletId');
-
-                    // for (final item in allTransactions) {
-                    //   debugPrint(
-                    //     'ID Transaksi: ${item['id']} | '
-                    //     'Wallet ID: ${item['walletId']} | '
-                    //     'Nama Wallet: ${item['WALLET_NAMA']}',
-                    //   );
-                    // }
-                    // Urutkan transaksi dari tanggal terbaru ke terlama
-                    allTransactions.sort((a, b) {
-                      final tanggalA = a['TANGGAL'];
-                      final tanggalB = b['TANGGAL'];
-
-                      if (tanggalA == null || tanggalB == null) {
-                        return 0;
-                      }
-
-                      final dateA = (tanggalA as Timestamp).toDate();
-                      final dateB = (tanggalB as Timestamp).toDate();
-
-                      return dateB.compareTo(dateA);
-                    });
-
-                    // Monthly Summary: transaksi biasa berdasarkan wallet
-                    final walletFilteredData = allTransactions.where((item) {
-                      final transactionWalletId =
-                          item['WALLET_ID']?.toString().trim() ?? '';
-
-                      return _selectedWalletId == null ||
-                          _selectedWalletId!.isEmpty ||
-                          transactionWalletId == _selectedWalletId;
-                    }).toList();
-
-                    // TRANSFER: wallet semua atau wallet tertentu
-                    final walletTransferTransactions = transferDocs
-                        .where((doc) {
-                          final data = doc.data();
-
-                          // Jika semua wallet, ambil seluruh transfer.
-                          if (_selectedWalletId == null ||
-                              _selectedWalletId!.isEmpty) {
-                            return true;
+                child: userId == null
+                    ? const Center(child: Text('Pengguna belum login'))
+                    : StreamBuilder<List<Wallet>>(
+                        stream: _db.watchWallets(userId!),
+                        builder: (context, walletSnapshot) {
+                          if (walletSnapshot.connectionState ==
+                              ConnectionState.waiting) {
+                            return const Center(
+                              child: CircularProgressIndicator(),
+                            );
                           }
 
-                          // Jika wallet tertentu, cek sumber atau tujuan.
-                          return data['WALLET_ID_SUMBER'] ==
-                                  _selectedWalletId ||
-                              data['WALLET_ID_TUJUAN'] == _selectedWalletId;
-                        })
-                        .map((doc) {
-                          final data = doc.data();
+                          if (walletSnapshot.hasError) {
+                            return const Center(
+                              child: Text('Gagal memuat dompet'),
+                            );
+                          }
 
-                          final sumber = data['WALLET_ID_SUMBER']?.toString();
-                          final tujuan = data['WALLET_ID_TUJUAN']?.toString();
+                          final wallets = walletSnapshot.data ?? [];
 
-                          // Tentukan arah transfer berdasarkan wallet.
-                          final bool isOutgoing =
-                              _selectedWalletId != null &&
-                              _selectedWalletId!.isNotEmpty &&
-                              sumber == _selectedWalletId;
+                          // Semua dompet atau hanya dompet yang dipilih.
+                          final walletIds = _selectedWalletId == null
+                              ? wallets.map((w) => w.id).toList()
+                              : [_selectedWalletId!];
 
-                          final bool isIncoming =
-                              _selectedWalletId != null &&
-                              _selectedWalletId!.isNotEmpty &&
-                              tujuan == _selectedWalletId;
-
-                          return {
-                            ...data,
-                            'id': doc.id,
-
-                            // Wallet semua tidak memiliki arah masuk/keluar.
-                            // Arah baru ditentukan jika wallet tertentu dipilih.
-                            'ALUR': isOutgoing
-                                ? 'KELUAR'
-                                : isIncoming
-                                ? 'MASUK'
-                                : 'TRANSFER',
-
-                            'KATEGORI_NAMA': 'Transfer',
-                            'KETERANGAN': isOutgoing
-                                ? 'Transfer ke wallet lain'
-                                : isIncoming
-                                ? 'Transfer dari wallet lain'
-                                : 'Transfer antar wallet',
-
-                            'JENIS_TRANSAKSI': 'TRANSFER',
+                          final walletById = {
+                            for (final wallet in wallets) wallet.id: wallet,
                           };
-                        })
-                        .toList();
-                    // Transfer hanya dihitung untuk wallet tertentu.
-                    final monthlyTransferData =
-                        (_selectedWalletId == null ||
-                            _selectedWalletId!.isEmpty)
-                        ? <Map<String, dynamic>>[]
-                        : walletTransferTransactions;
 
-                    // Gabungkan transaksi biasa dan transfer.
-                    final monthlySummaryData = [
-                      ...walletFilteredData,
-                      ...monthlyTransferData,
-                    ];
+                          return StreamBuilder<List<HistCuanTransaction>>(
+                            stream: _db.watchHistTransactions(
+                              walletIds: walletIds,
+                              type: _selectedAlur == 1
+                                  ? TxType.expense
+                                  : _selectedAlur == 2
+                                  ? TxType.income
+                                  : _selectedAlur == 3
+                                  ? TxType.transfer
+                                  : null,
+                              from: _filterFrom,
+                              to: _filterTo?.add(const Duration(days: 1)),
+                              limit: 100,
+                            ),
+                            builder: (context, snapshot) {
+                              if (snapshot.connectionState ==
+                                  ConnectionState.waiting) {
+                                return const Center(
+                                  child: CircularProgressIndicator(),
+                                );
+                              }
 
-                    final walletModels = monthlySummaryData
-                        .map((e) => TransactionItemModel.fromMap(e))
-                        .toList();
+                              if (snapshot.hasError) {
+                                return const Center(
+                                  child: Text('Gagal memuat transaksi'),
+                                );
+                              }
 
-                    List<Map<String, dynamic>> filteredTransferTransactions;
+                              final transactions = snapshot.data ?? [];
 
-                    if (_selectedAlur == 3) {
-                      // Tab Transfer: hanya collection TRANSFER.
-                      filteredTransferTransactions = walletTransferTransactions;
-                    } else if (_selectedAlur == 1) {
-                      // Tab Pengeluaran.
-                      filteredTransferTransactions = walletTransferTransactions
-                          .where((item) {
-                            return item['ALUR'] == 'KELUAR';
-                          })
-                          .toList();
-                    } else if (_selectedAlur == 2) {
-                      // Tab Pemasukan.
-                      filteredTransferTransactions = walletTransferTransactions
-                          .where((item) {
-                            return item['ALUR'] == 'MASUK';
-                          })
-                          .toList();
-                    } else {
-                      // Tab Semua.
-                      filteredTransferTransactions = walletTransferTransactions;
-                    }
+                              final models = transactions.map((tx) {
+                                return HistCuanTransaction.fromMap(
+                                  tx.toHistoryMap(
+                                    walletName:
+                                        walletById[tx.walletId]?.name ?? '-',
+                                  ),
+                                );
+                              }).toList();
 
-                    // Gabungkan berdasarkan tab.
-                    final combinedTransactions = _selectedAlur == 3
-                        ? filteredTransferTransactions
-                        : [
-                            ...filteredTransactions,
-                            ...filteredTransferTransactions,
-                          ];
+                              // Filter pencarian teks.
+                              final filteredModels = models.where((tx) {
+                                final query = _searchQuery.toLowerCase();
 
-                    // Terapkan pencarian
-                    final filteredData = combinedTransactions.where((item) {
-                      final ket =
-                          (item['KETERANGAN'] ?? item['KATEGORI_NAMA'] ?? '')
-                              .toString()
-                              .toLowerCase();
+                                return tx.title.toLowerCase().contains(query) ||
+                                    tx.category.toLowerCase().contains(query) ||
+                                    tx.wallet.toLowerCase().contains(query);
+                              }).toList();
 
-                      return ket.contains(_searchQuery.toLowerCase());
-                    }).toList();
+                              return StreamBuilder<List<HistCuanTransaction>>(
+                                stream: _db.watchHistTransactions(
+                                  walletIds: _selectedWalletId == null
+                                      ? wallets.map((w) => w.id).toList()
+                                      : [_selectedWalletId!],
+                                  from: DateTime(
+                                    DateTime.now().year,
+                                    DateTime.now().month,
+                                    1,
+                                  ),
+                                  to: DateTime(
+                                    DateTime.now().year,
+                                    DateTime.now().month + 1,
+                                    1,
+                                  ),
+                                  limit: 1000,
+                                ),
+                                builder: (context, monthlySnapshot) {
+                                  if (monthlySnapshot.connectionState ==
+                                      ConnectionState.waiting) {
+                                    return const Center(
+                                      child: CircularProgressIndicator(),
+                                    );
+                                  }
 
-                    // Urutkan berdasarkan tanggal terbaru
-                    filteredData.sort((a, b) {
-                      final tanggalA = a['TANGGAL'];
-                      final tanggalB = b['TANGGAL'];
+                                  if (monthlySnapshot.hasError) {
+                                    return const Center(
+                                      child: Text(
+                                        'Gagal memuat ringkasan bulanan',
+                                      ),
+                                    );
+                                  }
 
-                      if (tanggalA == null || tanggalB == null) return 0;
-
-                      return (tanggalB as Timestamp).compareTo(
-                        tanggalA as Timestamp,
-                      );
-                    });
-
-                    final filteredModels = filteredData
-                        .map((e) => TransactionItemModel.fromMap(e))
-                        .toList();
-
-                    return _buildGroupedTransactions(
-                      context,
-                      filteredModels,
-                      walletModels,
-                    );
-                  },
-                ),
+                                  final monthlyModels =
+                                      (monthlySnapshot.data ?? [])
+                                          .where(
+                                            (tx) => tx.type != TxType.transfer,
+                                          )
+                                          .toList();
+                                  return _buildGroupedTransactions(
+                                    context,
+                                    filteredModels,
+                                    monthlyModels,
+                                  );
+                                },
+                              );
+                            },
+                          );
+                        },
+                      ),
               ),
             ],
           ),
-        ),
-      ),
-    );
-  }
-
-  // SEARCH BAR
-  Widget _buildSearchBar() {
-    return SizedBox(
-      height: 50,
-      child: TextField(
-        controller: _searchController,
-        focusNode: _searchFocusNode,
-        onChanged: (value) {
-          setState(() => _searchQuery = value);
-        },
-        decoration: InputDecoration(
-          labelText: 'Cari Transaksi...',
-          prefixIcon: Icon(
-            Icons.search,
-            color: _isFocused
-                ? ColorsPalet.primaryNavy
-                : ColorsPalet.borderUnfocuss,
-          ),
-          suffixIcon: Row(
-            mainAxisSize: MainAxisSize.min,
-            children: [
-              if (_searchController.text.isNotEmpty)
-                IconButton(
-                  icon: const Icon(Icons.clear),
-                  onPressed: () {
-                    setState(() {
-                      _searchController.clear();
-                      setState(() => _searchQuery = '');
-                    });
-                  },
-                ),
-
-              IconButton(
-                icon: const Icon(Icons.tune),
-                color: _isFocused ? ColorsPalet.primaryNavy : Colors.grey,
-                onPressed: () {
-                  print('Tombol filter diklik!');
-                },
-              ),
-            ],
-          ),
-          border: OutlineInputBorder(borderRadius: BorderRadius.circular(12)),
-          filled: true,
-          fillColor: Colors.white,
         ),
       ),
     );
@@ -557,10 +317,11 @@ class _HistoryTransaksiState extends State<HistoryTransaksi> {
   }
 
   // PERULANGAN WIDGET KELOMPOK TANGGAL
+
   Widget _buildGroupedTransactions(
     BuildContext context,
-    List<TransactionItemModel> data,
-    List<TransactionItemModel> allTransactions,
+    List<HistCuanTransaction> data,
+    List<HistCuanTransaction> monthlyTransactions,
   ) {
     final groupedData = TransactionHelper.groupByDate(data);
     final dates = groupedData.keys.toList();
@@ -573,13 +334,11 @@ class _HistoryTransaksiState extends State<HistoryTransaksi> {
         physics: const AlwaysScrollableScrollPhysics(),
         padding: const EdgeInsets.only(bottom: 20),
         children: [
-          // Ringkasan bulanan tetap ditampilkan
           Padding(
             padding: const EdgeInsets.only(bottom: 12),
-            child: _buildMonthlySummary(allTransactions),
+            child: _buildMonthlySummary(monthlyTransactions),
           ),
 
-          // Pengecekan data hasil filter
           if (data.isEmpty)
             const Padding(
               padding: EdgeInsets.symmetric(vertical: 40),
@@ -595,13 +354,12 @@ class _HistoryTransaksiState extends State<HistoryTransaksi> {
               return TransactionDateGroup(
                 tanggal: tanggal,
                 transactions: groupedData[tanggal]!,
-
+                walletId: _selectedWalletId ?? '0',
                 hideDailyTotal:
                     (_selectedWalletId == null || _selectedWalletId!.isEmpty) &&
-                    (_selectedAlur == 3 || _selectedAlur == 0),
-
+                    (_selectedAlur == 3),
                 onTransactionTap: (transaction) {
-                  debugPrint('Transaksi dipilih: ${transaction.title}');
+                  debugPrint('Transaksi dipilih: ${transaction.note}');
                 },
               );
             }),
@@ -610,7 +368,7 @@ class _HistoryTransaksiState extends State<HistoryTransaksi> {
     );
   }
 
-  Widget _buildMonthlySummary(List<TransactionItemModel> transactions) {
+  Widget _buildMonthlySummary(List<HistCuanTransaction> transactions) {
     final summary = TransactionHelper.ringkasanBulanIni(transactions);
 
     final pemasukan = summary['pemasukan']!;
