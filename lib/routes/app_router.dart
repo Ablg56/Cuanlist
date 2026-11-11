@@ -3,6 +3,7 @@ import 'package:flutter/material.dart';
 import 'package:go_router/go_router.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
 
+import '../services/notification_service.dart';
 import '../views/wrapper.dart';
 import '../views/beranda.dart';
 import '../views/history_transaksi.dart';
@@ -83,5 +84,10 @@ final GoRouter appRouter = GoRouter(
         ),
       ],
     ),
+
+    // GoRoute(
+    //   path: '/notification-test',
+    //   builder: (context, state) => NotificationService(),
+    // ),
   ],
 );

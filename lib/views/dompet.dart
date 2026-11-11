@@ -1,3 +1,5 @@
+import '../services/notification_service.dart';
+
 import 'package:firebase_auth/firebase_auth.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
@@ -72,7 +74,7 @@ class _DompetState extends State<Dompet> {
       ),
       builder: (ctx) {
         if (wallet == null) {
-          return _WalletForm(wallet: null, onSubmit: submit);
+          return _WalletForm(uid: uid, wallet: null, onSubmit: submit);
         }
         return DraggableScrollableSheet(
           expand: false,
@@ -81,6 +83,7 @@ class _DompetState extends State<Dompet> {
           maxChildSize: 1.0,
           builder: (context, scrollController) {
             return _WalletForm(
+              uid: uid,
               wallet: wallet,
               scrollController: scrollController,
               onSubmit: submit,
@@ -585,6 +588,7 @@ class _WalletCard extends StatelessWidget {
 // ============================================================== FORM
 class _WalletForm extends StatefulWidget {
   final Wallet? wallet; // null = tambah baru
+  final String uid;
   final Future<void> Function(
     String name,
     String type,
@@ -595,6 +599,7 @@ class _WalletForm extends StatefulWidget {
   final ScrollController? scrollController;
 
   const _WalletForm({
+    required this.uid,
     required this.wallet,
     required this.onSubmit,
     this.scrollController,
@@ -606,6 +611,7 @@ class _WalletForm extends StatefulWidget {
 
 class _WalletFormState extends State<_WalletForm> {
   final CuanlistDb _db = CuanlistDb();
+
   void _toast(String msg) {
     ScaffoldMessenger.of(context)
       ..hideCurrentSnackBar()
@@ -815,7 +821,23 @@ class _WalletFormState extends State<_WalletForm> {
               ),
               if (_isCollab) ...[
                 const SizedBox(height: 12),
-                ColabPage(onInvite: _inviteMember),
+                ColabPage(
+                  onInvite: (email) async {
+                    final currentUser = FirebaseAuth.instance.currentUser;
+
+                    if (currentUser == null) {
+                      throw Exception('Silakan login terlebih dahulu');
+                    }
+
+                    await _db.inviteCollaborator(
+                      uid: widget.uid,
+                      selfEmail: currentUser.email ?? '',
+                      wallet: widget.wallet!,
+                      email: email,
+                      role: Role.editor,
+                    );
+                  },
+                ),
               ],
             ],
           ],
