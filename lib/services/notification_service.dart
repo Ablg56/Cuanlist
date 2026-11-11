@@ -1,6 +1,11 @@
+import 'dart:convert';
+
+import 'package:http/http.dart' as http;
 import 'package:flutter/foundation.dart';
 import 'package:flutter_local_notifications/flutter_local_notifications.dart';
 import 'package:firebase_messaging/firebase_messaging.dart';
+import 'package:firebase_auth/firebase_auth.dart';
+import 'package:cloud_firestore/cloud_firestore.dart';
 import 'package:timezone/data/latest_all.dart' as tz;
 import 'package:timezone/timezone.dart' as tz;
 import 'package:flutter_timezone/flutter_timezone.dart';
@@ -8,16 +13,102 @@ import 'package:flutter_timezone/flutter_timezone.dart';
 class NotificationService {
   static final FlutterLocalNotificationsPlugin _notifications =
       FlutterLocalNotificationsPlugin();
-  static Future<String?> getFCMToken() async {
+
+  static bool _fcmListenerInitialized = false;
+
+  // Ambil dan simpan FCM Token
+
+  // Ambil dan simpan FCM Token untuk user tertentu
+  static Future<void> getFCMToken({String? uid}) async {
     await FirebaseMessaging.instance.requestPermission();
 
     final token = await FirebaseMessaging.instance.getToken();
 
     debugPrint('FCM TOKEN: $token');
 
-    return token;
+    final userId = uid ?? FirebaseAuth.instance.currentUser?.uid;
+
+    if (token != null && userId != null) {
+      await FirebaseFirestore.instance.collection('users').doc(userId).set({
+        'fcmToken': token,
+      }, SetOptions(merge: true));
+
+      debugPrint('FCM Token berhasil disimpan untuk $userId');
+    } else {
+      debugPrint('FCM Token belum disimpan: user atau token null');
+    }
   }
 
+  // Simpan token ke Firestore
+  static Future<void> saveFCMToken(String token) async {
+    final user = FirebaseAuth.instance.currentUser;
+
+    if (user == null) return;
+
+    await FirebaseFirestore.instance.collection('users').doc(user.uid).set({
+      'fcmToken': token,
+    }, SetOptions(merge: true));
+
+    debugPrint('FCM Token berhasil disimpan');
+  }
+
+  // Dengarkan perubahan FCM Token
+
+  static void listenTokenRefresh() {
+    if (_fcmListenerInitialized) return;
+
+    _fcmListenerInitialized = true;
+
+    FirebaseMessaging.instance.onTokenRefresh.listen((token) async {
+      debugPrint('FCM TOKEN UPDATED: $token');
+
+      final user = FirebaseAuth.instance.currentUser;
+
+      if (user != null) {
+        await FirebaseFirestore.instance.collection('users').doc(user.uid).set({
+          'fcmToken': token,
+        }, SetOptions(merge: true));
+
+        debugPrint('FCM Token refresh berhasil disimpan');
+      }
+    });
+  }
+
+  // Kirim permintaan notifikasi ke Render
+  static Future<void> sendInvitationNotification(String invitationId) async {
+    final user = FirebaseAuth.instance.currentUser;
+
+    if (user == null) {
+      throw Exception('Pengguna belum login');
+    }
+
+    final idToken = await user.getIdToken();
+
+    if (idToken == null) {
+      throw Exception('Firebase ID Token tidak tersedia');
+    }
+
+    const renderUrl =
+        'https://flutter-notifier.onrender.com/send-invitation-notification';
+
+    final response = await http.post(
+      Uri.parse(renderUrl),
+      headers: {
+        'Content-Type': 'application/json',
+        'Authorization': 'Bearer $idToken',
+      },
+      body: jsonEncode({'invitationId': invitationId}),
+    );
+
+    debugPrint('RENDER STATUS: ${response.statusCode}');
+    debugPrint('RENDER RESPONSE: ${response.body}');
+
+    if (response.statusCode != 200) {
+      throw Exception('Gagal mengirim notifikasi: ${response.body}');
+    }
+  }
+
+  // Inisialisasi notifikasi
   static Future<void> initialize() async {
     // Initialize timezone
     tz.initializeTimeZones();
@@ -40,6 +131,12 @@ class NotificationService {
           AndroidFlutterLocalNotificationsPlugin
         >()
         ?.requestNotificationsPermission();
+
+    // Initialize FCM
+    await getFCMToken();
+
+    // Listen token changes
+    listenTokenRefresh();
   }
 
   // Notifikasi langsung (local)

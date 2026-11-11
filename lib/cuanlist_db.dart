@@ -1,3 +1,7 @@
+import 'services/notification_service.dart';
+import 'dart:convert';
+import 'package:http/http.dart' as http;
+
 import 'package:firebase_messaging/firebase_messaging.dart';
 import 'package:rxdart/rxdart.dart';
 import 'package:cloud_firestore/cloud_firestore.dart';
@@ -730,15 +734,19 @@ class CuanlistDb {
     String role = Role.editor,
   }) async {
     final e = email.trim().toLowerCase();
+
     if (!RegExp(r'^[^@\s]+@[^@\s]+\.[^@\s]+$').hasMatch(e)) {
       throw ArgumentError('Format email tidak valid');
     }
-    if (e == selfEmail.toLowerCase())
+
+    if (e == selfEmail.toLowerCase()) {
       throw ArgumentError('Tidak bisa mengundang diri sendiri');
+    }
 
     final ref = _invites.doc(invitationId(wallet.id, e));
-    await ref
-        .delete(); // bersihkan undangan lama (aturan mengizinkan doc kosong)
+
+    await ref.delete();
+
     await ref.set({
       'walletId': wallet.id,
       'walletName': wallet.name,
@@ -748,6 +756,16 @@ class CuanlistDb {
       'status': InvitationStatus.pending,
       'createdAt': FieldValue.serverTimestamp(),
     });
+
+    // Kirim notifikasi melalui Render
+    try {
+      await NotificationService.sendInvitationNotification(ref.id);
+
+      print('Notifikasi undangan berhasil dikirim melalui Render');
+    } catch (error) {
+      // Undangan tetap tersimpan meskipun notifikasi gagal.
+      print('Gagal mengirim notifikasi Render: $error');
+    }
   }
 
   Future<void> saveFCMToken(String uid) async {
