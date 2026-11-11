@@ -35,35 +35,58 @@ class _DompetState extends State<Dompet> {
   }
 
   Future<void> _openForm(String uid, {Wallet? wallet}) async {
+    Future<void> submit(
+      String name,
+      String type,
+      int saldo,
+      String noRek,
+    ) async {
+      if (wallet == null) {
+        await _db.createWallet(
+          uid: uid,
+          name: name,
+          type: type,
+          initialBalance: saldo,
+          accountNumber: noRek.isEmpty ? null : noRek,
+        );
+      } else {
+        await _db.updateWallet(
+          wallet.id,
+          name: name,
+          type: type,
+          accountNumber: noRek,
+        );
+      }
+    }
+
     await showModalBottomSheet<void>(
       context: context,
       isScrollControlled: true,
+      enableDrag: true,
+      useSafeArea: true,
+      showDragHandle: true,
       backgroundColor: Colors.white,
       shape: const RoundedRectangleBorder(
         borderRadius: BorderRadius.vertical(top: Radius.circular(24)),
       ),
-      builder: (ctx) => _WalletForm(
-        wallet: wallet,
-        onSubmit: (name, type, saldo, noRek) async {
-          if (wallet == null) {
-            await _db.createWallet(
-              uid: uid,
-              name: name,
-              type: type,
-              initialBalance: saldo,
-              accountNumber: noRek.isEmpty ? null : noRek,
+      builder: (ctx) {
+        if (wallet == null) {
+          return _WalletForm(wallet: null, onSubmit: submit);
+        }
+        return DraggableScrollableSheet(
+          expand: false,
+          initialChildSize: 0.65,
+          minChildSize: 0.4,
+          maxChildSize: 1.0,
+          builder: (context, scrollController) {
+            return _WalletForm(
+              wallet: wallet,
+              scrollController: scrollController,
+              onSubmit: submit,
             );
-          } else {
-            // String kosong dikirim agar nomor rekening bisa dikosongkan.
-            await _db.updateWallet(
-              wallet.id,
-              name: name,
-              type: type,
-              accountNumber: noRek,
-            );
-          }
-        },
-      ),
+          },
+        );
+      },
     );
   }
 
@@ -568,14 +591,26 @@ class _WalletForm extends StatefulWidget {
     String noRek,
   )
   onSubmit;
+  final ScrollController? scrollController;
 
-  const _WalletForm({required this.wallet, required this.onSubmit});
+  const _WalletForm({
+    required this.wallet,
+    required this.onSubmit,
+    this.scrollController,
+  });
 
   @override
   State<_WalletForm> createState() => _WalletFormState();
 }
 
 class _WalletFormState extends State<_WalletForm> {
+  final CuanlistDb _db = CuanlistDb();
+  void _toast(String msg) {
+    ScaffoldMessenger.of(context)
+      ..hideCurrentSnackBar()
+      ..showSnackBar(SnackBar(content: Text(msg)));
+  }
+
   late final TextEditingController _name = TextEditingController(
     text: widget.wallet?.name ?? '',
   );
@@ -586,7 +621,7 @@ class _WalletFormState extends State<_WalletForm> {
   late String _type = widget.wallet?.type ?? WalletType.bank;
   bool _saving = false;
   String? _error;
-  bool _isCollab = false;
+  late bool _isCollab = widget.wallet?.isCollab ?? false;
 
   bool get _isEdit => widget.wallet != null;
 
@@ -636,6 +671,7 @@ class _WalletFormState extends State<_WalletForm> {
         MediaQuery.of(context).viewInsets.bottom + 20,
       ),
       child: SingleChildScrollView(
+        controller: widget.scrollController,
         child: Column(
           mainAxisSize: MainAxisSize.min,
           crossAxisAlignment: CrossAxisAlignment.start,
@@ -749,10 +785,19 @@ class _WalletFormState extends State<_WalletForm> {
                 subtitle: const Text('Aktifkan atau nonaktifkan dompet ini'),
                 value: _isCollab,
                 activeColor: ColorsPalet.primaryNavy,
-                onChanged: (value) {
+                onChanged: (value) async {
                   setState(() {
                     _isCollab = value;
                   });
+                  try {
+                    await _db.updateWallet(widget.wallet!.id, isCollab: value);
+                  } catch (e) {
+                    setState(() {
+                      _isCollab = !value;
+                    });
+
+                    _toast('Gagal mengubah status dompet');
+                  }
                 },
               ),
             ],

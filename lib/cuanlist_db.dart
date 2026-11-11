@@ -21,6 +21,10 @@ class CuanlistDb {
   // ---------------------------------------------------------- referensi
   CollectionReference<Map<String, dynamic>> get _users =>
       _db.collection('users');
+  CollectionReference<Map<String, dynamic>> get _transaction =>
+      _db.collection('TRANSAKSI');
+  CollectionReference<Map<String, dynamic>> get _transfer =>
+      _db.collection('TRANSFER');
   CollectionReference<Map<String, dynamic>> get _wallets =>
       _db.collection('wallets');
   CollectionReference<Map<String, dynamic>> get _invites =>
@@ -80,7 +84,7 @@ class CuanlistDb {
     String name,
     String type,
     int balance, {
-    bool? isCollab=false,
+    bool? isCollab = false,
     String? accountNumber,
   }) => {
     'name': name.trim(),
@@ -131,15 +135,32 @@ class CuanlistDb {
   /// Hanya pemilik. Menghapus dompet beserta seluruh transaksinya.
   /// Catatan: sisi lawan dari transfer (di dompet lain) tidak ikut terhapus.
   Future<void> deleteWallet(String walletId) async {
-    while (true) {
-      final snap = await _txs(walletId).limit(400).get();
-      if (snap.docs.isEmpty) break;
-      final batch = _db.batch();
-      for (final d in snap.docs) {
-        batch.delete(d.reference);
-      }
-      await batch.commit();
+    var querySnapshotTransaksi = await _transaction
+        .where('WALLET_ID', isEqualTo: walletId)
+        .get();
+
+    WriteBatch batchTransaksi = FirebaseFirestore.instance.batch();
+
+    for (var doc in querySnapshotTransaksi.docs) {
+      batchTransaksi.delete(doc.reference);
     }
+
+    await batchTransaksi.commit();
+    var querySnapshotTransfer = await _transfer
+        .where(
+          Filter.or(
+            Filter('WALLET_ID_SUMBER', isEqualTo: walletId),
+            Filter('WALLET_ID_TUJUAN', isEqualTo: walletId),
+          ),
+        )
+        .get();
+
+    WriteBatch batchTransfer = FirebaseFirestore.instance.batch();
+
+    for (var doc in querySnapshotTransfer.docs) {
+      batchTransfer.delete(doc.reference);
+    }
+    await batchTransfer.commit();
     await _wallets.doc(walletId).delete();
   }
 
