@@ -51,6 +51,17 @@ class ColorsPalet {
   static const Color iconProfilGreen = Color(
     0xFF006C49,
   ); // icon profil card hijau
+
+  // Warna halaman Laporan (dari pengukuran desain Stitch)
+  static const Color surfaceDark = Color(0xFF121B2B); // latar kartu Arus Kas Bersih
+  static const Color inflowGreen = Color(0xFF007A55); // batang pemasukan
+  static const Color inflowLight = Color(0xFF5EEAD4); // bilah rasio inflow
+  static const Color outflowRed = Color(0xFFF43F5E); // batang pengeluaran
+  static const Color category1 = Color(0xFFF59E0B); // progres kategori 1
+  static const Color category2 = Color(0xFF2563EB); // progres kategori 2
+  static const Color category3 = Color(0xFF8B5CF6); // progres kategori 3
+  static const Color category4 = Color(0xFF10B981); // progres kategori 4
+  static const Color category5 = Color(0xFF64748B); // progres kategori 5
 }
 
 //card biru sinar hijau
