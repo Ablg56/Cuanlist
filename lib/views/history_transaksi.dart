@@ -21,27 +21,16 @@ class HistoryTransaksi extends StatefulWidget {
 class _HistoryTransaksiState extends State<HistoryTransaksi> {
   final String? userId = FirebaseAuth.instance.currentUser?.uid;
 
-  final TextEditingController _searchController = TextEditingController();
-  final FocusNode _searchFocusNode = FocusNode();
 
   DateTime? _filterFrom;
   DateTime? _filterTo;
-  bool _isFocused = false;
   String _searchQuery = '';
   int _selectedAlur = 0;
   String? _selectedWalletId;
-  String? _selectedWalletName;
 
   @override
   void initState() {
     super.initState();
-
-    _searchFocusNode.addListener(() {
-      if (!mounted) return;
-      setState(() {
-        _isFocused = _searchFocusNode.hasFocus;
-      });
-    });
   }
 
   // Stream<QuerySnapshot<Map<String, dynamic>>> _getTransactionStream() {
@@ -91,7 +80,6 @@ class _HistoryTransaksiState extends State<HistoryTransaksi> {
                 onWalletSelected: (walletId, walletName) {
                   setState(() {
                     _selectedWalletId = walletId;
-                    _selectedWalletName = walletName;
                   });
                 },
               ),

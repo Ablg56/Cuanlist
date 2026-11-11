@@ -2,6 +2,7 @@ import 'package:firebase_auth/firebase_auth.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 
+import 'widget/collab_dompet.dart';
 import '../cuanlist_db.dart';
 import '../models.dart';
 import '../palete/color_palet.dart';
@@ -611,6 +612,16 @@ class _WalletFormState extends State<_WalletForm> {
       ..showSnackBar(SnackBar(content: Text(msg)));
   }
 
+  Future<void> _inviteMember(String email) async {
+    // Proses undangan anggota akan dilakukan di sini.
+    // Contohnya:
+    // 1. Memeriksa email pengguna di database.
+    // 2. Memeriksa apakah pengguna adalah pemilik dompet.
+    // 3. Menyimpan undangan ke Firestore.
+
+    debugPrint('Email undangan: $email');
+  }
+
   late final TextEditingController _name = TextEditingController(
     text: widget.wallet?.name ?? '',
   );
@@ -776,13 +787,15 @@ class _WalletFormState extends State<_WalletForm> {
               SwitchListTile(
                 contentPadding: EdgeInsets.zero,
                 title: const Text(
-                  'Aktifkan Dompet',
+                  'Aktifkan Colaborasi',
                   style: TextStyle(
                     fontWeight: FontWeight.w700,
                     color: ColorsPalet.primaryNavy,
                   ),
                 ),
-                subtitle: const Text('Aktifkan atau nonaktifkan dompet ini'),
+                subtitle: const Text(
+                  'Undang orang lain untuk mengelola dompet',
+                ),
                 value: _isCollab,
                 activeColor: ColorsPalet.primaryNavy,
                 onChanged: (value) async {
@@ -800,6 +813,10 @@ class _WalletFormState extends State<_WalletForm> {
                   }
                 },
               ),
+              if (_isCollab) ...[
+                const SizedBox(height: 12),
+                ColabPage(onInvite: _inviteMember),
+              ],
             ],
           ],
         ),
