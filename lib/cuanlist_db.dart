@@ -1,3 +1,4 @@
+import 'package:firebase_messaging/firebase_messaging.dart';
 import 'package:rxdart/rxdart.dart';
 import 'package:cloud_firestore/cloud_firestore.dart';
 
@@ -747,6 +748,14 @@ class CuanlistDb {
       'status': InvitationStatus.pending,
       'createdAt': FieldValue.serverTimestamp(),
     });
+  }
+
+  Future<void> saveFCMToken(String uid) async {
+    final token = await FirebaseMessaging.instance.getToken();
+
+    if (token == null) return;
+
+    await _users.doc(uid).set({'fcmToken': token}, SetOptions(merge: true));
   }
 
   Stream<List<Invitation>> watchMyInvitations(String email) => _invites
