@@ -185,12 +185,18 @@ class _DompetState extends State<Dompet> {
                       child: Row(
                         children: [
                           _chip('semua', 'Semua (${all.length})'),
-                          _chip(WalletType.bank,
-                              'Bank (${count(WalletType.bank)})'),
-                          _chip(WalletType.ewallet,
-                              'E-Wallet (${count(WalletType.ewallet)})'),
-                          _chip(WalletType.cash,
-                              'Tunai (${count(WalletType.cash)})'),
+                          _chip(
+                            WalletType.bank,
+                            'Bank (${count(WalletType.bank)})',
+                          ),
+                          _chip(
+                            WalletType.ewallet,
+                            'E-Wallet (${count(WalletType.ewallet)})',
+                          ),
+                          _chip(
+                            WalletType.cash,
+                            'Tunai (${count(WalletType.cash)})',
+                          ),
                         ],
                       ),
                     ),
@@ -214,7 +220,8 @@ class _DompetState extends State<Dompet> {
                         onDelete: () => _confirmDelete(w),
                         onCopy: () {
                           Clipboard.setData(
-                              ClipboardData(text: w.accountNumber!));
+                            ClipboardData(text: w.accountNumber!),
+                          );
                           _toast('Nomor disalin');
                         },
                       ),
@@ -258,16 +265,16 @@ String _rp(int v) {
 }
 
 String _typeLabel(String t) => switch (t) {
-      WalletType.bank => 'Bank',
-      WalletType.ewallet => 'E-Wallet',
-      _ => 'Cash',
-    };
+  WalletType.bank => 'Bank',
+  WalletType.ewallet => 'E-Wallet',
+  _ => 'Cash',
+};
 
 IconData _typeIcon(String t) => switch (t) {
-      WalletType.bank => Icons.account_balance,
-      WalletType.ewallet => Icons.account_balance_wallet_outlined,
-      _ => Icons.payments_outlined,
-    };
+  WalletType.bank => Icons.account_balance,
+  WalletType.ewallet => Icons.account_balance_wallet_outlined,
+  _ => Icons.payments_outlined,
+};
 
 // ======================================================== SUMMARY CARD
 class _SummaryCard extends StatelessWidget {
@@ -308,7 +315,10 @@ class _SummaryCard extends StatelessWidget {
           const SizedBox(height: 4),
           Text(
             'Terdistribusi pada $count dompet',
-            style: const TextStyle(color: ColorsPalet.mintGreen, fontSize: 12.5),
+            style: const TextStyle(
+              color: ColorsPalet.mintGreen,
+              fontSize: 12.5,
+            ),
           ),
           const SizedBox(height: 14),
           Divider(color: Colors.white.withValues(alpha: 0.15), height: 1),
@@ -326,23 +336,25 @@ class _SummaryCard extends StatelessWidget {
   }
 
   Widget _col(String label, int v) => Expanded(
-        child: Column(
-          crossAxisAlignment: CrossAxisAlignment.start,
-          children: [
-            Text(label,
-                style: const TextStyle(color: Colors.white70, fontSize: 12)),
-            const SizedBox(height: 3),
-            Text(
-              _rp(v),
-              style: const TextStyle(
-                color: Colors.white,
-                fontSize: 14,
-                fontWeight: FontWeight.w700,
-              ),
-            ),
-          ],
+    child: Column(
+      crossAxisAlignment: CrossAxisAlignment.start,
+      children: [
+        Text(
+          label,
+          style: const TextStyle(color: Colors.white70, fontSize: 12),
         ),
-      );
+        const SizedBox(height: 3),
+        Text(
+          _rp(v),
+          style: const TextStyle(
+            color: Colors.white,
+            fontSize: 14,
+            fontWeight: FontWeight.w700,
+          ),
+        ),
+      ],
+    ),
+  );
 }
 
 // ========================================================= WALLET CARD
@@ -413,15 +425,23 @@ class _WalletCard extends StatelessWidget {
                             color: ColorsPalet.primaryNavy,
                           ),
                         ),
-                        _badge(_typeLabel(wallet.type),
-                            ColorsPalet.bgIconProfilBlue,
-                            ColorsPalet.iconProfilBlue),
+                        _badge(
+                          _typeLabel(wallet.type),
+                          ColorsPalet.bgIconProfilBlue,
+                          ColorsPalet.iconProfilBlue,
+                        ),
                         if (isPrimary)
-                          _badge('Utama', ColorsPalet.mintGreen,
-                              ColorsPalet.iconProfilGreen),
+                          _badge(
+                            'Utama',
+                            ColorsPalet.mintGreen,
+                            ColorsPalet.iconProfilGreen,
+                          ),
                         if (wallet.isShared)
-                          _badge('Bersama', ColorsPalet.bgIconProfilGreen,
-                              ColorsPalet.iconProfilGreen),
+                          _badge(
+                            'Bersama',
+                            ColorsPalet.bgIconProfilGreen,
+                            ColorsPalet.iconProfilGreen,
+                          ),
                       ],
                     ),
                   ],
@@ -429,15 +449,19 @@ class _WalletCard extends StatelessWidget {
               ),
               if (canManage)
                 PopupMenuButton<String>(
-                  icon: const Icon(Icons.more_vert,
-                      color: ColorsPalet.textSecondary),
+                  icon: const Icon(
+                    Icons.more_vert,
+                    color: ColorsPalet.textSecondary,
+                  ),
                   onSelected: (v) => v == 'edit' ? onEdit() : onDelete(),
                   itemBuilder: (_) => const [
                     PopupMenuItem(value: 'edit', child: Text('Ubah')),
                     PopupMenuItem(
                       value: 'hapus',
-                      child: Text('Hapus',
-                          style: TextStyle(color: ColorsPalet.danger)),
+                      child: Text(
+                        'Hapus',
+                        style: TextStyle(color: ColorsPalet.danger),
+                      ),
                     ),
                   ],
                 ),
@@ -481,9 +505,11 @@ class _WalletCard extends StatelessWidget {
                                   ),
                                 ),
                                 const SizedBox(width: 6),
-                                const Icon(Icons.copy,
-                                    size: 14,
-                                    color: ColorsPalet.textSecondary),
+                                const Icon(
+                                  Icons.copy,
+                                  size: 14,
+                                  color: ColorsPalet.textSecondary,
+                                ),
                               ],
                             ),
                           ),
@@ -520,17 +546,16 @@ class _WalletCard extends StatelessWidget {
   }
 
   Widget _badge(String text, Color bg, Color fg) => Container(
-        padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 2),
-        decoration: BoxDecoration(
-          color: bg,
-          borderRadius: BorderRadius.circular(20),
-        ),
-        child: Text(
-          text,
-          style:
-              TextStyle(fontSize: 10.5, fontWeight: FontWeight.w700, color: fg),
-        ),
-      );
+    padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 2),
+    decoration: BoxDecoration(
+      color: bg,
+      borderRadius: BorderRadius.circular(20),
+    ),
+    child: Text(
+      text,
+      style: TextStyle(fontSize: 10.5, fontWeight: FontWeight.w700, color: fg),
+    ),
+  );
 }
 
 // ============================================================== FORM
@@ -541,7 +566,8 @@ class _WalletForm extends StatefulWidget {
     String type,
     int saldoAwal,
     String noRek,
-  ) onSubmit;
+  )
+  onSubmit;
 
   const _WalletForm({required this.wallet, required this.onSubmit});
 
@@ -550,14 +576,17 @@ class _WalletForm extends StatefulWidget {
 }
 
 class _WalletFormState extends State<_WalletForm> {
-  late final TextEditingController _name =
-      TextEditingController(text: widget.wallet?.name ?? '');
-  late final TextEditingController _noRek =
-      TextEditingController(text: widget.wallet?.accountNumber ?? '');
+  late final TextEditingController _name = TextEditingController(
+    text: widget.wallet?.name ?? '',
+  );
+  late final TextEditingController _noRek = TextEditingController(
+    text: widget.wallet?.accountNumber ?? '',
+  );
   final TextEditingController _saldo = TextEditingController();
   late String _type = widget.wallet?.type ?? WalletType.bank;
   bool _saving = false;
   String? _error;
+  bool _isCollab = false;
 
   bool get _isEdit => widget.wallet != null;
 
@@ -637,9 +666,18 @@ class _WalletFormState extends State<_WalletForm> {
                 border: OutlineInputBorder(),
               ),
               items: const [
-                DropdownMenuItem(value: WalletType.bank, child: Text('Rekening Bank')),
-                DropdownMenuItem(value: WalletType.ewallet, child: Text('E-Wallet')),
-                DropdownMenuItem(value: WalletType.cash, child: Text('Uang Tunai')),
+                DropdownMenuItem(
+                  value: WalletType.bank,
+                  child: Text('Rekening Bank'),
+                ),
+                DropdownMenuItem(
+                  value: WalletType.ewallet,
+                  child: Text('E-Wallet'),
+                ),
+                DropdownMenuItem(
+                  value: WalletType.cash,
+                  child: Text('Uang Tunai'),
+                ),
               ],
               onChanged: (v) => setState(() => _type = v!),
             ),
@@ -697,6 +735,27 @@ class _WalletFormState extends State<_WalletForm> {
                     : Text(_isEdit ? 'Simpan Perubahan' : 'Simpan'),
               ),
             ),
+            if (_isEdit) ...[
+              const SizedBox(height: 12),
+              SwitchListTile(
+                contentPadding: EdgeInsets.zero,
+                title: const Text(
+                  'Aktifkan Dompet',
+                  style: TextStyle(
+                    fontWeight: FontWeight.w700,
+                    color: ColorsPalet.primaryNavy,
+                  ),
+                ),
+                subtitle: const Text('Aktifkan atau nonaktifkan dompet ini'),
+                value: _isCollab,
+                activeColor: ColorsPalet.primaryNavy,
+                onChanged: (value) {
+                  setState(() {
+                    _isCollab = value;
+                  });
+                },
+              ),
+            ],
           ],
         ),
       ),
