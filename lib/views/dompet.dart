@@ -618,15 +618,6 @@ class _WalletFormState extends State<_WalletForm> {
       ..showSnackBar(SnackBar(content: Text(msg)));
   }
 
-  Future<void> _inviteMember(String email) async {
-    // Proses undangan anggota akan dilakukan di sini.
-    // Contohnya:
-    // 1. Memeriksa email pengguna di database.
-    // 2. Memeriksa apakah pengguna adalah pemilik dompet.
-    // 3. Menyimpan undangan ke Firestore.
-
-    debugPrint('Email undangan: $email');
-  }
 
   late final TextEditingController _name = TextEditingController(
     text: widget.wallet?.name ?? '',
