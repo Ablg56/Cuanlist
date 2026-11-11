@@ -80,6 +80,7 @@ class CuanlistDb {
     String name,
     String type,
     int balance, {
+    bool? isCollab=false,
     String? accountNumber,
   }) => {
     'name': name.trim(),
@@ -91,6 +92,7 @@ class CuanlistDb {
     'memberIds': [uid],
     'createdAt': FieldValue.serverTimestamp(),
     'updatedAt': FieldValue.serverTimestamp(),
+    'isCollab': isCollab,
   };
 
   Future<String> createWallet({
@@ -99,6 +101,7 @@ class CuanlistDb {
     required String type,
     int initialBalance = 0,
     String? accountNumber,
+    bool? isCollab,
   }) async {
     if (name.trim().isEmpty) throw ArgumentError('Nama dompet wajib diisi');
     if (initialBalance < 0) throw ArgumentError('Saldo tidak boleh negatif');
@@ -114,11 +117,13 @@ class CuanlistDb {
     String? name,
     String? type,
     String? accountNumber,
+    bool? isCollab,
   }) {
     return _wallets.doc(walletId).update({
       if (name != null) 'name': name.trim(),
       if (type != null) 'type': type,
       if (accountNumber != null) 'accountNumber': accountNumber.trim(),
+      if (isCollab != null) 'isCollab': isCollab,
       'updatedAt': FieldValue.serverTimestamp(),
     });
   }
