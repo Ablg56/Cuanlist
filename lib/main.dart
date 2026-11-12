@@ -12,14 +12,9 @@ import 'firebase_options.dart';
 
 void main() async {
   WidgetsFlutterBinding.ensureInitialized();
+
   await Firebase.initializeApp(options: DefaultFirebaseOptions.currentPlatform);
 
-  final user = FirebaseAuth.instance.currentUser;
-
-  if (user != null) {
-    await NotificationService.initialize();
-    await CuanlistDb().saveFCMToken(user.uid);
-  }
   runApp(const MainApp());
 }
 

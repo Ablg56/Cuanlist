@@ -1,3 +1,9 @@
+import 'package:firebase_auth/firebase_auth.dart';
+import 'package:firebase_messaging/firebase_messaging.dart';
+
+import '../services/notification_service.dart';
+import '../cuanlist_db.dart';
+
 import 'package:flutter/material.dart';
 import 'package:go_router/go_router.dart';
 
@@ -22,11 +28,21 @@ class _BerandaState extends State<Beranda> {
   Stream<HomeData>? _stream;
 
   bool saldoVisible = true;
+  Future<void> _initializeFCM() async {
+    final user = FirebaseAuth.instance.currentUser;
 
+    if (user != null) {
+      await NotificationService.initialize();
+      await CuanlistDb().saveFCMToken(user.uid);
+    }
+  }
+
+  @override
   @override
   void initState() {
     super.initState();
     _muatUlang();
+    _initializeFCM();
   }
 
   @override
@@ -59,9 +75,7 @@ class _BerandaState extends State<Beranda> {
                   stream: _stream,
                   builder: (context, snapshot) {
                     if (snapshot.connectionState == ConnectionState.waiting) {
-                      return const Center(
-                        child: CircularProgressIndicator(),
-                      );
+                      return const Center(child: CircularProgressIndicator());
                     }
 
                     if (snapshot.hasError) {
@@ -147,10 +161,12 @@ class _BerandaState extends State<Beranda> {
   Widget _buildBalanceCard(HomeData? data) {
     final total = data?.totalSaldo ?? 0;
     final now = DateTime.now();
-    final pemasukan =
-        data != null ? pemasukanBulanIni(data.transactions, now.year, now.month) : 0;
-    final pengeluaran =
-        data != null ? pengeluaranBulanIni(data.transactions, now.year, now.month) : 0;
+    final pemasukan = data != null
+        ? pemasukanBulanIni(data.transactions, now.year, now.month)
+        : 0;
+    final pengeluaran = data != null
+        ? pengeluaranBulanIni(data.transactions, now.year, now.month)
+        : 0;
     final net = pemasukan - pengeluaran;
     final adaTransaksi = data != null && data.transactions.isNotEmpty;
     final pct = persentasePertumbuhan(total, net);
@@ -188,10 +204,7 @@ class _BerandaState extends State<Beranda> {
                 const Expanded(
                   child: Text(
                     'Total Saldo Semua Akun',
-                    style: TextStyle(
-                      color: Colors.white70,
-                      fontSize: 13,
-                    ),
+                    style: TextStyle(color: Colors.white70, fontSize: 13),
                   ),
                 ),
                 GestureDetector(
@@ -236,9 +249,7 @@ class _BerandaState extends State<Beranda> {
                       mainAxisSize: MainAxisSize.min,
                       children: [
                         Icon(
-                          net >= 0
-                              ? Icons.trending_up
-                              : Icons.trending_down,
+                          net >= 0 ? Icons.trending_up : Icons.trending_down,
                           size: 12,
                           color: net >= 0
                               ? ColorsPalet.mintGreen
@@ -272,10 +283,7 @@ class _BerandaState extends State<Beranda> {
                 else
                   const Text(
                     'Arus kas stabil',
-                    style: TextStyle(
-                      color: Colors.white54,
-                      fontSize: 11,
-                    ),
+                    style: TextStyle(color: Colors.white54, fontSize: 11),
                   ),
               ],
             ),
@@ -286,7 +294,8 @@ class _BerandaState extends State<Beranda> {
                   child: _buildCashflowCard(
                     title: 'Pemasukan Bulan Ini',
                     amount: formatBersih(pemasukan),
-                    subtitle: '${jumlahKategoriPemasukanBedaBulanIni(data?.transactions ?? [], now.year, now.month)} Sumber masuk',
+                    subtitle:
+                        '${jumlahKategoriPemasukanBedaBulanIni(data?.transactions ?? [], now.year, now.month)} Sumber masuk',
                     icon: Icons.arrow_downward_rounded,
                     isIncome: true,
                   ),
@@ -296,7 +305,8 @@ class _BerandaState extends State<Beranda> {
                   child: _buildCashflowCard(
                     title: 'Pengeluaran Bulan Ini',
                     amount: formatBersih(-pengeluaran),
-                    subtitle: '${jumlahTransaksiKeluarBulanIni(data?.transactions ?? [], now.year, now.month)} Transaksi',
+                    subtitle:
+                        '${jumlahTransaksiKeluarBulanIni(data?.transactions ?? [], now.year, now.month)} Transaksi',
                     icon: Icons.arrow_upward_rounded,
                     isIncome: false,
                   ),
@@ -304,19 +314,13 @@ class _BerandaState extends State<Beranda> {
               ],
             ),
             const SizedBox(height: 16),
-            Divider(
-              color: Colors.white.withValues(alpha: 0.12),
-              height: 1,
-            ),
+            Divider(color: Colors.white.withValues(alpha: 0.12), height: 1),
             const SizedBox(height: 12),
             Row(
               children: [
                 const Text(
                   'Net Cashflow:',
-                  style: TextStyle(
-                    color: Colors.white60,
-                    fontSize: 12,
-                  ),
+                  style: TextStyle(color: Colors.white60, fontSize: 12),
                 ),
                 SizedBox(width: 6),
                 Text(
@@ -351,9 +355,7 @@ class _BerandaState extends State<Beranda> {
       decoration: BoxDecoration(
         color: Colors.white.withValues(alpha: 0.10),
         borderRadius: BorderRadius.circular(14),
-        border: Border.all(
-          color: Colors.white.withValues(alpha: 0.12),
-        ),
+        border: Border.all(color: Colors.white.withValues(alpha: 0.12)),
       ),
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
@@ -368,10 +370,7 @@ class _BerandaState extends State<Beranda> {
                     title,
                     maxLines: 1,
                     overflow: TextOverflow.ellipsis,
-                    style: const TextStyle(
-                      color: Colors.white60,
-                      fontSize: 10,
-                    ),
+                    style: const TextStyle(color: Colors.white60, fontSize: 10),
                   ),
                 ),
               ),
@@ -401,10 +400,7 @@ class _BerandaState extends State<Beranda> {
             alignment: Alignment.centerLeft,
             child: Text(
               subtitle,
-              style: const TextStyle(
-                color: Colors.white70,
-                fontSize: 10,
-              ),
+              style: const TextStyle(color: Colors.white70, fontSize: 10),
             ),
           ),
         ],
@@ -500,10 +496,7 @@ class _BerandaState extends State<Beranda> {
                         const SizedBox(height: 5),
                         const Text(
                           'Catat pemasukan, pengeluaran, dan pantau\nkeuanganmu dengan lebih mudah.',
-                          style: TextStyle(
-                            color: Colors.white70,
-                            fontSize: 8,
-                          ),
+                          style: TextStyle(color: Colors.white70, fontSize: 8),
                         ),
                         const Spacer(),
                         Container(
@@ -613,7 +606,9 @@ class _BerandaState extends State<Beranda> {
                           border: Border.all(color: const Color(0xFFE6EAF0)),
                           boxShadow: [
                             BoxShadow(
-                              color: ColorsPalet.primaryNavy.withValues(alpha: 0.03),
+                              color: ColorsPalet.primaryNavy.withValues(
+                                alpha: 0.03,
+                              ),
                               blurRadius: 8,
                               offset: const Offset(0, 3),
                             ),
@@ -808,10 +803,7 @@ class _BerandaState extends State<Beranda> {
                     for (int i = 0; i < recent.length; i++) ...[
                       _buildTransactionItem(recent[i], now),
                       if (i != recent.length - 1)
-                        const Divider(
-                          height: 1,
-                          color: Color(0xFFEFF1F5),
-                        ),
+                        const Divider(height: 1, color: Color(0xFFEFF1F5)),
                     ],
                   ],
                 ),
@@ -822,29 +814,24 @@ class _BerandaState extends State<Beranda> {
     );
   }
 
-  Widget _buildTransactionItem(
-    HistCuanTransaction tx,
-    DateTime now,
-  ) {
+  Widget _buildTransactionItem(HistCuanTransaction tx, DateTime now) {
     final isTransfer = tx.type == TxType.transfer;
     final isKeluar =
-        tx.type == TxType.expense ||
-        (isTransfer && tx.direction == 'out');
+        tx.type == TxType.expense || (isTransfer && tx.direction == 'out');
     final isMasuk =
-        tx.type == TxType.income ||
-        (isTransfer && tx.direction == 'in');
+        tx.type == TxType.income || (isTransfer && tx.direction == 'in');
 
     final nominalText = isKeluar
         ? '-Rp ${formatRupiah(tx.amount)}'
         : isMasuk
-            ? '+Rp ${formatRupiah(tx.amount)}'
-            : 'Rp ${formatRupiah(tx.amount)}';
+        ? '+Rp ${formatRupiah(tx.amount)}'
+        : 'Rp ${formatRupiah(tx.amount)}';
 
     final Color amountColor = isTransfer
         ? Colors.orange.shade800
         : isKeluar
-            ? ColorsPalet.danger
-            : ColorsPalet.iconProfilGreen;
+        ? ColorsPalet.danger
+        : ColorsPalet.iconProfilGreen;
 
     final title = tx.note.trim().isNotEmpty
         ? tx.note
@@ -865,26 +852,23 @@ class _BerandaState extends State<Beranda> {
     final chipLabel = isTransfer
         ? 'Transfer'
         : tx.type == TxType.income
-            ? 'Pemasukan'
-            : 'Pengeluaran';
+        ? 'Pemasukan'
+        : 'Pengeluaran';
 
     final Color chipBg = isTransfer
         ? const Color(0xFFFFF3CD)
         : tx.type == TxType.income
-            ? ColorsPalet.bgIconProfilGreen
-            : ColorsPalet.bgIconProfilBlue;
+        ? ColorsPalet.bgIconProfilGreen
+        : ColorsPalet.bgIconProfilBlue;
 
     final Color chipText = isTransfer
         ? const Color(0xFF9A6700)
         : tx.type == TxType.income
-            ? ColorsPalet.iconProfilGreen
-            : ColorsPalet.iconProfilBlue;
+        ? ColorsPalet.iconProfilGreen
+        : ColorsPalet.iconProfilBlue;
 
     return Padding(
-      padding: const EdgeInsets.symmetric(
-        horizontal: 13,
-        vertical: 14,
-      ),
+      padding: const EdgeInsets.symmetric(horizontal: 13, vertical: 14),
       child: Row(
         children: [
           Container(
@@ -894,11 +878,7 @@ class _BerandaState extends State<Beranda> {
               color: iconBgColor,
               shape: BoxShape.circle,
             ),
-            child: Icon(
-              iconData,
-              color: iconColor,
-              size: 21,
-            ),
+            child: Icon(iconData, color: iconColor, size: 21),
           ),
           const SizedBox(width: 12),
           Expanded(
@@ -938,20 +918,14 @@ class _BerandaState extends State<Beranda> {
               ),
               const SizedBox(height: 6),
               Container(
-                padding: const EdgeInsets.symmetric(
-                  horizontal: 7,
-                  vertical: 3,
-                ),
+                padding: const EdgeInsets.symmetric(horizontal: 7, vertical: 3),
                 decoration: BoxDecoration(
                   color: chipBg,
                   borderRadius: BorderRadius.circular(5),
                 ),
                 child: Text(
                   chipLabel,
-                  style: TextStyle(
-                    color: chipText,
-                    fontSize: 9,
-                  ),
+                  style: TextStyle(color: chipText, fontSize: 9),
                 ),
               ),
             ],
