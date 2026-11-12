@@ -230,12 +230,18 @@ class _BerandaState extends State<Beranda> {
               ],
             ),
             const SizedBox(height: 16),
-            Text(
-              saldoVisible ? formatRupiah(total) : '••••••••••',
-              style: const TextStyle(
-                color: Colors.white,
-                fontSize: 29,
-                fontWeight: FontWeight.bold,
+            FittedBox(
+              fit: BoxFit.scaleDown,
+              alignment: Alignment.centerLeft,
+              child: Text(
+                saldoVisible ? formatRupiah(total) : '••••••••••',
+                maxLines: 1,
+                softWrap: false,
+                style: const TextStyle(
+                  color: Colors.white,
+                  fontSize: 29,
+                  fontWeight: FontWeight.bold,
+                ),
               ),
             ),
             const SizedBox(height: 7),
@@ -294,8 +300,10 @@ class _BerandaState extends State<Beranda> {
               ],
             ),
             const SizedBox(height: 20),
-            Row(
-              children: [
+            IntrinsicHeight(
+              child: Row(
+                crossAxisAlignment: CrossAxisAlignment.stretch,
+                children: [
                 Expanded(
                   child: _buildCashflowCard(
                     title: 'Pemasukan Bulan Ini',
@@ -318,6 +326,7 @@ class _BerandaState extends State<Beranda> {
                   ),
                 ),
               ],
+            ),
             ),
             const SizedBox(height: 16),
             Divider(color: Colors.white.withValues(alpha: 0.12), height: 1),
@@ -391,13 +400,19 @@ class _BerandaState extends State<Beranda> {
             ],
           ),
           const SizedBox(height: 9),
-          Text(
-            amount,
-            style: TextStyle(
-              color: accent,
-              fontSize: 19,
-              fontWeight: FontWeight.bold,
-              height: 1.2,
+          FittedBox(
+            fit: BoxFit.scaleDown,
+            alignment: Alignment.centerLeft,
+            child: Text(
+              amount,
+              maxLines: 1,
+              softWrap: false,
+              style: TextStyle(
+                color: accent,
+                fontSize: 19,
+                fontWeight: FontWeight.bold,
+                height: 1.2,
+              ),
             ),
           ),
           const SizedBox(height: 5),
@@ -428,7 +443,6 @@ class _BerandaState extends State<Beranda> {
           crossAxisAlignment: CrossAxisAlignment.start,
           children: [
             Container(
-              height: 110,
               width: double.infinity,
               clipBehavior: Clip.antiAlias,
               decoration: BoxDecoration(
@@ -504,7 +518,6 @@ class _BerandaState extends State<Beranda> {
                           'Catat pemasukan, pengeluaran, dan pantau\nkeuanganmu dengan lebih mudah.',
                           style: TextStyle(color: Colors.white70, fontSize: 8),
                         ),
-                        const Spacer(),
                         Container(
                           padding: const EdgeInsets.symmetric(
                             horizontal: 9,
@@ -824,14 +837,8 @@ class _BerandaState extends State<Beranda> {
     final isTransfer = tx.type == TxType.transfer;
     final isKeluar =
         tx.type == TxType.expense || (isTransfer && tx.direction == 'out');
-    final isMasuk =
-        tx.type == TxType.income || (isTransfer && tx.direction == 'in');
 
-    final nominalText = isKeluar
-        ? '-Rp ${formatRupiah(tx.amount)}'
-        : isMasuk
-        ? '+Rp ${formatRupiah(tx.amount)}'
-        : 'Rp ${formatRupiah(tx.amount)}';
+    final nominalText = formatNominalTransaksi(tx.type, tx.amount);
 
     final Color amountColor = isTransfer
         ? Colors.orange.shade800
