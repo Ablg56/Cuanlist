@@ -1,5 +1,13 @@
 import 'package:flutter/material.dart';
+import 'package:go_router/go_router.dart';
+
+import '../home/home_data.dart';
+import '../home/home_repository.dart';
+import '../home/home_summary.dart';
+import '../models.dart';
 import '../palete/color_palet.dart';
+import '../utils/transaksi_helper.dart';
+import '../views/laporan_widgets/currency_formatter.dart';
 import 'widget/appbar_beranda.dart';
 
 class Beranda extends StatefulWidget {
@@ -10,108 +18,153 @@ class Beranda extends StatefulWidget {
 }
 
 class _BerandaState extends State<Beranda> {
+  final HomeRepository _homeRepo = HomeRepository();
+  Stream<HomeData>? _stream;
+
   bool saldoVisible = true;
 
-  String _tanggalSekarang() {
-    const bulan = [
-      'Januari', 'Februari', 'Maret', 'April', 'Mei', 'Juni',
-      'Juli', 'Agustus', 'September', 'Oktober', 'November', 'Desember',
-    ];
-    final now = DateTime.now();
-    return '${now.day} ${bulan[now.month - 1]} ${now.year}';
+  @override
+  void initState() {
+    super.initState();
+    _muatUlang();
   }
 
-  final List<Map<String, dynamic>> wallets = [
-    {
-      'name': 'BCA',
-      'type': 'Utama • 8821',
-      'balance': 'Rp 28.500.000',
-      'icon': Icons.settings_outlined,
-      'bg': ColorsPalet.bgIconProfilBlue,
-      'iconColor': ColorsPalet.iconProfilGreen,
-    },
-    {
-      'name': 'Mandiri',
-      'type': 'Bisnis • 4109',
-      'balance': 'Rp 14.250.000',
-      'icon': Icons.credit_card_outlined,
-      'bg': ColorsPalet.bgIconProfilBlue,
-      'iconColor': ColorsPalet.iconProfilBlue,
-    },
-    {
-      'name': 'Cash',
-      'type': 'Tunai',
-      'balance': 'Rp 2.000.000',
-      'icon': Icons.account_balance_wallet_outlined,
-      'bg': ColorsPalet.bgIconProfilGreen,
-      'iconColor': ColorsPalet.iconProfilGreen,
-    },
-  ];
+  @override
+  void dispose() {
+    super.dispose();
+  }
 
-  final List<Map<String, dynamic>> transactions = [
-    {
-      'title': 'Gaji Bulanan PT Maju',
-      'date': 'Hari ini 09:30',
-      'amount': '+Rp 15.000.000',
-      'label': 'Pemasukan',
-      'icon': Icons.payments_outlined,
-      'income': true,
-    },
-    {
-      'title': 'Belanja Bulanan Supermarket',
-      'date': 'Kemarin',
-      'amount': '-Rp 850.000',
-      'label': 'Antar Akun',
-      'icon': Icons.shopping_cart_outlined,
-      'income': false,
-    },
-    {
-      'title': 'Bayar Tagihan Listrik & WiFi',
-      'date': '24 Okt',
-      'amount': '-Rp 620.000',
-      'label': 'Antar Akun',
-      'icon': Icons.bolt_outlined,
-      'income': false,
-    },
-    {
-      'title': 'Freelance UI Design Project',
-      'date': '22 Okt',
-      'amount': '+Rp 3.500.000',
-      'label': 'Pemasukan',
-      'icon': Icons.design_services_outlined,
-      'income': true,
-    },
-  ];
+  void _muatUlang() {
+    setState(() {
+      _stream = _homeRepo.watchHome();
+    });
+  }
 
   @override
   Widget build(BuildContext context) {
     return Scaffold(
-  backgroundColor: ColorsPalet.backgroundLight,
-  appBar: CustomAppBar(),
-  body: SafeArea(
-    bottom: false,
-    child: SingleChildScrollView(
-      physics: const BouncingScrollPhysics(),
-      child: Column(
-        crossAxisAlignment: CrossAxisAlignment.start,
-        children: [
-          _buildBalanceCard(),
-          const SizedBox(height: 20),
-          _buildBanner(),
-          const SizedBox(height: 20),
-          _buildWalletSection(),
-          const SizedBox(height: 20),
-          _buildTransactionSection(),
-          const SizedBox(height: 25),
-        ],
+      backgroundColor: ColorsPalet.backgroundLight,
+      appBar: CustomAppBar(),
+      body: SafeArea(
+        bottom: false,
+        child: SingleChildScrollView(
+          physics: const BouncingScrollPhysics(),
+          child: Column(
+            crossAxisAlignment: CrossAxisAlignment.start,
+            children: [
+              if (_stream == null)
+                const Center(child: CircularProgressIndicator())
+              else
+                StreamBuilder<HomeData>(
+                  stream: _stream,
+                  builder: (context, snapshot) {
+                    if (snapshot.connectionState == ConnectionState.waiting) {
+                      return const Center(
+                        child: CircularProgressIndicator(),
+                      );
+                    }
+
+                    if (snapshot.hasError) {
+                      return Center(
+                        child: Column(
+                          mainAxisSize: MainAxisSize.min,
+                          children: [
+                            const Icon(
+                              Icons.error_outline,
+                              color: ColorsPalet.error,
+                              size: 48,
+                            ),
+                            const SizedBox(height: 12),
+                            const Text(
+                              'Gagal memuat data',
+                              style: TextStyle(
+                                color: ColorsPalet.textPrimary,
+                                fontSize: 16,
+                                fontWeight: FontWeight.bold,
+                              ),
+                            ),
+                            const SizedBox(height: 12),
+                            FilledButton(
+                              onPressed: _muatUlang,
+                              child: const Text('Coba lagi'),
+                            ),
+                          ],
+                        ),
+                      );
+                    }
+
+                    final data = snapshot.data;
+                    if (data == null || data.isEmpty) {
+                      return _buildEmptyState();
+                    }
+
+                    return _buildContent(data);
+                  },
+                ),
+            ],
+          ),
+        ),
       ),
-    ),
-  ),
-);
+    );
   }
 
-  // TOTAL SALDO
-  Widget _buildBalanceCard() {
+  Widget _buildContent(HomeData data) {
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.start,
+      children: [
+        _buildBalanceCard(data),
+        const SizedBox(height: 20),
+        _buildBanner(),
+        const SizedBox(height: 20),
+        _buildWalletSection(data),
+        const SizedBox(height: 20),
+        _buildTransactionSection(data),
+        const SizedBox(height: 25),
+      ],
+    );
+  }
+
+  Widget _buildEmptyState() {
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.start,
+      children: [
+        _buildBalanceCard(null),
+        const SizedBox(height: 20),
+        _buildBanner(),
+        const SizedBox(height: 20),
+        _buildWalletSection(null),
+        const SizedBox(height: 20),
+        _buildTransactionSection(null),
+        const SizedBox(height: 25),
+      ],
+    );
+  }
+
+  // ==========================================
+  // HEADER
+  // ==========================================
+
+  Widget _buildBalanceCard(HomeData? data) {
+    final total = data?.totalSaldo ?? 0;
+    final now = DateTime.now();
+    final pemasukan =
+        data != null ? pemasukanBulanIni(data.transactions, now.year, now.month) : 0;
+    final pengeluaran =
+        data != null ? pengeluaranBulanIni(data.transactions, now.year, now.month) : 0;
+    final net = pemasukan - pengeluaran;
+    final adaTransaksi = data != null && data.transactions.isNotEmpty;
+    final pct = persentasePertumbuhan(total, net);
+    final status = labelStatus(
+      pemasukan: pemasukan,
+      pengeluaran: pengeluaran,
+      net: net,
+      adaTransaksi: adaTransaksi,
+    );
+
+    final pctText = pct != null
+        ? '${pct >= 0 ? '+' : ''}${pct.toStringAsFixed(1).replaceAll('.', ',')}%'
+        : '';
+
     return Padding(
       padding: const EdgeInsets.symmetric(horizontal: 20),
       child: GlassCard(
@@ -159,7 +212,7 @@ class _BerandaState extends State<Beranda> {
             ),
             const SizedBox(height: 16),
             Text(
-              saldoVisible ? 'Rp 48.750.000' : '••••••••••',
+              saldoVisible ? formatRupiah(total) : '••••••••••',
               style: const TextStyle(
                 color: Colors.white,
                 fontSize: 29,
@@ -169,42 +222,61 @@ class _BerandaState extends State<Beranda> {
             const SizedBox(height: 7),
             Row(
               children: [
-                Container(
-                  padding: const EdgeInsets.symmetric(
-                    horizontal: 9,
-                    vertical: 4,
-                  ),
-                  decoration: BoxDecoration(
-                    color: ColorsPalet.labelBg.withValues(alpha: 0.3),
-                    borderRadius: BorderRadius.circular(20),
-                  ),
-                  child: const Row(
-                    children: [
-                      Icon(
-                        Icons.trending_up,
-                        size: 12,
-                        color: ColorsPalet.mintGreen,
-                      ),
-                      SizedBox(width: 4),
-                      Text(
-                        '+14.2% bln lalu',
-                        style: TextStyle(
-                          color: ColorsPalet.mintGreen,
-                          fontSize: 10,
-                          fontWeight: FontWeight.w600,
+                if (pct != null)
+                  Container(
+                    padding: const EdgeInsets.symmetric(
+                      horizontal: 9,
+                      vertical: 4,
+                    ),
+                    decoration: BoxDecoration(
+                      color: ColorsPalet.labelBg.withValues(alpha: 0.3),
+                      borderRadius: BorderRadius.circular(20),
+                    ),
+                    child: Row(
+                      mainAxisSize: MainAxisSize.min,
+                      children: [
+                        Icon(
+                          net >= 0
+                              ? Icons.trending_up
+                              : Icons.trending_down,
+                          size: 12,
+                          color: net >= 0
+                              ? ColorsPalet.mintGreen
+                              : ColorsPalet.error,
                         ),
-                      ),
-                    ],
+                        const SizedBox(width: 4),
+                        Text(
+                          '$pctText bln lalu',
+                          style: TextStyle(
+                            color: net >= 0
+                                ? ColorsPalet.mintGreen
+                                : ColorsPalet.error,
+                            fontSize: 10,
+                            fontWeight: FontWeight.w600,
+                          ),
+                        ),
+                      ],
+                    ),
                   ),
-                ),
-                const SizedBox(width: 9),
-                const Text(
-                  'Arus kas stabil',
-                  style: TextStyle(
-                    color: Colors.white54,
-                    fontSize: 11,
+                if (pct != null) const SizedBox(width: 9),
+                if (pct != null)
+                  Text(
+                    status,
+                    style: TextStyle(
+                      color: net >= 0
+                          ? ColorsPalet.mintGreen
+                          : ColorsPalet.error,
+                      fontSize: 11,
+                    ),
+                  )
+                else
+                  const Text(
+                    'Arus kas stabil',
+                    style: TextStyle(
+                      color: Colors.white54,
+                      fontSize: 11,
+                    ),
                   ),
-                ),
               ],
             ),
             const SizedBox(height: 20),
@@ -213,8 +285,8 @@ class _BerandaState extends State<Beranda> {
                 Expanded(
                   child: _buildCashflowCard(
                     title: 'Pemasukan Bulan Ini',
-                    amount: '+Rp\n18.500.000',
-                    subtitle: '4 Sumber masuk',
+                    amount: formatBersih(pemasukan),
+                    subtitle: '${jumlahKategoriPemasukanBedaBulanIni(data?.transactions ?? [], now.year, now.month)} Sumber masuk',
                     icon: Icons.arrow_downward_rounded,
                     isIncome: true,
                   ),
@@ -223,8 +295,8 @@ class _BerandaState extends State<Beranda> {
                 Expanded(
                   child: _buildCashflowCard(
                     title: 'Pengeluaran Bulan Ini',
-                    amount: '-Rp\n7.230.000',
-                    subtitle: '21 Transaksi',
+                    amount: formatBersih(-pengeluaran),
+                    subtitle: '${jumlahTransaksiKeluarBulanIni(data?.transactions ?? [], now.year, now.month)} Transaksi',
                     icon: Icons.arrow_upward_rounded,
                     isIncome: false,
                   ),
@@ -237,9 +309,9 @@ class _BerandaState extends State<Beranda> {
               height: 1,
             ),
             const SizedBox(height: 12),
-            const Row(
+            Row(
               children: [
-                Text(
+                const Text(
                   'Net Cashflow:',
                   style: TextStyle(
                     color: Colors.white60,
@@ -248,9 +320,9 @@ class _BerandaState extends State<Beranda> {
                 ),
                 SizedBox(width: 6),
                 Text(
-                  '+Rp 11.270.000',
+                  formatBersih(net),
                   style: TextStyle(
-                    color: ColorsPalet.mintGreen,
+                    color: net >= 0 ? ColorsPalet.mintGreen : ColorsPalet.error,
                     fontSize: 12,
                     fontWeight: FontWeight.bold,
                   ),
@@ -289,13 +361,17 @@ class _BerandaState extends State<Beranda> {
           Row(
             children: [
               Expanded(
-                child: Text(
-                  title,
-                  maxLines: 1,
-                  overflow: TextOverflow.ellipsis,
-                  style: const TextStyle(
-                    color: Colors.white60,
-                    fontSize: 10,
+                child: FittedBox(
+                  fit: BoxFit.scaleDown,
+                  alignment: Alignment.centerLeft,
+                  child: Text(
+                    title,
+                    maxLines: 1,
+                    overflow: TextOverflow.ellipsis,
+                    style: const TextStyle(
+                      color: Colors.white60,
+                      fontSize: 10,
+                    ),
                   ),
                 ),
               ),
@@ -320,11 +396,15 @@ class _BerandaState extends State<Beranda> {
             ),
           ),
           const SizedBox(height: 5),
-          Text(
-            subtitle,
-            style: const TextStyle(
-              color: Colors.white70,
-              fontSize: 10,
+          FittedBox(
+            fit: BoxFit.scaleDown,
+            alignment: Alignment.centerLeft,
+            child: Text(
+              subtitle,
+              style: const TextStyle(
+                color: Colors.white70,
+                fontSize: 10,
+              ),
             ),
           ),
         ],
@@ -332,107 +412,119 @@ class _BerandaState extends State<Beranda> {
     );
   }
 
+  // ==========================================
   // BANNER
+  // ==========================================
+
   Widget _buildBanner() {
     return Padding(
       padding: const EdgeInsets.symmetric(horizontal: 20),
       child: Container(
-        height: 130,
-        width: double.infinity,
-        clipBehavior: Clip.antiAlias,
-        decoration: BoxDecoration(
-          gradient: const LinearGradient(
-            colors: [
-              Color(0xFF006C58),
-              Color(0xFF003D3B),
-              Color(0xFF071F35),
-            ],
-            begin: Alignment.topLeft,
-            end: Alignment.bottomRight,
-          ),
-          borderRadius: BorderRadius.circular(18),
-        ),
-        child: Stack(
+        constraints: const BoxConstraints(maxHeight: 130),
+        child: Column(
+          mainAxisSize: MainAxisSize.min,
+          crossAxisAlignment: CrossAxisAlignment.start,
           children: [
-            Positioned(
-              right: -25,
-              top: -35,
-              child: Container(
-                width: 150,
-                height: 150,
-                decoration: BoxDecoration(
-                  shape: BoxShape.circle,
-                  color: ColorsPalet.mintGreen.withValues(alpha: 0.13),
+            Container(
+              height: 110,
+              width: double.infinity,
+              clipBehavior: Clip.antiAlias,
+              decoration: BoxDecoration(
+                gradient: const LinearGradient(
+                  colors: [
+                    Color(0xFF006C58),
+                    Color(0xFF003D3B),
+                    Color(0xFF071F35),
+                  ],
+                  begin: Alignment.topLeft,
+                  end: Alignment.bottomRight,
                 ),
+                borderRadius: BorderRadius.circular(18),
               ),
-            ),
-            Positioned(
-              right: 20,
-              bottom: -30,
-              child: Icon(
-                Icons.phone_android_rounded,
-                size: 125,
-                color: Colors.white.withValues(alpha: 0.18),
-              ),
-            ),
-            Padding(
-              padding: const EdgeInsets.all(16),
-              child: Column(
-                crossAxisAlignment: CrossAxisAlignment.start,
+              child: Stack(
                 children: [
-                  const Row(
-                    children: [
-                      Icon(
-                        Icons.account_balance_wallet_outlined,
-                        color: ColorsPalet.mintGreen,
-                        size: 13,
+                  Positioned(
+                    right: -25,
+                    top: -35,
+                    child: Container(
+                      width: 150,
+                      height: 150,
+                      decoration: BoxDecoration(
+                        shape: BoxShape.circle,
+                        color: ColorsPalet.mintGreen.withValues(alpha: 0.13),
                       ),
-                      SizedBox(width: 5),
-                      Text(
-                        'Cuanlist',
-                        style: TextStyle(
-                          color: Colors.white,
-                          fontSize: 10,
-                          fontWeight: FontWeight.bold,
+                    ),
+                  ),
+                  Positioned(
+                    right: 20,
+                    bottom: -30,
+                    child: Icon(
+                      Icons.phone_android_rounded,
+                      size: 125,
+                      color: Colors.white.withValues(alpha: 0.18),
+                    ),
+                  ),
+                  Padding(
+                    padding: const EdgeInsets.all(16),
+                    child: Column(
+                      crossAxisAlignment: CrossAxisAlignment.start,
+                      children: [
+                        const Row(
+                          children: [
+                            Icon(
+                              Icons.account_balance_wallet_outlined,
+                              color: ColorsPalet.mintGreen,
+                              size: 13,
+                            ),
+                            SizedBox(width: 5),
+                            Text(
+                              'Cuanlist',
+                              style: TextStyle(
+                                color: Colors.white,
+                                fontSize: 10,
+                                fontWeight: FontWeight.bold,
+                              ),
+                            ),
+                          ],
                         ),
-                      ),
-                    ],
-                  ),
-                  const SizedBox(height: 5),
-                  const Text(
-                    'Kelola Keuanganmu,\nRaih Cuanmu!',
-                    style: TextStyle(
-                      color: Colors.white,
-                      fontSize: 15,
-                      height: 1.2,
-                      fontWeight: FontWeight.bold,
-                    ),
-                  ),
-                  const SizedBox(height: 5),
-                  const Text(
-                    'Catat pemasukan, pengeluaran, dan pantau\nkeuanganmu dengan lebih mudah.',
-                    style: TextStyle(
-                      color: Colors.white70,
-                      fontSize: 8,
-                    ),
-                  ),
-                  const Spacer(),
-                  Container(
-                    padding: const EdgeInsets.symmetric(
-                      horizontal: 9,
-                      vertical: 5,
-                    ),
-                    decoration: BoxDecoration(
-                      color: ColorsPalet.mintGreen,
-                      borderRadius: BorderRadius.circular(20),
-                    ),
-                    child: const Text(
-                      'Mulai Transaksi Sekarang  →',
-                      style: TextStyle(
-                        color: ColorsPalet.primaryNavy,
-                        fontSize: 8,
-                        fontWeight: FontWeight.bold,
-                      ),
+                        const SizedBox(height: 5),
+                        const Text(
+                          'Kelola Keuanganmu,\nRaih Cuanmu!',
+                          style: TextStyle(
+                            color: Colors.white,
+                            fontSize: 15,
+                            height: 1.2,
+                            fontWeight: FontWeight.bold,
+                          ),
+                        ),
+                        const SizedBox(height: 5),
+                        const Text(
+                          'Catat pemasukan, pengeluaran, dan pantau\nkeuanganmu dengan lebih mudah.',
+                          style: TextStyle(
+                            color: Colors.white70,
+                            fontSize: 8,
+                          ),
+                        ),
+                        const Spacer(),
+                        Container(
+                          padding: const EdgeInsets.symmetric(
+                            horizontal: 9,
+                            vertical: 5,
+                          ),
+                          decoration: BoxDecoration(
+                            color: ColorsPalet.mintGreen,
+                            borderRadius: BorderRadius.circular(20),
+                          ),
+                          child: const Text(
+                            'Mulai Transaksi Sekarang  →',
+                            style: TextStyle(
+                              color: ColorsPalet.primaryNavy,
+                              fontSize: 8,
+                              fontWeight: FontWeight.bold,
+                            ),
+                          ),
+                        ),
+                      ],
                     ),
                   ),
                 ],
@@ -444,8 +536,13 @@ class _BerandaState extends State<Beranda> {
     );
   }
 
+  // ==========================================
   // KANTONG & REKENING
-  Widget _buildWalletSection() {
+  // ==========================================
+
+  Widget _buildWalletSection(HomeData? data) {
+    final wallets = data?.wallets ?? [];
+
     return Column(
       crossAxisAlignment: CrossAxisAlignment.start,
       children: [
@@ -463,104 +560,172 @@ class _BerandaState extends State<Beranda> {
                   ),
                 ),
               ),
-              Text(
-                _tanggalSekarang(),
-                style: const TextStyle(
-                  color: ColorsPalet.textSecondary,
-                  fontSize: 11,
-                  fontWeight: FontWeight.w600,
-                ),
-              ),
             ],
           ),
         ),
         const SizedBox(height: 12),
-        SizedBox(
-          height: 105,
-          child: ListView.separated(
-            padding: const EdgeInsets.symmetric(horizontal: 20),
-            scrollDirection: Axis.horizontal,
-            itemCount: wallets.length,
-            separatorBuilder: (context, index) =>
-                const SizedBox(width: 12),
-            itemBuilder: (context, index) {
-              final wallet = wallets[index];
+        wallets.isEmpty
+            ? Padding(
+                padding: const EdgeInsets.symmetric(horizontal: 20),
+                child: Container(
+                  width: 170,
+                  padding: const EdgeInsets.all(13),
+                  decoration: BoxDecoration(
+                    color: ColorsPalet.cardWhite,
+                    borderRadius: BorderRadius.circular(15),
+                    border: Border.all(color: const Color(0xFFE6EAF0)),
+                    boxShadow: [
+                      BoxShadow(
+                        color: ColorsPalet.primaryNavy.withValues(alpha: 0.03),
+                        blurRadius: 8,
+                        offset: const Offset(0, 3),
+                      ),
+                    ],
+                  ),
+                  child: const Text(
+                    'Belum ada kantong. Tambahkan di tab Akun.',
+                    style: TextStyle(
+                      color: ColorsPalet.textSecondary,
+                      fontSize: 12,
+                    ),
+                  ),
+                ),
+              )
+            : SizedBox(
+                height: 105,
+                child: ListView.separated(
+                  padding: const EdgeInsets.symmetric(horizontal: 20),
+                  scrollDirection: Axis.horizontal,
+                  itemCount: wallets.length,
+                  separatorBuilder: (context, index) =>
+                      const SizedBox(width: 12),
+                  itemBuilder: (context, index) {
+                    final wallet = wallets[index];
 
-              return Container(
-                width: 170,
-                padding: const EdgeInsets.all(13),
-                decoration: BoxDecoration(
-                  color: ColorsPalet.cardWhite,
-                  borderRadius: BorderRadius.circular(15),
-                  border: Border.all(color: const Color(0xFFE6EAF0)),
-                  boxShadow: [
-                    BoxShadow(
-                      color: ColorsPalet.primaryNavy.withValues(alpha: 0.03),
-                      blurRadius: 8,
-                      offset: const Offset(0, 3),
-                    ),
-                  ],
-                ),
-                child: Column(
-                  crossAxisAlignment: CrossAxisAlignment.start,
-                  children: [
-                    Row(
-                      children: [
-                        Container(
-                          padding: const EdgeInsets.symmetric(
-                            horizontal: 8,
-                            vertical: 4,
-                          ),
-                          decoration: BoxDecoration(
-                            color: wallet['bg'] as Color,
-                            borderRadius: BorderRadius.circular(6),
-                          ),
-                          child: Text(
-                            wallet['name'] as String,
-                            style: const TextStyle(
-                              color: ColorsPalet.primaryNavy,
-                              fontSize: 10,
-                              fontWeight: FontWeight.bold,
+                    return GestureDetector(
+                      onTap: () => context.go('/akun'),
+                      child: Container(
+                        width: 170,
+                        padding: const EdgeInsets.all(13),
+                        decoration: BoxDecoration(
+                          color: ColorsPalet.cardWhite,
+                          borderRadius: BorderRadius.circular(15),
+                          border: Border.all(color: const Color(0xFFE6EAF0)),
+                          boxShadow: [
+                            BoxShadow(
+                              color: ColorsPalet.primaryNavy.withValues(alpha: 0.03),
+                              blurRadius: 8,
+                              offset: const Offset(0, 3),
                             ),
-                          ),
+                          ],
                         ),
-                        const Spacer(),
-                        Icon(
-                          wallet['icon'] as IconData,
-                          color: wallet['iconColor'] as Color,
-                          size: 19,
+                        child: Column(
+                          crossAxisAlignment: CrossAxisAlignment.start,
+                          children: [
+                            Row(
+                              children: [
+                                Container(
+                                  padding: const EdgeInsets.symmetric(
+                                    horizontal: 8,
+                                    vertical: 4,
+                                  ),
+                                  decoration: BoxDecoration(
+                                    color: _walletBgColor(wallet.type),
+                                    borderRadius: BorderRadius.circular(6),
+                                  ),
+                                  child: Text(
+                                    wallet.name,
+                                    style: const TextStyle(
+                                      color: ColorsPalet.primaryNavy,
+                                      fontSize: 10,
+                                      fontWeight: FontWeight.bold,
+                                    ),
+                                  ),
+                                ),
+                                const Spacer(),
+                                Icon(
+                                  _walletIcon(wallet.type),
+                                  color: _walletIconColor(wallet.type),
+                                  size: 19,
+                                ),
+                              ],
+                            ),
+                            const SizedBox(height: 8),
+                            Text(
+                              teksKartuKantong(wallet),
+                              style: const TextStyle(
+                                color: ColorsPalet.textSecondary,
+                                fontSize: 11,
+                              ),
+                            ),
+                            const SizedBox(height: 3),
+                            Text(
+                              formatRupiah(wallet.balance),
+                              style: const TextStyle(
+                                color: ColorsPalet.primaryNavy,
+                                fontSize: 14,
+                                fontWeight: FontWeight.bold,
+                              ),
+                            ),
+                          ],
                         ),
-                      ],
-                    ),
-                    const SizedBox(height: 8),
-                    Text(
-                      wallet['type'] as String,
-                      style: const TextStyle(
-                        color: ColorsPalet.textSecondary,
-                        fontSize: 11,
                       ),
-                    ),
-                    const SizedBox(height: 3),
-                    Text(
-                      wallet['balance'] as String,
-                      style: const TextStyle(
-                        color: ColorsPalet.primaryNavy,
-                        fontSize: 14,
-                        fontWeight: FontWeight.bold,
-                      ),
-                    ),
-                  ],
+                    );
+                  },
                 ),
-              );
-            },
-          ),
-        ),
+              ),
       ],
     );
   }
 
+  Color _walletBgColor(String type) {
+    switch (type) {
+      case WalletType.cash:
+        return ColorsPalet.bgIconProfilGreen;
+      case WalletType.bank:
+        return ColorsPalet.bgIconProfilBlue;
+      case WalletType.ewallet:
+        return ColorsPalet.bgIconProfilGreen;
+      default:
+        return ColorsPalet.bgIconProfilBlue;
+    }
+  }
+
+  IconData _walletIcon(String type) {
+    switch (type) {
+      case WalletType.cash:
+        return Icons.payments_outlined;
+      case WalletType.bank:
+        return Icons.account_balance_outlined;
+      case WalletType.ewallet:
+        return Icons.account_balance_wallet_outlined;
+      default:
+        return Icons.account_balance_outlined;
+    }
+  }
+
+  Color _walletIconColor(String type) {
+    switch (type) {
+      case WalletType.cash:
+        return ColorsPalet.iconProfilGreen;
+      case WalletType.bank:
+        return ColorsPalet.iconProfilBlue;
+      case WalletType.ewallet:
+        return ColorsPalet.iconProfilGreen;
+      default:
+        return ColorsPalet.iconProfilBlue;
+    }
+  }
+
+  // ==========================================
   // TRANSAKSI TERBARU
-  Widget _buildTransactionSection() {
+  // ==========================================
+
+  Widget _buildTransactionSection(HomeData? data) {
+    final transactions = data?.transactions ?? [];
+    final recent = transaksiTerbaru(transactions);
+    final now = DateTime.now();
+
     return Padding(
       padding: const EdgeInsets.symmetric(horizontal: 20),
       child: Column(
@@ -579,7 +744,7 @@ class _BerandaState extends State<Beranda> {
                 ),
               ),
               TextButton(
-                onPressed: () {},
+                onPressed: () => context.go('/history-transaksi'),
                 child: const Text(
                   'Lihat Semua',
                   style: TextStyle(
@@ -592,43 +757,128 @@ class _BerandaState extends State<Beranda> {
             ],
           ),
           const SizedBox(height: 5),
-          Container(
-            decoration: BoxDecoration(
-              color: ColorsPalet.cardWhite,
-              borderRadius: BorderRadius.circular(17),
-              border: Border.all(color: const Color(0xFFE6EAF0)),
-              boxShadow: [
-                BoxShadow(
-                  color: ColorsPalet.primaryNavy.withValues(alpha: 0.03),
-                  blurRadius: 8,
-                  offset: const Offset(0, 3),
-                ),
-              ],
-            ),
-            child: ClipRRect(
-              borderRadius: BorderRadius.circular(17),
-              child: Column(
-                children: [
-                  for (int i = 0; i < transactions.length; i++) ...[
-                    _buildTransactionItem(transactions[i]),
-                    if (i != transactions.length - 1)
-                      const Divider(
-                        height: 1,
-                        color: Color(0xFFEFF1F5),
-                      ),
-                  ],
+          if (recent.isEmpty)
+            Container(
+              decoration: BoxDecoration(
+                color: ColorsPalet.cardWhite,
+                borderRadius: BorderRadius.circular(17),
+                border: Border.all(color: const Color(0xFFE6EAF0)),
+                boxShadow: [
+                  BoxShadow(
+                    color: ColorsPalet.primaryNavy.withValues(alpha: 0.03),
+                    blurRadius: 8,
+                    offset: const Offset(0, 3),
+                  ),
                 ],
               ),
+              child: ClipRRect(
+                borderRadius: BorderRadius.circular(17),
+                child: const Padding(
+                  padding: EdgeInsets.all(24),
+                  child: Center(
+                    child: Text(
+                      'Belum ada transaksi.',
+                      style: TextStyle(
+                        color: ColorsPalet.textSecondary,
+                        fontSize: 14,
+                      ),
+                    ),
+                  ),
+                ),
+              ),
+            )
+          else
+            Container(
+              decoration: BoxDecoration(
+                color: ColorsPalet.cardWhite,
+                borderRadius: BorderRadius.circular(17),
+                border: Border.all(color: const Color(0xFFE6EAF0)),
+                boxShadow: [
+                  BoxShadow(
+                    color: ColorsPalet.primaryNavy.withValues(alpha: 0.03),
+                    blurRadius: 8,
+                    offset: const Offset(0, 3),
+                  ),
+                ],
+              ),
+              child: ClipRRect(
+                borderRadius: BorderRadius.circular(17),
+                child: Column(
+                  children: [
+                    for (int i = 0; i < recent.length; i++) ...[
+                      _buildTransactionItem(recent[i], now),
+                      if (i != recent.length - 1)
+                        const Divider(
+                          height: 1,
+                          color: Color(0xFFEFF1F5),
+                        ),
+                    ],
+                  ],
+                ),
+              ),
             ),
-          ),
         ],
       ),
     );
   }
 
-  Widget _buildTransactionItem(Map<String, dynamic> item) {
-    final bool isIncome = item['income'] as bool;
-    final bool isTransfer = item['label'] == 'Antar Akun';
+  Widget _buildTransactionItem(
+    HistCuanTransaction tx,
+    DateTime now,
+  ) {
+    final isTransfer = tx.type == TxType.transfer;
+    final isKeluar =
+        tx.type == TxType.expense ||
+        (isTransfer && tx.direction == 'out');
+    final isMasuk =
+        tx.type == TxType.income ||
+        (isTransfer && tx.direction == 'in');
+
+    final nominalText = isKeluar
+        ? '-Rp ${formatRupiah(tx.amount)}'
+        : isMasuk
+            ? '+Rp ${formatRupiah(tx.amount)}'
+            : 'Rp ${formatRupiah(tx.amount)}';
+
+    final Color amountColor = isTransfer
+        ? Colors.orange.shade800
+        : isKeluar
+            ? ColorsPalet.danger
+            : ColorsPalet.iconProfilGreen;
+
+    final title = tx.note.trim().isNotEmpty
+        ? tx.note
+        : (tx.categoryName.isNotEmpty ? tx.categoryName : 'Transaksi');
+
+    final Color iconColor = isTransfer
+        ? Colors.orange.shade800
+        : TransactionHelper.getIconColor(tx.type);
+
+    final Color iconBgColor = isTransfer
+        ? const Color(0xFFFFF3CD)
+        : TransactionHelper.getIconBgColor(tx.type);
+
+    final IconData iconData = isTransfer
+        ? Icons.swap_horiz_rounded
+        : TransactionHelper.getIcon(tx.categoryName);
+
+    final chipLabel = isTransfer
+        ? 'Transfer'
+        : tx.type == TxType.income
+            ? 'Pemasukan'
+            : 'Pengeluaran';
+
+    final Color chipBg = isTransfer
+        ? const Color(0xFFFFF3CD)
+        : tx.type == TxType.income
+            ? ColorsPalet.bgIconProfilGreen
+            : ColorsPalet.bgIconProfilBlue;
+
+    final Color chipText = isTransfer
+        ? const Color(0xFF9A6700)
+        : tx.type == TxType.income
+            ? ColorsPalet.iconProfilGreen
+            : ColorsPalet.iconProfilBlue;
 
     return Padding(
       padding: const EdgeInsets.symmetric(
@@ -641,16 +891,12 @@ class _BerandaState extends State<Beranda> {
             width: 42,
             height: 42,
             decoration: BoxDecoration(
-              color: isIncome
-                  ? ColorsPalet.bgIconProfilGreen
-                  : ColorsPalet.dangerBg,
+              color: iconBgColor,
               shape: BoxShape.circle,
             ),
             child: Icon(
-              item['icon'] as IconData,
-              color: isIncome
-                  ? ColorsPalet.iconProfilGreen
-                  : ColorsPalet.danger,
+              iconData,
+              color: iconColor,
               size: 21,
             ),
           ),
@@ -660,7 +906,7 @@ class _BerandaState extends State<Beranda> {
               crossAxisAlignment: CrossAxisAlignment.start,
               children: [
                 Text(
-                  item['title'] as String,
+                  title,
                   style: const TextStyle(
                     color: ColorsPalet.primaryNavy,
                     fontSize: 13,
@@ -669,7 +915,7 @@ class _BerandaState extends State<Beranda> {
                 ),
                 const SizedBox(height: 5),
                 Text(
-                  item['date'] as String,
+                  formatTanggalBeranda(tx.date, now),
                   style: const TextStyle(
                     color: ColorsPalet.textSecondary,
                     fontSize: 10,
@@ -683,11 +929,9 @@ class _BerandaState extends State<Beranda> {
             crossAxisAlignment: CrossAxisAlignment.end,
             children: [
               Text(
-                item['amount'] as String,
+                nominalText,
                 style: TextStyle(
-                  color: isIncome
-                      ? ColorsPalet.iconProfilGreen
-                      : ColorsPalet.danger,
+                  color: amountColor,
                   fontSize: 12,
                   fontWeight: FontWeight.bold,
                 ),
@@ -699,21 +943,13 @@ class _BerandaState extends State<Beranda> {
                   vertical: 3,
                 ),
                 decoration: BoxDecoration(
-                  color: isTransfer
-                      ? const Color(0xFFFFF3CD)
-                      : isIncome
-                          ? ColorsPalet.bgIconProfilGreen
-                          : ColorsPalet.bgIconProfilBlue,
+                  color: chipBg,
                   borderRadius: BorderRadius.circular(5),
                 ),
                 child: Text(
-                  item['label'] as String,
+                  chipLabel,
                   style: TextStyle(
-                    color: isTransfer
-                        ? const Color(0xFF9A6700)
-                        : isIncome
-                            ? ColorsPalet.iconProfilGreen
-                            : ColorsPalet.iconProfilBlue,
+                    color: chipText,
                     fontSize: 9,
                   ),
                 ),
