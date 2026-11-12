@@ -436,113 +436,28 @@ class _BerandaState extends State<Beranda> {
   Widget _buildBanner() {
     return Padding(
       padding: const EdgeInsets.symmetric(horizontal: 20),
-      child: Container(
-        constraints: const BoxConstraints(maxHeight: 130),
-        child: Column(
-          mainAxisSize: MainAxisSize.min,
-          crossAxisAlignment: CrossAxisAlignment.start,
-          children: [
-            Container(
-              width: double.infinity,
-              clipBehavior: Clip.antiAlias,
-              decoration: BoxDecoration(
-                gradient: const LinearGradient(
-                  colors: [
-                    Color(0xFF006C58),
-                    Color(0xFF003D3B),
-                    Color(0xFF071F35),
-                  ],
-                  begin: Alignment.topLeft,
-                  end: Alignment.bottomRight,
-                ),
-                borderRadius: BorderRadius.circular(18),
+      child: ClipRRect(
+        borderRadius: BorderRadius.circular(18),
+        child: Image.asset(
+          'assets/images/banner_beranda.png',
+          width: double.infinity,
+          fit: BoxFit.fitWidth,
+          cacheWidth: (MediaQuery.of(context).size.width *
+                  MediaQuery.of(context).devicePixelRatio)
+              .round(),
+          gaplessPlayback: true,
+          semanticLabel: 'Banner Cuanlist: mulai transaksi',
+          errorBuilder: (context, error, stackTrace) {
+            return Container(
+              height: 120,
+              color: ColorsPalet.primaryTeal,
+              alignment: Alignment.center,
+              child: const Text(
+                'Cuanlist',
+                style: TextStyle(color: Colors.white),
               ),
-              child: Stack(
-                children: [
-                  Positioned(
-                    right: -25,
-                    top: -35,
-                    child: Container(
-                      width: 150,
-                      height: 150,
-                      decoration: BoxDecoration(
-                        shape: BoxShape.circle,
-                        color: ColorsPalet.mintGreen.withValues(alpha: 0.13),
-                      ),
-                    ),
-                  ),
-                  Positioned(
-                    right: 20,
-                    bottom: -30,
-                    child: Icon(
-                      Icons.phone_android_rounded,
-                      size: 125,
-                      color: Colors.white.withValues(alpha: 0.18),
-                    ),
-                  ),
-                  Padding(
-                    padding: const EdgeInsets.all(16),
-                    child: Column(
-                      crossAxisAlignment: CrossAxisAlignment.start,
-                      children: [
-                        const Row(
-                          children: [
-                            Icon(
-                              Icons.account_balance_wallet_outlined,
-                              color: ColorsPalet.mintGreen,
-                              size: 13,
-                            ),
-                            SizedBox(width: 5),
-                            Text(
-                              'Cuanlist',
-                              style: TextStyle(
-                                color: Colors.white,
-                                fontSize: 10,
-                                fontWeight: FontWeight.bold,
-                              ),
-                            ),
-                          ],
-                        ),
-                        const SizedBox(height: 5),
-                        const Text(
-                          'Kelola Keuanganmu,\nRaih Cuanmu!',
-                          style: TextStyle(
-                            color: Colors.white,
-                            fontSize: 15,
-                            height: 1.2,
-                            fontWeight: FontWeight.bold,
-                          ),
-                        ),
-                        const SizedBox(height: 5),
-                        const Text(
-                          'Catat pemasukan, pengeluaran, dan pantau\nkeuanganmu dengan lebih mudah.',
-                          style: TextStyle(color: Colors.white70, fontSize: 8),
-                        ),
-                        Container(
-                          padding: const EdgeInsets.symmetric(
-                            horizontal: 9,
-                            vertical: 5,
-                          ),
-                          decoration: BoxDecoration(
-                            color: ColorsPalet.mintGreen,
-                            borderRadius: BorderRadius.circular(20),
-                          ),
-                          child: const Text(
-                            'Mulai Transaksi Sekarang  →',
-                            style: TextStyle(
-                              color: ColorsPalet.primaryNavy,
-                              fontSize: 8,
-                              fontWeight: FontWeight.bold,
-                            ),
-                          ),
-                        ),
-                      ],
-                    ),
-                  ),
-                ],
-              ),
-            ),
-          ],
+            );
+          },
         ),
       ),
     );
