@@ -28,21 +28,27 @@ class _BerandaState extends State<Beranda> {
   Stream<HomeData>? _stream;
 
   bool saldoVisible = true;
-  Future<void> _initializeFCM() async {
-    final user = FirebaseAuth.instance.currentUser;
-
-    if (user != null) {
-      await NotificationService.initialize();
-      await CuanlistDb().saveFCMToken(user.uid);
-    }
-  }
-
-  @override
   @override
   void initState() {
     super.initState();
+
     _muatUlang();
     _initializeFCM();
+  }
+
+  Future<void> _initializeFCM() async {
+    try {
+      final user = FirebaseAuth.instance.currentUser;
+
+      if (user != null) {
+        await NotificationService.initialize();
+        await CuanlistDb().saveFCMToken(user.uid);
+
+        debugPrint('FCM Beranda berhasil diinisialisasi');
+      }
+    } catch (e) {
+      debugPrint('FCM initialization error: $e');
+    }
   }
 
   @override
