@@ -19,10 +19,6 @@ class NotificationService {
   static bool _tokenListenerInitialized = false;
   static bool _messageListenerInitialized = false;
 
-  // ================================
-  // AMBIL DAN SIMPAN FCM TOKEN
-  // ================================
-
   static Future<void> getFCMToken({String? uid}) async {
     await FirebaseMessaging.instance.requestPermission(
       alert: true,
@@ -50,9 +46,6 @@ class NotificationService {
     }
   }
 
-  // ================================
-  // SIMPAN TOKEN
-  // ================================
 
   static Future<void> saveFCMToken(String token) async {
     final user = FirebaseAuth.instance.currentUser;
@@ -69,10 +62,6 @@ class NotificationService {
     debugPrint('FCM Token berhasil disimpan');
   }
 
-  // ================================
-  // TOKEN REFRESH LISTENER
-  // ================================
-
   static void listenTokenRefresh() {
     if (_tokenListenerInitialized) return;
 
@@ -85,9 +74,6 @@ class NotificationService {
     });
   }
 
-  // ================================
-  // FOREGROUND MESSAGE LISTENER
-  // ================================
 
   static void listenForegroundMessage() {
     if (_messageListenerInitialized) return;
@@ -113,9 +99,7 @@ class NotificationService {
     });
   }
 
-  // ================================
-  // BACKGROUND MESSAGE HANDLER
-  // ================================
+
 
   @pragma('vm:entry-point')
   static Future<void> firebaseMessagingBackgroundHandler(
@@ -126,20 +110,16 @@ class NotificationService {
     debugPrint('Data: ${message.data}');
   }
 
-  // ================================
-  // INITIALIZE NOTIFICATION
-  // ================================
 
   static Future<void> initialize() async {
     if (_initialized) return;
 
-    // Initialize timezone
     tz.initializeTimeZones();
 
     final timezoneInfo = await FlutterTimezone.getLocalTimezone();
     tz.setLocalLocation(tz.getLocation(timezoneInfo));
 
-    // Android initialization
+
     const androidSettings = AndroidInitializationSettings(
       '@mipmap/ic_launcher',
     );
@@ -150,20 +130,20 @@ class NotificationService {
 
     await _notifications.initialize(settings);
 
-    // Request Android notification permission
+
     await _notifications
         .resolvePlatformSpecificImplementation<
             AndroidFlutterLocalNotificationsPlugin>()
         ?.requestNotificationsPermission();
 
-    // Request Firebase permission
+
     await FirebaseMessaging.instance.requestPermission(
       alert: true,
       badge: true,
       sound: true,
     );
 
-    // Android notification channel
+
     const channel = AndroidNotificationChannel(
       'general_channel',
       'General Notifications',
@@ -176,23 +156,17 @@ class NotificationService {
             AndroidFlutterLocalNotificationsPlugin>()
         ?.createNotificationChannel(channel);
 
-    // Ambil token
+
     await getFCMToken();
 
-    // Listen token refresh
     listenTokenRefresh();
 
-    // Listen foreground message
     listenForegroundMessage();
 
     _initialized = true;
 
     debugPrint('NotificationService berhasil diinisialisasi');
   }
-
-  // ================================
-  // SHOW LOCAL NOTIFICATION
-  // ================================
 
   static Future<void> showNotification({
     required int id,
@@ -217,10 +191,6 @@ class NotificationService {
       details,
     );
   }
-
-  // ================================
-  // SEND INVITATION NOTIFICATION
-  // ================================
 
   static Future<void> sendInvitationNotification(
     String invitationId,
@@ -261,9 +231,6 @@ class NotificationService {
     }
   }
 
-  // ================================
-  // SCHEDULE DAILY
-  // ================================
 
   static Future<void> scheduleDaily({
     required int id,
@@ -308,10 +275,6 @@ class NotificationService {
       matchDateTimeComponents: DateTimeComponents.time,
     );
   }
-
-  // ================================
-  // SCHEDULE WEEKLY
-  // ================================
 
   static Future<void> scheduleWeekly({
     required int id,
@@ -359,10 +322,6 @@ class NotificationService {
           DateTimeComponents.dayOfWeekAndTime,
     );
   }
-
-  // ================================
-  // CANCEL NOTIFICATION
-  // ================================
 
   static Future<void> cancel(int id) async {
     await _notifications.cancel(id);
