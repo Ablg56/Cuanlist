@@ -117,17 +117,10 @@ packages:
     dependency: transitive
     description:
       name: dbus
-<<<<<<< HEAD
       sha256: a48d5da28e89bd02196e80d81ed8d7954923d00a0f4a68cc20b575038f023383
       url: "https://pub.dev"
     source: hosted
     version: "0.7.15"
-=======
-      sha256: f7db8504e715b835f5ebe5fe74604ccd961d504c73389a5d8e81bafc2e2f3612
-      url: "https://pub.dev"
-    source: hosted
-    version: "0.8.0"
->>>>>>> 47c0c18232947931e5d0bdf361dddc7bf0f892e2
   fake_async:
     dependency: transitive
     description:
@@ -144,8 +137,6 @@ packages:
       url: "https://pub.dev"
     source: hosted
     version: "2.2.0"
-<<<<<<< HEAD
-=======
   ffi_leak_tracker:
     dependency: transitive
     description:
@@ -194,7 +185,6 @@ packages:
       url: "https://pub.dev"
     source: hosted
     version: "4.2.1"
->>>>>>> 47c0c18232947931e5d0bdf361dddc7bf0f892e2
   firebase_auth:
     dependency: "direct main"
     description:
@@ -636,16 +626,6 @@ packages:
       url: "https://pub.dev"
     source: hosted
     version: "1.1.2"
-<<<<<<< HEAD
-  xdg_directories:
-    dependency: transitive
-    description:
-      name: xdg_directories
-      sha256: "7a3f37b05d989967cdddcbb571f1ea834867ae2faa29725fd085180e0883aa15"
-      url: "https://pub.dev"
-    source: hosted
-    version: "1.1.0"
-=======
   win32:
     dependency: transitive
     description:
@@ -662,22 +642,22 @@ packages:
       url: "https://pub.dev"
     source: hosted
     version: "2.0.2"
->>>>>>> 47c0c18232947931e5d0bdf361dddc7bf0f892e2
+  xdg_directories:
+    dependency: transitive
+    description:
+      name: xdg_directories
+      sha256: "7a3f37b05d989967cdddcbb571f1ea834867ae2faa29725fd085180e0883aa15"
+      url: "https://pub.dev"
+    source: hosted
+    version: "1.1.0"
   xml:
     dependency: transitive
     description:
       name: xml
-<<<<<<< HEAD
       sha256: "971043b3a0d3da28727e40ed3e0b5d18b742fa5a68665cca88e74b7876d5e025"
       url: "https://pub.dev"
     source: hosted
     version: "6.6.1"
-=======
-      sha256: "67f0aff7be013d107995e9b75bf4e7f2c3ef2dfdb2c8e68024bba0a7fd5756a4"
-      url: "https://pub.dev"
-    source: hosted
-    version: "7.0.1"
->>>>>>> 47c0c18232947931e5d0bdf361dddc7bf0f892e2
 sdks:
   dart: ">=3.13.3 <4.0.0"
   flutter: ">=3.47.0"
