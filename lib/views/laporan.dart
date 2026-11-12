@@ -1,9 +1,10 @@
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 
-import '../cuanlist_db.dart';
 import '../models.dart';
 import '../palete/color_palet.dart';
+import '../report/csv_saver.dart';
+import '../report/report_csv.dart';
 import '../report/report_locator.dart';
 import '../report/report_repository.dart';
 import 'laporan_widgets/category_breakdown.dart';
@@ -37,6 +38,7 @@ class _LaporanState extends State<Laporan> {
   List<CuanCategory> _categories = [];
   CashflowReport? _report;
   bool _loading = true;
+  bool _saving = false;
   String? _error;
   int _requestCount = 0;
 
@@ -113,18 +115,47 @@ class _LaporanState extends State<Laporan> {
     _load();
   }
 
-  void _onUnduhCsv() {
-    if (_report == null) return;
-    final db = CuanlistDb();
-    final walletNames = <String, String>{};
-    for (final w in _wallets) {
-      walletNames[w.id] = w.name;
+  Future<void> _onUnduhCsv() async {
+    final report = _report;
+    if (report == null || report.transactions.isEmpty) {
+      _showSnack('Tidak ada data untuk diunduh');
+      return;
     }
-    final csv = db.toCsv(_report!.transactions, walletNames: walletNames);
-    Clipboard.setData(ClipboardData(text: csv));
+    if (_saving) return;
+
+    final walletNames = <String, String>{
+      for (final w in _wallets) w.id: w.name,
+    };
+    final csv = buildReportCsv(report.transactions, walletNames);
+    final bulan = _selected.month.toString().padLeft(2, '0');
+    final fileName = 'cuanlist_laporan_${_selected.year}-$bulan.csv';
+
+    setState(() => _saving = true);
+    final result = await saveCsv(csv, fileName);
     if (!mounted) return;
+    setState(() => _saving = false);
+
+    switch (result) {
+      case CsvSaveResult.saved:
+        _showSnack('Laporan disimpan');
+      case CsvSaveResult.cancelled:
+        break;
+      case CsvSaveResult.failed:
+        _showSnack(
+          'Gagal menyimpan laporan',
+          action: SnackBarAction(
+            label: 'Salin',
+            onPressed: () {
+              Clipboard.setData(ClipboardData(text: csv));
+            },
+          ),
+        );
+    }
+  }
+
+  void _showSnack(String message, {SnackBarAction? action}) {
     ScaffoldMessenger.of(context).showSnackBar(
-      const SnackBar(content: Text('Laporan disalin ke papan klip')),
+      SnackBar(content: Text(message), action: action),
     );
   }
 
@@ -311,10 +342,19 @@ class _LaporanState extends State<Laporan> {
           width: double.infinity,
           height: 52,
           child: OutlinedButton.icon(
-            icon: const Icon(Icons.download_outlined, size: 20),
-            label: const Text(
-              'Unduh Laporan (CSV)',
-              style: TextStyle(
+            icon: _saving
+                ? const SizedBox(
+                    width: 20,
+                    height: 20,
+                    child: CircularProgressIndicator(
+                      strokeWidth: 2,
+                      color: ColorsPalet.primaryTeal,
+                    ),
+                  )
+                : const Icon(Icons.download_outlined, size: 20),
+            label: Text(
+              _saving ? 'Menyimpan...' : 'Unduh Laporan (CSV)',
+              style: const TextStyle(
                 fontSize: 14,
                 fontWeight: FontWeight.bold,
                 color: ColorsPalet.textPrimary,
@@ -326,7 +366,7 @@ class _LaporanState extends State<Laporan> {
                 borderRadius: BorderRadius.circular(16),
               ),
             ),
-            onPressed: _onUnduhCsv,
+            onPressed: _saving ? null : _onUnduhCsv,
           ),
         ),
       ],

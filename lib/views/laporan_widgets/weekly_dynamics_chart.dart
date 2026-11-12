@@ -51,44 +51,26 @@ class WeeklyDynamicsChart extends StatelessWidget {
             crossAxisAlignment: CrossAxisAlignment.start,
             mainAxisSize: MainAxisSize.min,
             children: [
-              // Judul + legenda
-              Row(
-                crossAxisAlignment: CrossAxisAlignment.center,
-                children: [
-                  Expanded(
-                    child: Column(
-                      crossAxisAlignment: CrossAxisAlignment.start,
-                      mainAxisSize: MainAxisSize.min,
-                      children: [
-                        const Text(
-                          'Dinamika Mingguan',
-                          style: TextStyle(
-                            fontSize: 16,
-                            fontWeight: FontWeight.bold,
-                            color: ColorsPalet.textPrimary,
-                          ),
-                        ),
-                        const SizedBox(height: 4),
-                        Text(
-                          'Perbandingan arus kas masuk & keluar',
-                          style: TextStyle(
-                            fontSize: 12,
-                            color: ColorsPalet.textSecondary,
-                          ),
-                        ),
-                      ],
-                    ),
-                  ),
-                  Row(
-                    mainAxisSize: MainAxisSize.min,
-                    children: [
-                      _legenda(ColorsPalet.inflowGreen, 'Masuk'),
-                      const SizedBox(width: 12),
-                      _legenda(ColorsPalet.outflowRed, 'Keluar'),
-                    ],
-                  ),
-                ],
-              ),
+              // Judul + legenda. Saat teks diperbesar, legenda turun ke baris
+              // berikutnya agar tidak menghimpit judul (mencegah overflow).
+              if (MediaQuery.textScalerOf(context).scale(1) > 1.2)
+                Column(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  mainAxisSize: MainAxisSize.min,
+                  children: [
+                    _judulDinamika(),
+                    const SizedBox(height: 8),
+                    _legendaRow(),
+                  ],
+                )
+              else
+                Row(
+                  crossAxisAlignment: CrossAxisAlignment.center,
+                  children: [
+                    Expanded(child: _judulDinamika()),
+                    _legendaRow(),
+                  ],
+                ),
               const SizedBox(height: 20),
 
               // Area batang (tinggi tetap)
@@ -142,12 +124,14 @@ class WeeklyDynamicsChart extends StatelessWidget {
                               children: [
                                 Row(
                                   mainAxisSize: MainAxisSize.min,
+                                  crossAxisAlignment: CrossAxisAlignment.end,
                                   children: [
                                     _bar(
                                       weeks[i].income,
                                       maxValue,
                                       _barAreaHeight,
                                       ColorsPalet.inflowGreen,
+                                      key: ValueKey('bar-in-$i'),
                                     ),
                                     const SizedBox(width: 6),
                                     _bar(
@@ -155,6 +139,7 @@ class WeeklyDynamicsChart extends StatelessWidget {
                                       maxValue,
                                       _barAreaHeight,
                                       ColorsPalet.outflowRed,
+                                      key: ValueKey('bar-out-$i'),
                                     ),
                                   ],
                                 ),
@@ -168,14 +153,14 @@ class WeeklyDynamicsChart extends StatelessWidget {
                 ),
               ),
 
-              const SizedBox(height: 6),
-              // Garis dasar tipis di bawah batang.
+              // Garis dasar tipis tepat di bawah batang (tanpa celah).
               Row(
                 children: List.generate(
                   4,
-                  (_) => Expanded(
+                  (i) => Expanded(
                     child: Center(
                       child: Container(
+                        key: ValueKey('baseline-$i'),
                         width: 38,
                         height: 1,
                         color: ColorsPalet.border,
@@ -184,7 +169,7 @@ class WeeklyDynamicsChart extends StatelessWidget {
                   ),
                 ),
               ),
-              const SizedBox(height: 6),
+              const SizedBox(height: 12),
               // Label Mgg N (aman dari overflow horizontal).
               Row(
                 children: List.generate(4, (i) {
@@ -247,6 +232,42 @@ class WeeklyDynamicsChart extends StatelessWidget {
     );
   }
 
+  Widget _judulDinamika() {
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.start,
+      mainAxisSize: MainAxisSize.min,
+      children: [
+        const Text(
+          'Dinamika Mingguan',
+          style: TextStyle(
+            fontSize: 16,
+            fontWeight: FontWeight.bold,
+            color: ColorsPalet.textPrimary,
+          ),
+        ),
+        const SizedBox(height: 4),
+        Text(
+          'Perbandingan arus kas masuk & keluar',
+          style: TextStyle(
+            fontSize: 12,
+            color: ColorsPalet.textSecondary,
+          ),
+        ),
+      ],
+    );
+  }
+
+  Widget _legendaRow() {
+    return Row(
+      mainAxisSize: MainAxisSize.min,
+      children: [
+        _legenda(ColorsPalet.inflowGreen, 'Masuk'),
+        const SizedBox(width: 12),
+        _legenda(ColorsPalet.outflowRed, 'Keluar'),
+      ],
+    );
+  }
+
   Container _legenda(Color warna, String label) {
     return Container(
       padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 4),
@@ -278,11 +299,18 @@ class WeeklyDynamicsChart extends StatelessWidget {
 
   /// Tinggi batang proporsional terhadap nilai terbesar semua minggu.
   /// Maksimum [_barAreaHeight]; nilai > 0 minimal 4 dp; nilai 0 tanpa batang.
-  Widget _bar(int value, int maxValue, double maxHeight, Color warna) {
+  Widget _bar(
+    int value,
+    int maxValue,
+    double maxHeight,
+    Color warna, {
+    Key? key,
+  }) {
     final height = maxValue == 0 || value == 0
         ? 0.0
         : (value / maxValue * maxHeight).clamp(4.0, maxHeight);
     return SizedBox(
+      key: key,
       width: 16,
       height: height,
       child: height == 0
