@@ -1,5 +1,8 @@
+import 'package:flutter/foundation.dart';
 import 'services/notification_service.dart';
+
 import 'dart:convert';
+
 import 'package:http/http.dart' as http;
 
 import 'package:firebase_messaging/firebase_messaging.dart';
@@ -726,6 +729,7 @@ class CuanlistDb {
       '${walletId}_${email.trim().toLowerCase()}';
 
   /// Hanya pemilik dompet.
+
   Future<void> inviteCollaborator({
     required String uid,
     required String selfEmail,
@@ -739,13 +743,7 @@ class CuanlistDb {
       throw ArgumentError('Format email tidak valid');
     }
 
-    // if (e == selfEmail.trim().toLowerCase()) {
-    //   throw ArgumentError('Tidak bisa mengundang diri sendiri');
-    // }
-
     final ref = _invites.doc(invitationId(wallet.id, e));
-
-    await ref.delete();
 
     await ref.set({
       'walletId': wallet.id,
@@ -754,17 +752,17 @@ class CuanlistDb {
       'inviteeEmail': e,
       'role': role,
       'status': InvitationStatus.pending,
+      'notificationStatus': 'pending',
       'createdAt': FieldValue.serverTimestamp(),
     });
 
-    // Kirim notifikasi melalui Render
+    // Kirim push notification melalui API Render + FCM
     try {
       await NotificationService.sendInvitationNotification(ref.id);
 
-      print('Notifikasi undangan berhasil dikirim melalui Render');
+      debugPrint('Notifikasi undangan berhasil dikirim melalui FCM');
     } catch (error) {
-      // Undangan tetap tersimpan meskipun notifikasi gagal.
-      print('Gagal mengirim notifikasi Render: $error');
+      debugPrint('Gagal mengirim notifikasi: $error');
     }
   }
 

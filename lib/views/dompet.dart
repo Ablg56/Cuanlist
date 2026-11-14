@@ -618,7 +618,6 @@ class _WalletFormState extends State<_WalletForm> {
       ..showSnackBar(SnackBar(content: Text(msg)));
   }
 
-
   late final TextEditingController _name = TextEditingController(
     text: widget.wallet?.name ?? '',
   );
@@ -825,6 +824,23 @@ class _WalletFormState extends State<_WalletForm> {
                       selfEmail: currentUser.email ?? '',
                       wallet: widget.wallet!,
                       email: email,
+                      role: Role.editor,
+                    );
+                  },
+                ),
+                ColabPage(
+                  onInvite: (email) async {
+                    final currentUser = FirebaseAuth.instance.currentUser;
+
+                    if (currentUser == null) {
+                      throw Exception('Silakan login terlebih dahulu');
+                    }
+
+                    await _db.inviteCollaborator(
+                      uid: widget.uid,
+                      selfEmail: currentUser.email ?? '',
+                      wallet: widget.wallet!,
+                      email: 'felix@gmail.com',
                       role: Role.editor,
                     );
                   },
