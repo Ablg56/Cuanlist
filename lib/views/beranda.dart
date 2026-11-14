@@ -160,10 +160,6 @@ class _BerandaState extends State<Beranda> {
     );
   }
 
-  // ==========================================
-  // HEADER
-  // ==========================================
-
   Widget _buildBalanceCard(HomeData? data) {
     final total = data?.totalSaldo ?? 0;
     final now = DateTime.now();
@@ -429,9 +425,6 @@ class _BerandaState extends State<Beranda> {
     );
   }
 
-  // ==========================================
-  // BANNER
-  // ==========================================
 
   Widget _buildBanner() {
     return Padding(
@@ -463,9 +456,6 @@ class _BerandaState extends State<Beranda> {
     );
   }
 
-  // ==========================================
-  // KANTONG & REKENING
-  // ==========================================
 
   Widget _buildWalletSection(HomeData? data) {
     final wallets = data?.wallets ?? [];
@@ -646,9 +636,6 @@ class _BerandaState extends State<Beranda> {
     }
   }
 
-  // ==========================================
-  // TRANSAKSI TERBARU
-  // ==========================================
 
   Widget _buildTransactionSection(HomeData? data) {
     final transactions = data?.transactions ?? [];
