@@ -739,9 +739,9 @@ class CuanlistDb {
       throw ArgumentError('Format email tidak valid');
     }
 
-    if (e == selfEmail.toLowerCase()) {
-      throw ArgumentError('Tidak bisa mengundang diri sendiri');
-    }
+    // if (e == selfEmail.trim().toLowerCase()) {
+    //   throw ArgumentError('Tidak bisa mengundang diri sendiri');
+    // }
 
     final ref = _invites.doc(invitationId(wallet.id, e));
 

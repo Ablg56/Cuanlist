@@ -1,3 +1,8 @@
+import '../routes/notification_navigation.dart';
+
+import 'package:firebase_core/firebase_core.dart';
+
+import '../firebase_options.dart';
 
 import 'dart:convert';
 
@@ -33,10 +38,7 @@ class NotificationService {
     final userId = uid ?? FirebaseAuth.instance.currentUser?.uid;
 
     if (token != null && userId != null) {
-      await FirebaseFirestore.instance
-          .collection('users')
-          .doc(userId)
-          .set({
+      await FirebaseFirestore.instance.collection('users').doc(userId).set({
         'fcmToken': token,
       }, SetOptions(merge: true));
 
@@ -46,16 +48,12 @@ class NotificationService {
     }
   }
 
-
   static Future<void> saveFCMToken(String token) async {
     final user = FirebaseAuth.instance.currentUser;
 
     if (user == null) return;
 
-    await FirebaseFirestore.instance
-        .collection('users')
-        .doc(user.uid)
-        .set({
+    await FirebaseFirestore.instance.collection('users').doc(user.uid).set({
       'fcmToken': token,
     }, SetOptions(merge: true));
 
@@ -74,7 +72,6 @@ class NotificationService {
     });
   }
 
-
   static void listenForegroundMessage() {
     if (_messageListenerInitialized) return;
 
@@ -89,27 +86,31 @@ class NotificationService {
       final notification = message.notification;
 
       if (notification != null) {
+        // di listenForegroundMessage
         await showNotification(
-          id: message.messageId?.hashCode ??
+          id:
+              message.messageId?.hashCode ??
               DateTime.now().millisecondsSinceEpoch.remainder(100000),
           title: notification.title ?? 'Notifikasi',
           body: notification.body ?? '',
+          payload: jsonEncode(message.data),
         );
       }
     });
   }
 
-
-
   @pragma('vm:entry-point')
   static Future<void> firebaseMessagingBackgroundHandler(
     RemoteMessage message,
   ) async {
+    await Firebase.initializeApp(
+      options: DefaultFirebaseOptions.currentPlatform,
+    );
+
     debugPrint('FCM BACKGROUND DITERIMA');
     debugPrint('Title: ${message.notification?.title}');
     debugPrint('Data: ${message.data}');
   }
-
 
   static Future<void> initialize() async {
     if (_initialized) return;
@@ -119,30 +120,25 @@ class NotificationService {
     final timezoneInfo = await FlutterTimezone.getLocalTimezone();
     tz.setLocalLocation(tz.getLocation(timezoneInfo));
 
-
     const androidSettings = AndroidInitializationSettings(
       '@mipmap/ic_launcher',
     );
 
-    const settings = InitializationSettings(
-      android: androidSettings,
-    );
+    const settings = InitializationSettings(android: androidSettings);
 
     await _notifications.initialize(settings);
 
-
     await _notifications
         .resolvePlatformSpecificImplementation<
-            AndroidFlutterLocalNotificationsPlugin>()
+          AndroidFlutterLocalNotificationsPlugin
+        >()
         ?.requestNotificationsPermission();
-
 
     await FirebaseMessaging.instance.requestPermission(
       alert: true,
       badge: true,
       sound: true,
     );
-
 
     const channel = AndroidNotificationChannel(
       'general_channel',
@@ -153,9 +149,9 @@ class NotificationService {
 
     await _notifications
         .resolvePlatformSpecificImplementation<
-            AndroidFlutterLocalNotificationsPlugin>()
+          AndroidFlutterLocalNotificationsPlugin
+        >()
         ?.createNotificationChannel(channel);
-
 
     await getFCMToken();
 
@@ -166,12 +162,21 @@ class NotificationService {
     _initialized = true;
 
     debugPrint('NotificationService berhasil diinisialisasi');
+    await _notifications.initialize(
+      settings,
+      onDidReceiveNotificationResponse: (resp) {
+        if (resp.payload == null) return;
+        final data = Map<String, dynamic>.from(jsonDecode(resp.payload!));
+        navigateFromData(data);
+      },
+    );
   }
 
   static Future<void> showNotification({
     required int id,
     required String title,
     required String body,
+    String? payload,
   }) async {
     const details = NotificationDetails(
       android: AndroidNotificationDetails(
@@ -183,18 +188,10 @@ class NotificationService {
         playSound: true,
       ),
     );
-
-    await _notifications.show(
-      id,
-      title,
-      body,
-      details,
-    );
+    await _notifications.show(id, title, body, details, payload: payload);
   }
 
-  static Future<void> sendInvitationNotification(
-    String invitationId,
-  ) async {
+  static Future<void> sendInvitationNotification(String invitationId) async {
     final user = FirebaseAuth.instance.currentUser;
 
     if (user == null) {
@@ -216,21 +213,16 @@ class NotificationService {
         'Content-Type': 'application/json',
         'Authorization': 'Bearer $idToken',
       },
-      body: jsonEncode({
-        'invitationId': invitationId,
-      }),
+      body: jsonEncode({'invitationId': invitationId}),
     );
 
     debugPrint('RENDER STATUS: ${response.statusCode}');
     debugPrint('RENDER RESPONSE: ${response.body}');
 
     if (response.statusCode != 200) {
-      throw Exception(
-        'Gagal mengirim notifikasi: ${response.body}',
-      );
+      throw Exception('Gagal mengirim notifikasi: ${response.body}');
     }
   }
-
 
   static Future<void> scheduleDaily({
     required int id,
@@ -251,9 +243,7 @@ class NotificationService {
     );
 
     if (!scheduledDate.isAfter(now)) {
-      scheduledDate = scheduledDate.add(
-        const Duration(days: 1),
-      );
+      scheduledDate = scheduledDate.add(const Duration(days: 1));
     }
 
     await _notifications.zonedSchedule(
@@ -270,8 +260,7 @@ class NotificationService {
           priority: Priority.high,
         ),
       ),
-      androidScheduleMode:
-          AndroidScheduleMode.inexactAllowWhileIdle,
+      androidScheduleMode: AndroidScheduleMode.inexactAllowWhileIdle,
       matchDateTimeComponents: DateTimeComponents.time,
     );
   }
@@ -295,11 +284,8 @@ class NotificationService {
       minute,
     );
 
-    while (scheduledDate.weekday != weekday ||
-        !scheduledDate.isAfter(now)) {
-      scheduledDate = scheduledDate.add(
-        const Duration(days: 1),
-      );
+    while (scheduledDate.weekday != weekday || !scheduledDate.isAfter(now)) {
+      scheduledDate = scheduledDate.add(const Duration(days: 1));
     }
 
     await _notifications.zonedSchedule(
@@ -316,10 +302,8 @@ class NotificationService {
           priority: Priority.high,
         ),
       ),
-      androidScheduleMode:
-          AndroidScheduleMode.inexactAllowWhileIdle,
-      matchDateTimeComponents:
-          DateTimeComponents.dayOfWeekAndTime,
+      androidScheduleMode: AndroidScheduleMode.inexactAllowWhileIdle,
+      matchDateTimeComponents: DateTimeComponents.dayOfWeekAndTime,
     );
   }
 

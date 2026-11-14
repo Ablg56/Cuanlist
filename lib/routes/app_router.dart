@@ -5,6 +5,7 @@ import 'package:flutter_bloc/flutter_bloc.dart';
 
 import '../services/notification_service.dart';
 import '../views/wrapper.dart';
+import '../views/invitation_detail.dart';
 import '../views/beranda.dart';
 import '../views/history_transaksi.dart';
 import '../views/dompet.dart';
@@ -17,11 +18,13 @@ import '../views/auth/forgot_password.dart';
 import 'auth_guard.dart';
 
 // Kunci global untuk navigasi ShellRoute
-final _rootNavigatorKey = GlobalKey<NavigatorState>();
+// Hapus garis bawah di depan agar bisa di-import ke file lain
+final GlobalKey<NavigatorState> rootNavigatorKey = GlobalKey<NavigatorState>();
+// final _rootNavigatorKey = GlobalKey<NavigatorState>();
 final _shellNavigatorKey = GlobalKey<NavigatorState>();
 
 final GoRouter appRouter = GoRouter(
-  navigatorKey: _rootNavigatorKey,
+  navigatorKey: rootNavigatorKey,
   initialLocation: '/masuk',
   refreshListenable: authGuard,
   redirect: (context, state) {
@@ -30,10 +33,17 @@ final GoRouter appRouter = GoRouter(
       '/daftar',
       '/lupa-sandi',
     ].contains(state.matchedLocation);
+
     final isLoggedIn = FirebaseAuth.instance.currentUser != null;
 
-    if (!isLoggedIn && !isPublicRoute) return '/masuk';
-    if (isLoggedIn && isPublicRoute) return '/beranda';
+    if (!isLoggedIn && !isPublicRoute) {
+      return '/masuk';
+    }
+
+    if (isLoggedIn && isPublicRoute) {
+      return '/beranda';
+    }
+
     return null;
   },
   routes: [
@@ -83,6 +93,21 @@ final GoRouter appRouter = GoRouter(
           ],
         ),
       ],
+    ),
+
+    GoRoute(
+      path: '/invitation-detail',
+      builder: (context, state) {
+        final extra = state.extra as Map<String, dynamic>?;
+
+        final walletId = extra?['walletId']?.toString();
+        final invitationId = extra?['invitationId']?.toString();
+
+        return InvitationDetailView(
+          walletId: walletId,
+          invitationId: invitationId,
+        );
+      },
     ),
 
     // GoRoute(

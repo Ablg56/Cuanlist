@@ -2,6 +2,7 @@ import 'package:firebase_auth/firebase_auth.dart';
 
 import 'cuanlist_db.dart';
 import 'services/notification_service.dart';
+
 import 'package:firebase_messaging/firebase_messaging.dart';
 
 import 'package:firebase_core/firebase_core.dart';
@@ -11,9 +12,10 @@ import 'routes/app_router.dart';
 
 import 'firebase_options.dart';
 
+import 'routes/notification_navigation.dart';
+
 void main() async {
   WidgetsFlutterBinding.ensureInitialized();
-
   await Firebase.initializeApp(options: DefaultFirebaseOptions.currentPlatform);
 
   FirebaseMessaging.onBackgroundMessage(
@@ -21,6 +23,7 @@ void main() async {
   );
 
   runApp(const MainApp());
+  FCMService().initialize(); // setelah runApp
 }
 
 class MainApp extends StatelessWidget {
