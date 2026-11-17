@@ -5,9 +5,9 @@ import '../auth/auth_locator.dart';
 import '../auth/auth_repository.dart';
 import '../views/dompet.dart';
 import 'kelola_profil.dart';
+import 'faq.dart';
 import 'kelola_kategori.dart';
 import 'kelola_pengingat.dart';
-
 
 import 'package:cloud_firestore/cloud_firestore.dart';
 import 'package:firebase_auth/firebase_auth.dart';
@@ -114,9 +114,12 @@ class Akun extends StatelessWidget {
                         iconBg: ColorsPalet.bgIconProfilBlue,
                         title: 'Kelola Kategori',
                         subtitle: '14 kategori pemasukan & pengeluaran',
-                        onTap: () => Navigator.of(context, rootNavigator: true).push(
-                          MaterialPageRoute(builder: (_) => const KelolaKategori()),
-                        ),
+                        onTap: () =>
+                            Navigator.of(context, rootNavigator: true).push(
+                              MaterialPageRoute(
+                                builder: (_) => const KelolaKategori(),
+                              ),
+                            ),
                       ),
                       _MenuItem(
                         icon: Icons.group_outlined,
@@ -124,18 +127,22 @@ class Akun extends StatelessWidget {
                         title: 'Kolaborasi Dompet',
                         subtitle: '1 dompet bersama aktif (Kas Kos)',
                         badge: 'Aktif',
-                        onTap: () => Navigator.of(context, rootNavigator: true).push(
-                          MaterialPageRoute(builder: (_) => const Dompet()),
-                        ),
+                        onTap: () =>
+                            Navigator.of(context, rootNavigator: true).push(
+                              MaterialPageRoute(builder: (_) => const Dompet()),
+                            ),
                       ),
                       _MenuItem(
                         icon: Icons.calendar_month_outlined,
                         iconBg: ColorsPalet.bgIconProfilBlue,
                         title: 'Pengingat Pembayaran Rutin',
                         subtitle: 'Bayar Kos, Tagihan Wifi',
-                        onTap: () => Navigator.of(context, rootNavigator: true).push(
-                          MaterialPageRoute(builder: (_) => const Pengingat()),
-                        ),
+                        onTap: () =>
+                            Navigator.of(context, rootNavigator: true).push(
+                              MaterialPageRoute(
+                                builder: (_) => const Pengingat(),
+                              ),
+                            ),
                       ),
                     ],
                   ),
@@ -148,9 +155,12 @@ class Akun extends StatelessWidget {
                         iconBg: ColorsPalet.bgIconProfilGreen,
                         title: 'Edit Profil',
                         subtitle: 'Edit Profil Anda',
-                        onTap: () => Navigator.of(context, rootNavigator: true).push(
-                          MaterialPageRoute(builder: (_) => const KelolaProfil()),
-                        ),
+                        onTap: () =>
+                            Navigator.of(context, rootNavigator: true).push(
+                              MaterialPageRoute(
+                                builder: (_) => const KelolaProfil(),
+                              ),
+                            ),
                       ),
                     ],
                   ),
@@ -163,20 +173,24 @@ class Akun extends StatelessWidget {
                         iconBg: ColorsPalet.bgIconProfilBlue,
                         title: 'Pusat Bantuan & FAQ',
                         showArrow: false,
-                        onTap: () => Navigator.of(context, rootNavigator: true).push(
-                          //Dompet nanti ganti sesuai class file kelen sama import file di atas ye
-                          MaterialPageRoute(builder: (_) => const Dompet()),
-                        ),
+                        onTap: () =>
+                            Navigator.of(context, rootNavigator: true).push(
+                              //Dompet nanti ganti sesuai class file kelen sama import file di atas ye
+                              MaterialPageRoute(
+                                builder: (_) => const PusatBantuan(),
+                              ),
+                            ),
                       ),
                       _MenuItem(
                         icon: Icons.info_outline,
                         iconBg: ColorsPalet.bgIconProfilBlue,
                         title: 'Tentang Cuanlist',
                         showArrow: false,
-                        onTap: () => Navigator.of(context, rootNavigator: true).push(
-                          //Dompet nanti ganti sesuai class file kelen sama import file di atas ye
-                          MaterialPageRoute(builder: (_) => const Dompet()),
-                        ),
+                        onTap: () =>
+                            Navigator.of(context, rootNavigator: true).push(
+                              //Dompet nanti ganti sesuai class file kelen sama import file di atas ye
+                              MaterialPageRoute(builder: (_) => const Dompet()),
+                            ),
                       ),
                     ],
                   ),
