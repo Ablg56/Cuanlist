@@ -5,9 +5,10 @@ import '../auth/auth_locator.dart';
 import '../auth/auth_repository.dart';
 import '../views/dompet.dart';
 import 'kelola_profil.dart';
-import 'faq.dart';
 import 'kelola_kategori.dart';
 import 'kelola_pengingat.dart';
+import 'faq.dart';
+import 'tentang_cuanlist.dart';
 
 import 'package:cloud_firestore/cloud_firestore.dart';
 import 'package:firebase_auth/firebase_auth.dart';
@@ -175,7 +176,6 @@ class Akun extends StatelessWidget {
                         showArrow: false,
                         onTap: () =>
                             Navigator.of(context, rootNavigator: true).push(
-                              //Dompet nanti ganti sesuai class file kelen sama import file di atas ye
                               MaterialPageRoute(
                                 builder: (_) => const PusatBantuan(),
                               ),
@@ -188,8 +188,9 @@ class Akun extends StatelessWidget {
                         showArrow: false,
                         onTap: () =>
                             Navigator.of(context, rootNavigator: true).push(
-                              //Dompet nanti ganti sesuai class file kelen sama import file di atas ye
-                              MaterialPageRoute(builder: (_) => const Dompet()),
+                              MaterialPageRoute(
+                                builder: (_) => const TentangCuanlist(),
+                              ),
                             ),
                       ),
                     ],
