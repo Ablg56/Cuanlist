@@ -38,6 +38,7 @@ class Wallet {
   final List<String> memberIds;
   final String? accountNumber; // nomor rekening/e-wallet (string, opsional)
   final DateTime? createdAt;
+  final bool? isCollab;
 
   const Wallet({
     required this.id,
@@ -49,6 +50,7 @@ class Wallet {
     required this.memberIds,
     this.accountNumber,
     this.createdAt,
+    this.isCollab=false,
   });
 
   factory Wallet.fromDoc(DocumentSnapshot<Map<String, dynamic>> d) {
@@ -63,6 +65,7 @@ class Wallet {
       memberIds: List<String>.from(m['memberIds'] ?? []),
       accountNumber: m['accountNumber'] as String?,
       createdAt: _ts(m['createdAt']),
+      isCollab: m['isCollab'],
     );
   }
 

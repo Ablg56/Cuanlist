@@ -57,6 +57,7 @@ class Wrapper extends StatelessWidget {
         .toString()
         .startsWith('/tambah-transaksi');
     return Scaffold(
+      resizeToAvoidBottomInset: false,
       body: child,
 
       floatingActionButton: sembunyikanNav
