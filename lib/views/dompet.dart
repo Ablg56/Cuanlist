@@ -1,7 +1,10 @@
+import '../services/notification_service.dart';
+
 import 'package:firebase_auth/firebase_auth.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 
+import 'widget/collab_dompet.dart';
 import '../cuanlist_db.dart';
 import '../models.dart';
 import '../palete/color_palet.dart';
@@ -35,35 +38,59 @@ class _DompetState extends State<Dompet> {
   }
 
   Future<void> _openForm(String uid, {Wallet? wallet}) async {
+    Future<void> submit(
+      String name,
+      String type,
+      int saldo,
+      String noRek,
+    ) async {
+      if (wallet == null) {
+        await _db.createWallet(
+          uid: uid,
+          name: name,
+          type: type,
+          initialBalance: saldo,
+          accountNumber: noRek.isEmpty ? null : noRek,
+        );
+      } else {
+        await _db.updateWallet(
+          wallet.id,
+          name: name,
+          type: type,
+          accountNumber: noRek,
+        );
+      }
+    }
+
     await showModalBottomSheet<void>(
       context: context,
       isScrollControlled: true,
+      enableDrag: true,
+      useSafeArea: true,
+      showDragHandle: true,
       backgroundColor: Colors.white,
       shape: const RoundedRectangleBorder(
         borderRadius: BorderRadius.vertical(top: Radius.circular(24)),
       ),
-      builder: (ctx) => _WalletForm(
-        wallet: wallet,
-        onSubmit: (name, type, saldo, noRek) async {
-          if (wallet == null) {
-            await _db.createWallet(
+      builder: (ctx) {
+        if (wallet == null) {
+          return _WalletForm(uid: uid, wallet: null, onSubmit: submit);
+        }
+        return DraggableScrollableSheet(
+          expand: false,
+          initialChildSize: 0.65,
+          minChildSize: 0.4,
+          maxChildSize: 1.0,
+          builder: (context, scrollController) {
+            return _WalletForm(
               uid: uid,
-              name: name,
-              type: type,
-              initialBalance: saldo,
-              accountNumber: noRek.isEmpty ? null : noRek,
+              wallet: wallet,
+              scrollController: scrollController,
+              onSubmit: submit,
             );
-          } else {
-            // String kosong dikirim agar nomor rekening bisa dikosongkan.
-            await _db.updateWallet(
-              wallet.id,
-              name: name,
-              type: type,
-              accountNumber: noRek,
-            );
-          }
-        },
-      ),
+          },
+        );
+      },
     );
   }
 
@@ -185,12 +212,18 @@ class _DompetState extends State<Dompet> {
                       child: Row(
                         children: [
                           _chip('semua', 'Semua (${all.length})'),
-                          _chip(WalletType.bank,
-                              'Bank (${count(WalletType.bank)})'),
-                          _chip(WalletType.ewallet,
-                              'E-Wallet (${count(WalletType.ewallet)})'),
-                          _chip(WalletType.cash,
-                              'Tunai (${count(WalletType.cash)})'),
+                          _chip(
+                            WalletType.bank,
+                            'Bank (${count(WalletType.bank)})',
+                          ),
+                          _chip(
+                            WalletType.ewallet,
+                            'E-Wallet (${count(WalletType.ewallet)})',
+                          ),
+                          _chip(
+                            WalletType.cash,
+                            'Tunai (${count(WalletType.cash)})',
+                          ),
                         ],
                       ),
                     ),
@@ -214,7 +247,8 @@ class _DompetState extends State<Dompet> {
                         onDelete: () => _confirmDelete(w),
                         onCopy: () {
                           Clipboard.setData(
-                              ClipboardData(text: w.accountNumber!));
+                            ClipboardData(text: w.accountNumber!),
+                          );
                           _toast('Nomor disalin');
                         },
                       ),
@@ -258,16 +292,16 @@ String _rp(int v) {
 }
 
 String _typeLabel(String t) => switch (t) {
-      WalletType.bank => 'Bank',
-      WalletType.ewallet => 'E-Wallet',
-      _ => 'Cash',
-    };
+  WalletType.bank => 'Bank',
+  WalletType.ewallet => 'E-Wallet',
+  _ => 'Cash',
+};
 
 IconData _typeIcon(String t) => switch (t) {
-      WalletType.bank => Icons.account_balance,
-      WalletType.ewallet => Icons.account_balance_wallet_outlined,
-      _ => Icons.payments_outlined,
-    };
+  WalletType.bank => Icons.account_balance,
+  WalletType.ewallet => Icons.account_balance_wallet_outlined,
+  _ => Icons.payments_outlined,
+};
 
 // ======================================================== SUMMARY CARD
 class _SummaryCard extends StatelessWidget {
@@ -308,7 +342,10 @@ class _SummaryCard extends StatelessWidget {
           const SizedBox(height: 4),
           Text(
             'Terdistribusi pada $count dompet',
-            style: const TextStyle(color: ColorsPalet.mintGreen, fontSize: 12.5),
+            style: const TextStyle(
+              color: ColorsPalet.mintGreen,
+              fontSize: 12.5,
+            ),
           ),
           const SizedBox(height: 14),
           Divider(color: Colors.white.withValues(alpha: 0.15), height: 1),
@@ -326,23 +363,25 @@ class _SummaryCard extends StatelessWidget {
   }
 
   Widget _col(String label, int v) => Expanded(
-        child: Column(
-          crossAxisAlignment: CrossAxisAlignment.start,
-          children: [
-            Text(label,
-                style: const TextStyle(color: Colors.white70, fontSize: 12)),
-            const SizedBox(height: 3),
-            Text(
-              _rp(v),
-              style: const TextStyle(
-                color: Colors.white,
-                fontSize: 14,
-                fontWeight: FontWeight.w700,
-              ),
-            ),
-          ],
+    child: Column(
+      crossAxisAlignment: CrossAxisAlignment.start,
+      children: [
+        Text(
+          label,
+          style: const TextStyle(color: Colors.white70, fontSize: 12),
         ),
-      );
+        const SizedBox(height: 3),
+        Text(
+          _rp(v),
+          style: const TextStyle(
+            color: Colors.white,
+            fontSize: 14,
+            fontWeight: FontWeight.w700,
+          ),
+        ),
+      ],
+    ),
+  );
 }
 
 // ========================================================= WALLET CARD
@@ -413,15 +452,23 @@ class _WalletCard extends StatelessWidget {
                             color: ColorsPalet.primaryNavy,
                           ),
                         ),
-                        _badge(_typeLabel(wallet.type),
-                            ColorsPalet.bgIconProfilBlue,
-                            ColorsPalet.iconProfilBlue),
+                        _badge(
+                          _typeLabel(wallet.type),
+                          ColorsPalet.bgIconProfilBlue,
+                          ColorsPalet.iconProfilBlue,
+                        ),
                         if (isPrimary)
-                          _badge('Utama', ColorsPalet.mintGreen,
-                              ColorsPalet.iconProfilGreen),
+                          _badge(
+                            'Utama',
+                            ColorsPalet.mintGreen,
+                            ColorsPalet.iconProfilGreen,
+                          ),
                         if (wallet.isShared)
-                          _badge('Bersama', ColorsPalet.bgIconProfilGreen,
-                              ColorsPalet.iconProfilGreen),
+                          _badge(
+                            'Bersama',
+                            ColorsPalet.bgIconProfilGreen,
+                            ColorsPalet.iconProfilGreen,
+                          ),
                       ],
                     ),
                   ],
@@ -429,15 +476,19 @@ class _WalletCard extends StatelessWidget {
               ),
               if (canManage)
                 PopupMenuButton<String>(
-                  icon: const Icon(Icons.more_vert,
-                      color: ColorsPalet.textSecondary),
+                  icon: const Icon(
+                    Icons.more_vert,
+                    color: ColorsPalet.textSecondary,
+                  ),
                   onSelected: (v) => v == 'edit' ? onEdit() : onDelete(),
                   itemBuilder: (_) => const [
                     PopupMenuItem(value: 'edit', child: Text('Ubah')),
                     PopupMenuItem(
                       value: 'hapus',
-                      child: Text('Hapus',
-                          style: TextStyle(color: ColorsPalet.danger)),
+                      child: Text(
+                        'Hapus',
+                        style: TextStyle(color: ColorsPalet.danger),
+                      ),
                     ),
                   ],
                 ),
@@ -481,9 +532,11 @@ class _WalletCard extends StatelessWidget {
                                   ),
                                 ),
                                 const SizedBox(width: 6),
-                                const Icon(Icons.copy,
-                                    size: 14,
-                                    color: ColorsPalet.textSecondary),
+                                const Icon(
+                                  Icons.copy,
+                                  size: 14,
+                                  color: ColorsPalet.textSecondary,
+                                ),
                               ],
                             ),
                           ),
@@ -520,44 +573,63 @@ class _WalletCard extends StatelessWidget {
   }
 
   Widget _badge(String text, Color bg, Color fg) => Container(
-        padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 2),
-        decoration: BoxDecoration(
-          color: bg,
-          borderRadius: BorderRadius.circular(20),
-        ),
-        child: Text(
-          text,
-          style:
-              TextStyle(fontSize: 10.5, fontWeight: FontWeight.w700, color: fg),
-        ),
-      );
+    padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 2),
+    decoration: BoxDecoration(
+      color: bg,
+      borderRadius: BorderRadius.circular(20),
+    ),
+    child: Text(
+      text,
+      style: TextStyle(fontSize: 10.5, fontWeight: FontWeight.w700, color: fg),
+    ),
+  );
 }
 
 // ============================================================== FORM
 class _WalletForm extends StatefulWidget {
   final Wallet? wallet; // null = tambah baru
+  final String uid;
   final Future<void> Function(
     String name,
     String type,
     int saldoAwal,
     String noRek,
-  ) onSubmit;
+  )
+  onSubmit;
+  final ScrollController? scrollController;
 
-  const _WalletForm({required this.wallet, required this.onSubmit});
+  const _WalletForm({
+    required this.uid,
+    required this.wallet,
+    required this.onSubmit,
+    this.scrollController,
+  });
 
   @override
   State<_WalletForm> createState() => _WalletFormState();
 }
 
 class _WalletFormState extends State<_WalletForm> {
-  late final TextEditingController _name =
-      TextEditingController(text: widget.wallet?.name ?? '');
-  late final TextEditingController _noRek =
-      TextEditingController(text: widget.wallet?.accountNumber ?? '');
+  final CuanlistDb _db = CuanlistDb();
+
+  void _toast(String msg) {
+    ScaffoldMessenger.of(context)
+      ..hideCurrentSnackBar()
+      ..showSnackBar(SnackBar(content: Text(msg)));
+  }
+
+
+  late final TextEditingController _name = TextEditingController(
+    text: widget.wallet?.name ?? '',
+  );
+  late final TextEditingController _noRek = TextEditingController(
+    text: widget.wallet?.accountNumber ?? '',
+  );
   final TextEditingController _saldo = TextEditingController();
   late String _type = widget.wallet?.type ?? WalletType.bank;
   bool _saving = false;
   String? _error;
+  late bool _isCollab = widget.wallet?.isCollab ?? false;
 
   bool get _isEdit => widget.wallet != null;
 
@@ -607,6 +679,7 @@ class _WalletFormState extends State<_WalletForm> {
         MediaQuery.of(context).viewInsets.bottom + 20,
       ),
       child: SingleChildScrollView(
+        controller: widget.scrollController,
         child: Column(
           mainAxisSize: MainAxisSize.min,
           crossAxisAlignment: CrossAxisAlignment.start,
@@ -637,9 +710,18 @@ class _WalletFormState extends State<_WalletForm> {
                 border: OutlineInputBorder(),
               ),
               items: const [
-                DropdownMenuItem(value: WalletType.bank, child: Text('Rekening Bank')),
-                DropdownMenuItem(value: WalletType.ewallet, child: Text('E-Wallet')),
-                DropdownMenuItem(value: WalletType.cash, child: Text('Uang Tunai')),
+                DropdownMenuItem(
+                  value: WalletType.bank,
+                  child: Text('Rekening Bank'),
+                ),
+                DropdownMenuItem(
+                  value: WalletType.ewallet,
+                  child: Text('E-Wallet'),
+                ),
+                DropdownMenuItem(
+                  value: WalletType.cash,
+                  child: Text('Uang Tunai'),
+                ),
               ],
               onChanged: (v) => setState(() => _type = v!),
             ),
@@ -697,6 +779,58 @@ class _WalletFormState extends State<_WalletForm> {
                     : Text(_isEdit ? 'Simpan Perubahan' : 'Simpan'),
               ),
             ),
+            if (_isEdit) ...[
+              const SizedBox(height: 12),
+              SwitchListTile(
+                contentPadding: EdgeInsets.zero,
+                title: const Text(
+                  'Aktifkan Colaborasi',
+                  style: TextStyle(
+                    fontWeight: FontWeight.w700,
+                    color: ColorsPalet.primaryNavy,
+                  ),
+                ),
+                subtitle: const Text(
+                  'Undang orang lain untuk mengelola dompet',
+                ),
+                value: _isCollab,
+                activeColor: ColorsPalet.primaryNavy,
+                onChanged: (value) async {
+                  setState(() {
+                    _isCollab = value;
+                  });
+                  try {
+                    await _db.updateWallet(widget.wallet!.id, isCollab: value);
+                  } catch (e) {
+                    setState(() {
+                      _isCollab = !value;
+                    });
+
+                    _toast('Gagal mengubah status dompet');
+                  }
+                },
+              ),
+              if (_isCollab) ...[
+                const SizedBox(height: 12),
+                ColabPage(
+                  onInvite: (email) async {
+                    final currentUser = FirebaseAuth.instance.currentUser;
+
+                    if (currentUser == null) {
+                      throw Exception('Silakan login terlebih dahulu');
+                    }
+
+                    await _db.inviteCollaborator(
+                      uid: widget.uid,
+                      selfEmail: currentUser.email ?? '',
+                      wallet: widget.wallet!,
+                      email: email,
+                      role: Role.editor,
+                    );
+                  },
+                ),
+              ],
+            ],
           ],
         ),
       ),
