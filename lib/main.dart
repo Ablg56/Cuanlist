@@ -30,7 +30,7 @@ void main() async {
   if (user != null) {
     final token = await user.getIdToken(true);
 
-    debugPrint('FIREBASE ID TOKEN: $token');
+    // debugPrint('FIREBASE ID TOKEN: $token');
   }
 }
 

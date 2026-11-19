@@ -847,9 +847,9 @@ class CuanlistDb {
       await NotificationService.sendInvitationNotification(ref.id);
       await addNotif(type: "invitation", iDDetail: ref.id, notifTo: e);
 
-      debugPrint('Notifikasi undangan berhasil dikirim melalui FCM');
+      // debugPrint('Notifikasi undangan berhasil dikirim melalui FCM');
     } catch (error) {
-      debugPrint('Gagal mengirim notifikasi: $error');
+      // debugPrint('Gagal mengirim notifikasi: $error');
     }
   }
 
@@ -964,4 +964,15 @@ class CuanlistDb {
   /// Hanya pemilik.
   Future<void> changeRole(String walletId, String memberUid, String role) =>
       _wallets.doc(walletId).update({'members.$memberUid': role});
+
+  Stream<QuerySnapshot<Map<String, dynamic>>> getBankStream(userId) {
+    if (userId.isEmpty) {
+      return const Stream.empty();
+    }
+
+    return _db
+        .collection('wallets')
+        .where('memberIds', arrayContains: userId)
+        .snapshots();
+  }
 }

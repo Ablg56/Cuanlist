@@ -87,17 +87,11 @@ class _NotificationPageState extends State<NotificationPage> {
                 child: Column(
                   mainAxisAlignment: MainAxisAlignment.center,
                   children: [
-                    Icon(
-                      Icons.notifications_none,
-                      size: 64,
-                      color: ColorsPalet.textSecondary, // #4A5568
-                    ),
-                    SizedBox(height: 16),
                     Text(
                       'Belum ada notifikasi',
                       style: TextStyle(
                         fontSize: 16,
-                        color: ColorsPalet.textSecondary,
+                        color: ColorsPalet.readedNotifMain,
                         fontWeight: FontWeight.w500,
                       ),
                     ),

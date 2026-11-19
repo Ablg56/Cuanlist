@@ -140,9 +140,11 @@ class TransactionHelper {
     return Icons.sell_outlined;
   }
 
-  // ==========================================
-  // 4. WARNA ICON BERDASARKAN type
-  // ==========================================
+  static IconData getDompetIcon(String t) => switch (t) {
+    WalletType.bank => Icons.account_balance,
+    WalletType.ewallet => Icons.account_balance_wallet_outlined,
+    _ => Icons.payments_outlined,
+  };
 
   static Color getIconColor(String type) {
     if (type == TxType.income) {

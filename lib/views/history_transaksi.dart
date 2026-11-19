@@ -77,7 +77,7 @@ class _HistoryTransaksiState extends State<HistoryTransaksi> {
               _buildFilterChips(),
               const SizedBox(height: 10),
               PilihBankWidget(
-                onWalletSelected: (walletId, walletName) {
+                onWalletSelected: (walletId,walletName) {
                   setState(() {
                     _selectedWalletId = walletId;
                   });
@@ -492,10 +492,6 @@ class _HistoryTransaksiState extends State<HistoryTransaksi> {
       ),
     );
   }
-
-  // ==========================================
-  // SATU KARTU RINGKASAN
-  // ==========================================
 
   Widget _summaryItem({
     required String title,
