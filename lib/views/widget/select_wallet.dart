@@ -7,11 +7,7 @@ import '../../utils/transaksi_helper.dart';
 import '../../palete/color_palet.dart';
 
 class PilihBankWidget extends StatefulWidget {
-  final void Function(
-    String? walletId,
-    String? walletName,
-  )
-  onWalletSelected;
+  final void Function(String? walletId, String? walletName) onWalletSelected;
 
   const PilihBankWidget({super.key, required this.onWalletSelected});
 
@@ -91,12 +87,16 @@ class _PilihBankWidgetState extends State<PilihBankWidget> {
                 );
               }),
             ],
+
             onSelected: (value) {
               if (value == null) {
-                widget.onWalletSelected(
-                  null,
-                  'Semua Dompet'
-                );
+                setState(() {
+                  _selectedBankId = null;
+                  _walletIcon = Icons.account_balance_wallet;
+                });
+
+                widget.onWalletSelected(null, 'Semua Dompet');
+
                 return;
               }
 
@@ -109,7 +109,8 @@ class _PilihBankWidgetState extends State<PilihBankWidget> {
               final walletType = walletData?['type'] as String? ?? '';
               final selectedIcon = selectedWallet != null
                   ? TransactionHelper.getDompetIcon(walletType)
-                  : null;
+                  : Icons.account_balance_wallet;
+
               setState(() {
                 _selectedBankId = value;
                 _walletIcon = selectedIcon;

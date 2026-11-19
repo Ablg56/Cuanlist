@@ -21,7 +21,6 @@ class HistoryTransaksi extends StatefulWidget {
 class _HistoryTransaksiState extends State<HistoryTransaksi> {
   final String? userId = FirebaseAuth.instance.currentUser?.uid;
 
-
   DateTime? _filterFrom;
   DateTime? _filterTo;
   String _searchQuery = '';
@@ -77,7 +76,7 @@ class _HistoryTransaksiState extends State<HistoryTransaksi> {
               _buildFilterChips(),
               const SizedBox(height: 10),
               PilihBankWidget(
-                onWalletSelected: (walletId,walletName) {
+                onWalletSelected: (walletId, walletName) {
                   setState(() {
                     _selectedWalletId = walletId;
                   });
@@ -476,7 +475,7 @@ class _HistoryTransaksiState extends State<HistoryTransaksi> {
               Expanded(
                 child: _summaryItem(
                   title: 'Surplus',
-                  icon: Icons.savings_outlined,
+                  icon: Icons.attach_money,
                   amount: surplus.abs(),
                   color: surplus >= 0
                       ? Colors.green.shade800
