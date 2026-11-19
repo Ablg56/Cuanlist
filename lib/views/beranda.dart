@@ -7,6 +7,8 @@ import '../cuanlist_db.dart';
 import 'package:flutter/material.dart';
 import 'package:go_router/go_router.dart';
 
+import '../services/notification_service.dart';
+
 import '../home/home_data.dart';
 import '../home/home_repository.dart';
 import '../home/home_summary.dart';
@@ -33,21 +35,25 @@ class _BerandaState extends State<Beranda> {
     super.initState();
 
     _muatUlang();
-    _initializeFCM();
+    // _initializeFCM();
+    // WidgetsBinding.instance.addPostFrameCallback((_) {
+    // _initializeFCM();
+    // });
   }
 
   Future<void> _initializeFCM() async {
     try {
       final user = FirebaseAuth.instance.currentUser;
 
-      if (user != null) {
-        await NotificationService.initialize();
-        await CuanlistDb().saveFCMToken(user.uid);
+      if (user == null) return;
 
-        debugPrint('FCM Beranda berhasil diinisialisasi');
-      }
-    } catch (e) {
-      debugPrint('FCM initialization error: $e');
+      // await NotificationService.initialize();
+
+      // await NotificationService.getFCMToken(uid: user.uid);
+
+      debugPrint('FCM Beranda berhasil diinisialisasi');
+    } catch (e, stack) {
+      debugPrint('FCM initialization error: $e\n$stack');
     }
   }
 
@@ -300,29 +306,29 @@ class _BerandaState extends State<Beranda> {
               child: Row(
                 crossAxisAlignment: CrossAxisAlignment.stretch,
                 children: [
-                Expanded(
-                  child: _buildCashflowCard(
-                    title: 'Pemasukan Bulan Ini',
-                    amount: formatBersih(pemasukan),
-                    subtitle:
-                        '${jumlahKategoriPemasukanBedaBulanIni(data?.transactions ?? [], now.year, now.month)} Sumber masuk',
-                    icon: Icons.arrow_downward_rounded,
-                    isIncome: true,
+                  Expanded(
+                    child: _buildCashflowCard(
+                      title: 'Pemasukan Bulan Ini',
+                      amount: formatBersih(pemasukan),
+                      subtitle:
+                          '${jumlahKategoriPemasukanBedaBulanIni(data?.transactions ?? [], now.year, now.month)} Sumber masuk',
+                      icon: Icons.arrow_downward_rounded,
+                      isIncome: true,
+                    ),
                   ),
-                ),
-                const SizedBox(width: 10),
-                Expanded(
-                  child: _buildCashflowCard(
-                    title: 'Pengeluaran Bulan Ini',
-                    amount: formatBersih(-pengeluaran),
-                    subtitle:
-                        '${jumlahTransaksiKeluarBulanIni(data?.transactions ?? [], now.year, now.month)} Transaksi',
-                    icon: Icons.arrow_upward_rounded,
-                    isIncome: false,
+                  const SizedBox(width: 10),
+                  Expanded(
+                    child: _buildCashflowCard(
+                      title: 'Pengeluaran Bulan Ini',
+                      amount: formatBersih(-pengeluaran),
+                      subtitle:
+                          '${jumlahTransaksiKeluarBulanIni(data?.transactions ?? [], now.year, now.month)} Transaksi',
+                      icon: Icons.arrow_upward_rounded,
+                      isIncome: false,
+                    ),
                   ),
-                ),
-              ],
-            ),
+                ],
+              ),
             ),
             const SizedBox(height: 16),
             Divider(color: Colors.white.withValues(alpha: 0.12), height: 1),
@@ -425,7 +431,6 @@ class _BerandaState extends State<Beranda> {
     );
   }
 
-
   Widget _buildBanner() {
     return Padding(
       padding: const EdgeInsets.symmetric(horizontal: 20),
@@ -435,9 +440,10 @@ class _BerandaState extends State<Beranda> {
           'assets/images/banner_beranda.png',
           width: double.infinity,
           fit: BoxFit.fitWidth,
-          cacheWidth: (MediaQuery.of(context).size.width *
-                  MediaQuery.of(context).devicePixelRatio)
-              .round(),
+          cacheWidth:
+              (MediaQuery.of(context).size.width *
+                      MediaQuery.of(context).devicePixelRatio)
+                  .round(),
           gaplessPlayback: true,
           semanticLabel: 'Banner Cuanlist: mulai transaksi',
           errorBuilder: (context, error, stackTrace) {
@@ -455,7 +461,6 @@ class _BerandaState extends State<Beranda> {
       ),
     );
   }
-
 
   Widget _buildWalletSection(HomeData? data) {
     final wallets = data?.wallets ?? [];
@@ -635,7 +640,6 @@ class _BerandaState extends State<Beranda> {
         return ColorsPalet.iconProfilBlue;
     }
   }
-
 
   Widget _buildTransactionSection(HomeData? data) {
     final transactions = data?.transactions ?? [];

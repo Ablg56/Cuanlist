@@ -1,5 +1,6 @@
 import 'package:flutter/material.dart';
 import 'package:go_router/go_router.dart';
+import '../../services/notification_service.dart';
 
 import '../../auth/auth_locator.dart';
 import '../../auth/auth_repository.dart';
@@ -66,6 +67,7 @@ class _LoginState extends State<Login> {
         email: _emailController.text.trim(),
         password: _passwordController.text,
       );
+      await NotificationService.initialize();
       if (!mounted) return;
       context.go('/beranda');
     } on AuthFailure catch (e) {
@@ -87,6 +89,7 @@ class _LoginState extends State<Login> {
     });
     try {
       await authRepository.signInWithGoogle();
+      await NotificationService.initialize();
       if (!mounted) return;
       context.go('/beranda');
     } on AuthFailure catch (e) {
@@ -179,8 +182,9 @@ class _LoginState extends State<Login> {
                 ),
                 child: Form(
                   key: _formKey,
-                  autovalidateMode:
-                      _hasSubmitted ? AutovalidateMode.onUserInteraction : AutovalidateMode.disabled,
+                  autovalidateMode: _hasSubmitted
+                      ? AutovalidateMode.onUserInteraction
+                      : AutovalidateMode.disabled,
                   child: Column(
                     crossAxisAlignment: CrossAxisAlignment.start,
                     mainAxisSize: MainAxisSize.min,
@@ -219,8 +223,9 @@ class _LoginState extends State<Login> {
                           GestureDetector(
                             onTap: _isLoading
                                 ? null
-                                : () =>
-                                    setState(() => _rememberMe = !_rememberMe),
+                                : () => setState(
+                                    () => _rememberMe = !_rememberMe,
+                                  ),
                             child: Container(
                               width: 18,
                               height: 18,
@@ -335,8 +340,7 @@ class _LoginState extends State<Login> {
                   ),
                   children: [
                     const TextSpan(
-                      text:
-                          'Dengan masuk atau mendaftar, Anda menyetujui ',
+                      text: 'Dengan masuk atau mendaftar, Anda menyetujui ',
                     ),
                     TextSpan(
                       text: 'Ketentuan Layanan',
@@ -353,9 +357,7 @@ class _LoginState extends State<Login> {
                         color: ColorsPalet.primaryTeal,
                       ),
                     ),
-                    const TextSpan(
-                      text: ' Cuanlist Indonesia.',
-                    ),
+                    const TextSpan(text: ' Cuanlist Indonesia.'),
                   ],
                 ),
                 textAlign: TextAlign.center,
@@ -390,5 +392,3 @@ class _LoginState extends State<Login> {
     );
   }
 }
-
-

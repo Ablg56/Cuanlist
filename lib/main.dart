@@ -22,7 +22,6 @@ void main() async {
     NotificationService.firebaseMessagingBackgroundHandler,
   );
 
-  await NotificationService.initialize();
   runApp(const MainApp());
   // FCMService().initialize(); // setelah runApp
   final user = FirebaseAuth.instance.currentUser;
