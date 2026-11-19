@@ -226,12 +226,18 @@ class _BerandaState extends State<Beranda> {
               ],
             ),
             const SizedBox(height: 16),
-            Text(
-              saldoVisible ? formatRupiah(total) : '••••••••••',
-              style: const TextStyle(
-                color: Colors.white,
-                fontSize: 29,
-                fontWeight: FontWeight.bold,
+            FittedBox(
+              fit: BoxFit.scaleDown,
+              alignment: Alignment.centerLeft,
+              child: Text(
+                saldoVisible ? formatRupiah(total) : '••••••••••',
+                maxLines: 1,
+                softWrap: false,
+                style: const TextStyle(
+                  color: Colors.white,
+                  fontSize: 29,
+                  fontWeight: FontWeight.bold,
+                ),
               ),
             ),
             const SizedBox(height: 7),
@@ -290,8 +296,10 @@ class _BerandaState extends State<Beranda> {
               ],
             ),
             const SizedBox(height: 20),
-            Row(
-              children: [
+            IntrinsicHeight(
+              child: Row(
+                crossAxisAlignment: CrossAxisAlignment.stretch,
+                children: [
                 Expanded(
                   child: _buildCashflowCard(
                     title: 'Pemasukan Bulan Ini',
@@ -314,6 +322,7 @@ class _BerandaState extends State<Beranda> {
                   ),
                 ),
               ],
+            ),
             ),
             const SizedBox(height: 16),
             Divider(color: Colors.white.withValues(alpha: 0.12), height: 1),
@@ -387,13 +396,19 @@ class _BerandaState extends State<Beranda> {
             ],
           ),
           const SizedBox(height: 9),
-          Text(
-            amount,
-            style: TextStyle(
-              color: accent,
-              fontSize: 19,
-              fontWeight: FontWeight.bold,
-              height: 1.2,
+          FittedBox(
+            fit: BoxFit.scaleDown,
+            alignment: Alignment.centerLeft,
+            child: Text(
+              amount,
+              maxLines: 1,
+              softWrap: false,
+              style: TextStyle(
+                color: accent,
+                fontSize: 19,
+                fontWeight: FontWeight.bold,
+                height: 1.2,
+              ),
             ),
           ),
           const SizedBox(height: 5),
@@ -414,115 +429,28 @@ class _BerandaState extends State<Beranda> {
   Widget _buildBanner() {
     return Padding(
       padding: const EdgeInsets.symmetric(horizontal: 20),
-      child: Container(
-        constraints: const BoxConstraints(maxHeight: 130),
-        child: Column(
-          mainAxisSize: MainAxisSize.min,
-          crossAxisAlignment: CrossAxisAlignment.start,
-          children: [
-            Container(
-              height: 110,
-              width: double.infinity,
-              clipBehavior: Clip.antiAlias,
-              decoration: BoxDecoration(
-                gradient: const LinearGradient(
-                  colors: [
-                    Color(0xFF006C58),
-                    Color(0xFF003D3B),
-                    Color(0xFF071F35),
-                  ],
-                  begin: Alignment.topLeft,
-                  end: Alignment.bottomRight,
-                ),
-                borderRadius: BorderRadius.circular(18),
+      child: ClipRRect(
+        borderRadius: BorderRadius.circular(18),
+        child: Image.asset(
+          'assets/images/banner_beranda.png',
+          width: double.infinity,
+          fit: BoxFit.fitWidth,
+          cacheWidth: (MediaQuery.of(context).size.width *
+                  MediaQuery.of(context).devicePixelRatio)
+              .round(),
+          gaplessPlayback: true,
+          semanticLabel: 'Banner Cuanlist: mulai transaksi',
+          errorBuilder: (context, error, stackTrace) {
+            return Container(
+              height: 120,
+              color: ColorsPalet.primaryTeal,
+              alignment: Alignment.center,
+              child: const Text(
+                'Cuanlist',
+                style: TextStyle(color: Colors.white),
               ),
-              child: Stack(
-                children: [
-                  Positioned(
-                    right: -25,
-                    top: -35,
-                    child: Container(
-                      width: 150,
-                      height: 150,
-                      decoration: BoxDecoration(
-                        shape: BoxShape.circle,
-                        color: ColorsPalet.mintGreen.withValues(alpha: 0.13),
-                      ),
-                    ),
-                  ),
-                  Positioned(
-                    right: 20,
-                    bottom: -30,
-                    child: Icon(
-                      Icons.phone_android_rounded,
-                      size: 125,
-                      color: Colors.white.withValues(alpha: 0.18),
-                    ),
-                  ),
-                  Padding(
-                    padding: const EdgeInsets.all(16),
-                    child: Column(
-                      crossAxisAlignment: CrossAxisAlignment.start,
-                      children: [
-                        const Row(
-                          children: [
-                            Icon(
-                              Icons.account_balance_wallet_outlined,
-                              color: ColorsPalet.mintGreen,
-                              size: 13,
-                            ),
-                            SizedBox(width: 5),
-                            Text(
-                              'Cuanlist',
-                              style: TextStyle(
-                                color: Colors.white,
-                                fontSize: 10,
-                                fontWeight: FontWeight.bold,
-                              ),
-                            ),
-                          ],
-                        ),
-                        const SizedBox(height: 5),
-                        const Text(
-                          'Kelola Keuanganmu,\nRaih Cuanmu!',
-                          style: TextStyle(
-                            color: Colors.white,
-                            fontSize: 15,
-                            height: 1.2,
-                            fontWeight: FontWeight.bold,
-                          ),
-                        ),
-                        const SizedBox(height: 5),
-                        const Text(
-                          'Catat pemasukan, pengeluaran, dan pantau\nkeuanganmu dengan lebih mudah.',
-                          style: TextStyle(color: Colors.white70, fontSize: 8),
-                        ),
-                        const Spacer(),
-                        Container(
-                          padding: const EdgeInsets.symmetric(
-                            horizontal: 9,
-                            vertical: 5,
-                          ),
-                          decoration: BoxDecoration(
-                            color: ColorsPalet.mintGreen,
-                            borderRadius: BorderRadius.circular(20),
-                          ),
-                          child: const Text(
-                            'Mulai Transaksi Sekarang  →',
-                            style: TextStyle(
-                              color: ColorsPalet.primaryNavy,
-                              fontSize: 8,
-                              fontWeight: FontWeight.bold,
-                            ),
-                          ),
-                        ),
-                      ],
-                    ),
-                  ),
-                ],
-              ),
-            ),
-          ],
+            );
+          },
         ),
       ),
     );
@@ -811,14 +739,8 @@ class _BerandaState extends State<Beranda> {
     final isTransfer = tx.type == TxType.transfer;
     final isKeluar =
         tx.type == TxType.expense || (isTransfer && tx.direction == 'out');
-    final isMasuk =
-        tx.type == TxType.income || (isTransfer && tx.direction == 'in');
 
-    final nominalText = isKeluar
-        ? '-Rp ${formatRupiah(tx.amount)}'
-        : isMasuk
-        ? '+Rp ${formatRupiah(tx.amount)}'
-        : 'Rp ${formatRupiah(tx.amount)}';
+    final nominalText = formatNominalTransaksi(tx.type, tx.amount);
 
     final Color amountColor = isTransfer
         ? Colors.orange.shade800

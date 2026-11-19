@@ -7,6 +7,8 @@ import '../views/dompet.dart';
 import 'kelola_profil.dart';
 import 'kelola_kategori.dart';
 import 'kelola_pengingat.dart';
+import 'faq.dart';
+import 'tentang_cuanlist.dart';
 
 import 'package:cloud_firestore/cloud_firestore.dart';
 import 'package:firebase_auth/firebase_auth.dart';
@@ -49,11 +51,14 @@ class Akun extends StatelessWidget {
             _teks(user.displayName) ??
             email.split('@').first;
         final status = _teks(data?['status']) ?? 'Personal';
+        final foto =
+            _teks(data?['photoUrl']) ?? _teks(user.photoURL); // <- baru
 
         return _ProfileHeader(
           nama: nama,
           email: email,
           status: status,
+          photoUrl: foto,
           dompetAktif: '3',
           kategori: '14',
           bergabung: 'Okt 2024',
@@ -119,13 +124,12 @@ class Akun extends StatelessWidget {
                         iconBg: ColorsPalet.bgIconProfilBlue,
                         title: 'Kelola Kategori',
                         subtitle: '14 kategori pemasukan & pengeluaran',
-                        onTap: () => Navigator.push(
-                          context,
-                          //Dompet nanti ganti sesuai class file kelen sama impor file di atas ye
-                          MaterialPageRoute(
-                            builder: (_) => const KelolaKategori(),
-                          ),
-                        ),
+                        onTap: () =>
+                            Navigator.of(context, rootNavigator: true).push(
+                              MaterialPageRoute(
+                                builder: (_) => const KelolaKategori(),
+                              ),
+                            ),
                       ),
                       _MenuItem(
                         icon: Icons.group_outlined,
@@ -133,22 +137,22 @@ class Akun extends StatelessWidget {
                         title: 'Kolaborasi Dompet',
                         subtitle: '1 dompet bersama aktif (Kas Kos)',
                         badge: 'Aktif',
-                        onTap: () => Navigator.push(
-                          context,
-                          //Dompet nanti ganti sesuai class file kelen sama impor file di atas ye
-                          MaterialPageRoute(builder: (_) => const Dompet()),
-                        ),
+                        onTap: () =>
+                            Navigator.of(context, rootNavigator: true).push(
+                              MaterialPageRoute(builder: (_) => const Dompet()),
+                            ),
                       ),
                       _MenuItem(
                         icon: Icons.calendar_month_outlined,
                         iconBg: ColorsPalet.bgIconProfilBlue,
                         title: 'Pengingat Pembayaran Rutin',
                         subtitle: 'Bayar Kos, Tagihan Wifi',
-                        onTap: () => Navigator.push(
-                          context,
-                          //Dompet nanti ganti sesuai class file kelen sama impor file di atas ye
-                          MaterialPageRoute(builder: (_) => const Pengingat()),
-                        ),
+                        onTap: () =>
+                            Navigator.of(context, rootNavigator: true).push(
+                              MaterialPageRoute(
+                                builder: (_) => const Pengingat(),
+                              ),
+                            ),
                       ),
                     ],
                   ),
@@ -161,13 +165,12 @@ class Akun extends StatelessWidget {
                         iconBg: ColorsPalet.bgIconProfilGreen,
                         title: 'Edit Profil',
                         subtitle: 'Edit Profil Anda',
-                        onTap: () => Navigator.push(
-                          context,
-                          //Dompet nanti ganti sesuai class file kelen sama import file di atas ye
-                          MaterialPageRoute(
-                            builder: (_) => const KelolaProfil(),
-                          ),
-                        ),
+                        onTap: () =>
+                            Navigator.of(context, rootNavigator: true).push(
+                              MaterialPageRoute(
+                                builder: (_) => const KelolaProfil(),
+                              ),
+                            ),
                       ),
                     ],
                   ),
@@ -180,22 +183,24 @@ class Akun extends StatelessWidget {
                         iconBg: ColorsPalet.bgIconProfilBlue,
                         title: 'Pusat Bantuan & FAQ',
                         showArrow: false,
-                        onTap: () => Navigator.push(
-                          context,
-                          //Dompet nanti ganti sesuai class file kelen sama import file di atas ye
-                          MaterialPageRoute(builder: (_) => const Dompet()),
-                        ),
+                        onTap: () =>
+                            Navigator.of(context, rootNavigator: true).push(
+                              MaterialPageRoute(
+                                builder: (_) => const PusatBantuan(),
+                              ),
+                            ),
                       ),
                       _MenuItem(
                         icon: Icons.info_outline,
                         iconBg: ColorsPalet.bgIconProfilBlue,
                         title: 'Tentang Cuanlist',
                         showArrow: false,
-                        onTap: () => Navigator.push(
-                          context,
-                          //Dompet nanti ganti sesuai class file kelen, sama import file di atas ye
-                          MaterialPageRoute(builder: (_) => const Dompet()),
-                        ),
+                        onTap: () =>
+                            Navigator.of(context, rootNavigator: true).push(
+                              MaterialPageRoute(
+                                builder: (_) => const TentangCuanlist(),
+                              ),
+                            ),
                       ),
                     ],
                   ),
@@ -225,6 +230,7 @@ class Akun extends StatelessWidget {
 /// ===================== HEADER =====================
 class _ProfileHeader extends StatelessWidget {
   final String nama, email, status, dompetAktif, kategori, bergabung;
+  final String? photoUrl; // <- baru
 
   const _ProfileHeader({
     required this.nama,
@@ -233,6 +239,7 @@ class _ProfileHeader extends StatelessWidget {
     required this.dompetAktif,
     required this.kategori,
     required this.bergabung,
+    this.photoUrl,
   });
 
   @override
@@ -253,7 +260,7 @@ class _ProfileHeader extends StatelessWidget {
             children: [
               Row(
                 children: [
-                  _Avatar(),
+                  _Avatar(photoUrl: photoUrl),
                   const SizedBox(width: 16),
                   Expanded(
                     child: Column(
@@ -337,26 +344,39 @@ class _ProfileHeader extends StatelessWidget {
 
 //foto profil
 class _Avatar extends StatelessWidget {
+  const _Avatar({this.photoUrl});
+  final String? photoUrl;
+
+  Widget _ikon() => const ColoredBox(
+    color: Color(0xFF2B3A55),
+    child: Center(child: Icon(Icons.person, size: 38, color: Colors.white70)),
+  );
+
   @override
   Widget build(BuildContext context) {
-    return Stack(
-      clipBehavior: Clip.none,
-      children: [
-        Container(
-          padding: const EdgeInsets.all(3),
-          decoration: const BoxDecoration(
-            shape: BoxShape.circle,
-            color: Colors.white24,
-          ),
-          child: const CircleAvatar(
-            radius: 34,
-            backgroundColor: Color(0xFF2B3A55),
-            // Ganti dengan foto asli:
-            // backgroundImage: NetworkImage(user.photoURL!),
-            child: Icon(Icons.person, size: 38, color: Colors.white70),
-          ),
+    final url = photoUrl;
+    return Container(
+      padding: const EdgeInsets.all(3),
+      decoration: const BoxDecoration(
+        shape: BoxShape.circle,
+        color: Colors.white24,
+      ),
+      child: ClipOval(
+        child: SizedBox(
+          width: 68,
+          height: 68,
+          child: url == null
+              ? _ikon()
+              : Image.network(
+                  url,
+                  fit: BoxFit.cover,
+                  // Kalau link rusak atau gagal dimuat, tampilkan ikon.
+                  errorBuilder: (context, error, stack) => _ikon(),
+                  loadingBuilder: (context, child, progress) =>
+                      progress == null ? child : _ikon(),
+                ),
         ),
-      ],
+      ),
     );
   }
 }

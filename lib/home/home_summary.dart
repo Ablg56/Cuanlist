@@ -1,5 +1,6 @@
 // Perhitungan murni untuk halaman Beranda. Tanpa dependensi Flutter/Firebase.
 import '../models.dart';
+import '../views/laporan_widgets/currency_formatter.dart';
 
 /// Total saldo semua dompet yang dapat diakses.
 int totalSaldo(List<Wallet> wallets) {
@@ -134,7 +135,22 @@ String teksKartuKantong(Wallet wallet) {
   return jenis;
 }
 
-/// Format tanggal untuk daftar transaksi Beranda.
+/// Format nominal untuk daftar transaksi Beranda.
+///
+/// - income: "+Rp 5.000.000"
+/// - expense: "-Rp 250.000"
+/// - transfer: "Rp 5.000.000" (tanpa tanda)
+String formatNominalTransaksi(String type, int amount) {
+  final formatted = formatRupiah(amount);
+  switch (type) {
+    case TxType.income:
+      return '+$formatted';
+    case TxType.expense:
+      return '-$formatted';
+    default:
+      return formatted;
+  }
+}
 ///
 /// - Hari ini: "Hari ini HH:mm" (jam hanya bila bukan tepat 00:00),
 ///   jika tepat 00:00 maka hanya "Hari ini".

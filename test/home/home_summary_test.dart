@@ -402,4 +402,45 @@ void main() {
       );
     });
   });
+
+  group('formatNominalTransaksi', () {
+    test('income -> +Rp', () {
+      expect(formatNominalTransaksi(TxType.income, 5000000), '+Rp 5.000.000');
+    });
+
+    test('expense -> -Rp', () {
+      expect(formatNominalTransaksi(TxType.expense, 250000), '-Rp 250.000');
+    });
+
+    test('transfer -> tanpa tanda', () {
+      expect(formatNominalTransaksi(TxType.transfer, 5000000), 'Rp 5.000.000');
+    });
+
+    test('angka 0', () {
+      expect(formatNominalTransaksi(TxType.income, 0), '+Rp 0');
+      expect(formatNominalTransaksi(TxType.expense, 0), '-Rp 0');
+      expect(formatNominalTransaksi(TxType.transfer, 0), 'Rp 0');
+    });
+
+    test('angka 999', () {
+      expect(formatNominalTransaksi(TxType.income, 999), '+Rp 999');
+      expect(formatNominalTransaksi(TxType.expense, 999), '-Rp 999');
+      expect(formatNominalTransaksi(TxType.transfer, 999), 'Rp 999');
+    });
+
+    test('angka 1.250.000.000', () {
+      expect(
+        formatNominalTransaksi(TxType.income, 1250000000),
+        '+Rp 1.250.000.000',
+      );
+      expect(
+        formatNominalTransaksi(TxType.expense, 1250000000),
+        '-Rp 1.250.000.000',
+      );
+      expect(
+        formatNominalTransaksi(TxType.transfer, 1250000000),
+        'Rp 1.250.000.000',
+      );
+    });
+  });
 }
