@@ -50,7 +50,7 @@ class Wallet {
     required this.memberIds,
     this.accountNumber,
     this.createdAt,
-    this.isCollab=false,
+    this.isCollab = false,
   });
 
   factory Wallet.fromDoc(DocumentSnapshot<Map<String, dynamic>> d) {
@@ -74,6 +74,50 @@ class Wallet {
       roleOf(uid) == Role.owner || roleOf(uid) == Role.editor;
   bool isOwner(String uid) => ownerId == uid;
   bool get isShared => memberIds.length > 1;
+}
+
+class AppNotification {
+  final String id;
+  final DateTime? createdAt;
+  final String iDDetail;
+  final String isRead;
+  final String type;
+
+  AppNotification({
+    required this.id,
+    this.createdAt,
+    required this.iDDetail,
+    required this.isRead,
+    required this.type,
+  });
+
+  factory AppNotification.fromDoc(DocumentSnapshot<Map<String, dynamic>> doc) {
+    final data = doc.data() ?? {};
+    return AppNotification(
+      id: doc.id,
+      createdAt: (data['createdAt'] as Timestamp?)?.toDate(),
+      iDDetail: data['iDDetail'] ?? '',
+      isRead: data['isRead'] ?? false,
+      type: data['type'] ?? '',
+    );
+  }
+}
+
+class User {
+  final DateTime? createdAt;
+  final String email;
+  final String name;
+
+  User({this.createdAt, required this.email, required this.name});
+
+  factory User.fromDoc(DocumentSnapshot<Map<String, dynamic>> doc) {
+    final data = doc.data() ?? {};
+    return User(
+      createdAt: (data['createdAt'] as Timestamp?)?.toDate(),
+      email: data['email'],
+      name: data['name'],
+    );
+  }
 }
 
 // -------------------------------------------------------------- Category

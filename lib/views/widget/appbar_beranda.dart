@@ -1,3 +1,4 @@
+import 'package:go_router/go_router.dart';
 import 'package:cloud_firestore/cloud_firestore.dart';
 import 'package:firebase_auth/firebase_auth.dart';
 
@@ -6,7 +7,6 @@ import 'package:flutter/material.dart';
 import '../../palete/color_palet.dart';
 
 class CustomAppBar extends StatelessWidget implements PreferredSizeWidget {
-
   @override
   Widget build(BuildContext context) {
     final user = FirebaseAuth.instance.currentUser;
@@ -105,6 +105,7 @@ class CustomAppBar extends StatelessWidget implements PreferredSizeWidget {
                 const Spacer(),
                 InkWell(
                   onTap: () {
+                    context.push('/notification');
                   },
                   child: Icon(
                     Icons.notifications_outlined,

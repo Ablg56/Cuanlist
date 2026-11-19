@@ -8,7 +8,6 @@ import 'kelola_profil.dart';
 import 'kelola_kategori.dart';
 import 'kelola_pengingat.dart';
 
-
 import 'package:cloud_firestore/cloud_firestore.dart';
 import 'package:firebase_auth/firebase_auth.dart';
 
@@ -28,6 +27,12 @@ class Akun extends StatelessWidget {
 
   Widget _headerDariUser() {
     final user = FirebaseAuth.instance.currentUser;
+
+    if (user != null) {
+      final token = user.getIdToken(true);
+
+      debugPrint('FIREBASE ID TOKEN: $token');
+    }
     // Auth guard akan mengalihkan ke /masuk kalau belum login.
     if (user == null) return const SizedBox.shrink();
 
@@ -117,7 +122,9 @@ class Akun extends StatelessWidget {
                         onTap: () => Navigator.push(
                           context,
                           //Dompet nanti ganti sesuai class file kelen sama impor file di atas ye
-                          MaterialPageRoute(builder: (_) => const KelolaKategori()),
+                          MaterialPageRoute(
+                            builder: (_) => const KelolaKategori(),
+                          ),
                         ),
                       ),
                       _MenuItem(

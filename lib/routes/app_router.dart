@@ -5,6 +5,7 @@ import 'package:flutter_bloc/flutter_bloc.dart';
 
 import '../services/notification_service.dart';
 import '../views/wrapper.dart';
+import '../views/notification.dart';
 import '../views/invitation_detail.dart';
 import '../views/beranda.dart';
 import '../views/history_transaksi.dart';
@@ -108,6 +109,10 @@ final GoRouter appRouter = GoRouter(
           invitationId: invitationId,
         );
       },
+    ),
+    GoRoute(
+      path: '/notification',
+      builder: (context, state) => const NotificationPage(),
     ),
 
     // GoRoute(

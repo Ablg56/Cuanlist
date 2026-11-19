@@ -17,10 +17,6 @@ class NotificationService {
   static bool _tokenListenerInitialized = false;
   static bool _messageListenerInitialized = false;
 
-  // =====================================================
-  // INITIALIZE
-  // =====================================================
-
   static Future<void> initialize() async {
     if (_initialized) return;
 
@@ -35,13 +31,11 @@ class NotificationService {
     listenTokenRefresh();
     listenForegroundMessage();
 
-    // Notifikasi ketika aplikasi dibuka dari background.
     FirebaseMessaging.onMessageOpenedApp.listen((message) {
       debugPrint('NOTIFICATION OPENED FROM BACKGROUND');
       navigateFromData(message.data);
     });
 
-    // Notifikasi ketika aplikasi dibuka dari terminated.
     final initialMessage = await FirebaseMessaging.instance.getInitialMessage();
 
     if (initialMessage != null) {
@@ -53,7 +47,6 @@ class NotificationService {
       }
     });
 
-    // kalau app mati lalu dibuka dari notif native
     final tap = await _nativeChannel.invokeMethod<Map>(
       'getInitialNotification',
     );
@@ -63,10 +56,6 @@ class NotificationService {
 
     debugPrint('FULL FCM INITIALIZED');
   }
-
-  // =====================================================
-  // TOKEN
-  // =====================================================
 
   static Future<void> getFCMToken({String? uid}) async {
     final token = await FirebaseMessaging.instance.getToken();
@@ -102,10 +91,6 @@ class NotificationService {
     });
   }
 
-  // =====================================================
-  // FOREGROUND
-  // =====================================================
-
   static void listenForegroundMessage() {
     if (_messageListenerInitialized) return;
 
@@ -121,10 +106,6 @@ class NotificationService {
     });
   }
 
-  // =====================================================
-  // BACKGROUND
-  // =====================================================
-
   @pragma('vm:entry-point')
   static Future<void> firebaseMessagingBackgroundHandler(
     RemoteMessage message,
@@ -136,10 +117,6 @@ class NotificationService {
     debugPrint('FCM BACKGROUND DITERIMA');
     debugPrint('DATA: ${message.data}');
   }
-
-  // =====================================================
-  // SEND INVITATION THROUGH RENDER
-  // =====================================================
 
   static Future<void> sendInvitationNotification(String invitationId) async {
     final user = FirebaseAuth.instance.currentUser;

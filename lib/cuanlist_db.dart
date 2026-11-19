@@ -1,4 +1,5 @@
 import 'package:flutter/foundation.dart';
+
 import 'services/notification_service.dart';
 
 import 'dart:convert';
@@ -41,6 +42,8 @@ class CuanlistDb {
       _users.doc(uid).collection('categories');
   CollectionReference<Map<String, dynamic>> _reminders(String uid) =>
       _users.doc(uid).collection('reminders');
+  CollectionReference<Map<String, dynamic>> _personalNotification(String uid) =>
+      _users.doc(uid).collection('notification');
   CollectionReference<Map<String, dynamic>> _txs(String walletId) =>
       _wallets.doc(walletId).collection('transactions');
   // CollectionReference<Map<String, dynamic>> _histxs(String walletId) =>
@@ -183,6 +186,35 @@ class CuanlistDb {
             ),
           ),
       );
+  Stream<List<AppNotification>> watchNotif(String uid) =>
+      _personalNotification(uid).snapshots().map(
+        (s) => s.docs.map(AppNotification.fromDoc).toList()
+          ..sort(
+            (a, b) => (b.createdAt ?? DateTime(0)).compareTo(
+              a.createdAt ?? DateTime(0), // Diurutkan dari yang terbaru
+            ),
+          ),
+      );
+
+  Future<void> updateStatusNotif(String uid, String nUid) async {
+    await _personalNotification(uid).doc(nUid).update({'isRead': 'readed'});
+  }
+
+  Future<User?> notifInvitation(String uid) async {
+    final doc = await _invites.doc(uid).get();
+    if (!doc.exists) return null;
+    final invitationDetail = Invitation.fromDoc(doc);
+
+    return getUserByUid(invitationDetail.invitedBy);
+  }
+
+  Future<User?> getUserByUid(String uid) async {
+    final doc = await _users.doc(uid).get();
+
+    if (!doc.exists) return null;
+
+    return User.fromDoc(doc);
+  }
 
   // ========================================================== CATEGORY
   Stream<List<CuanCategory>> watchCategories(String uid, {String? type}) {
@@ -730,6 +762,43 @@ class CuanlistDb {
 
   /// Hanya pemilik dompet.
 
+  Future<void> addNotif({
+    required String type,
+    required String iDDetail,
+    required String notifTo,
+  }) async {
+    final user = await _users.where('email', isEqualTo: notifTo).limit(1).get();
+
+    if (user.docs.isEmpty) return;
+
+    final userId = user.docs.first.id;
+
+    final notifRef = _personalNotification(userId);
+
+    // Cek apakah notifikasi sudah ada
+    final existingNotif = await notifRef
+        .where('type', isEqualTo: type)
+        .where('iDDetail', isEqualTo: iDDetail)
+        .limit(1)
+        .get();
+
+    if (existingNotif.docs.isNotEmpty) {
+      // Jika ada, update notifikasi lama
+      await existingNotif.docs.first.reference.update({
+        'isRead': 'unread',
+        'createdAt': FieldValue.serverTimestamp(),
+      });
+    } else {
+      // Jika belum ada, buat notifikasi baru
+      await notifRef.add({
+        'type': type,
+        'iDDetail': iDDetail,
+        'isRead': 'unread',
+        'createdAt': FieldValue.serverTimestamp(),
+      });
+    }
+  }
+
   Future<void> inviteCollaborator({
     required String uid,
     required String selfEmail,
@@ -741,6 +810,23 @@ class CuanlistDb {
 
     if (!RegExp(r'^[^@\s]+@[^@\s]+\.[^@\s]+$').hasMatch(e)) {
       throw ArgumentError('Format email tidak valid');
+    }
+    // if (e == selfEmail.trim().toLowerCase()) {
+    //   throw Exception('Tidak bisa mengundang diri sendiri');
+    // }
+
+    final userQuery = await FirebaseFirestore.instance
+        .collection('users')
+        .where('email', isEqualTo: e)
+        .limit(1)
+        .get();
+
+    if (userQuery.docs.isNotEmpty) {
+      final invitedUserId = userQuery.docs.first.id;
+
+      if (wallet.memberIds.contains(invitedUserId)) {
+        throw Exception('User ini sudah menjadi anggota wallet');
+      }
     }
 
     final ref = _invites.doc(invitationId(wallet.id, e));
@@ -759,6 +845,7 @@ class CuanlistDb {
     // Kirim push notification melalui API Render + FCM
     try {
       await NotificationService.sendInvitationNotification(ref.id);
+      await addNotif(type: "invitation", iDDetail: ref.id, notifTo: e);
 
       debugPrint('Notifikasi undangan berhasil dikirim melalui FCM');
     } catch (error) {
@@ -781,13 +868,86 @@ class CuanlistDb {
       .map((s) => s.docs.map(Invitation.fromDoc).toList());
 
   Future<void> acceptInvitation(Invitation inv, String uid) async {
-    final batch = _db.batch();
-    batch.update(_wallets.doc(inv.walletId), {
-      'memberIds': FieldValue.arrayUnion([uid]),
-      'members.$uid': inv.role,
+    final invitationRef = _invites.doc(inv.id);
+    final walletRef = _wallets.doc(inv.walletId);
+    final userRef = _users.doc(uid);
+
+    await _db.runTransaction((transaction) async {
+      // Semua dokumen dibaca sebelum melakukan perubahan.
+      final invitationSnap = await transaction.get(invitationRef);
+      final walletSnap = await transaction.get(walletRef);
+      final userSnap = await transaction.get(userRef);
+
+      if (!invitationSnap.exists) {
+        throw StateError('Undangan tidak ditemukan.');
+      }
+
+      if (!walletSnap.exists) {
+        throw StateError('Dompet tidak ditemukan.');
+      }
+
+      if (!userSnap.exists) {
+        throw StateError('Profil pengguna tidak ditemukan.');
+      }
+
+      final invitationData = invitationSnap.data()!;
+      final walletData = walletSnap.data()!;
+      final userData = userSnap.data()!;
+
+      // Pastikan undangan masih pending.
+      if (invitationData['status'] != InvitationStatus.pending) {
+        throw StateError('Undangan sudah diproses.');
+      }
+
+      // Pastikan undangan sesuai dengan penerima.
+      final invitedEmail = (invitationData['inviteeEmail'] ?? '')
+          .toString()
+          .trim()
+          .toLowerCase();
+
+      final userEmail = (userData['email'] ?? '')
+          .toString()
+          .trim()
+          .toLowerCase();
+
+      if (invitedEmail.isEmpty || invitedEmail != userEmail) {
+        throw StateError('Email pengguna tidak sesuai dengan undangan.');
+      }
+
+      // Pastikan role valid.
+      final role = invitationData['role']?.toString();
+
+      if (role != Role.editor && role != Role.viewer) {
+        throw StateError('Role undangan tidak valid.');
+      }
+
+      // Pastikan pengguna belum menjadi anggota.
+      final memberIds = List<String>.from(walletData['memberIds'] ?? []);
+
+      if (memberIds.contains(uid)) {
+        throw StateError('Pengguna sudah menjadi anggota dompet.');
+      }
+
+      // Pastikan pemilik tidak berubah menjadi anggota biasa.
+      if (walletData['ownerId'] == uid) {
+        throw StateError('Pemilik sudah memiliki akses ke dompet.');
+      }
+
+      // Tambahkan anggota.
+      transaction.update(walletRef, {
+        'memberIds': FieldValue.arrayUnion([uid]),
+        'members.$uid': role,
+        'isCollab': true,
+        'updatedAt': FieldValue.serverTimestamp(),
+      });
+
+      // Ubah status undangan.
+      transaction.update(invitationRef, {
+        'status': InvitationStatus.accepted,
+        'acceptedAt': FieldValue.serverTimestamp(),
+        'acceptedBy': uid,
+      });
     });
-    batch.update(_invites.doc(inv.id), {'status': InvitationStatus.accepted});
-    await batch.commit();
   }
 
   /// Ditolak = dokumen undangan dihapus (sesuai flowchart Gambar 3).
