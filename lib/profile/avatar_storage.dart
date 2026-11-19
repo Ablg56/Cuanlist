@@ -48,4 +48,17 @@ class AvatarStorage {
     }
     return 'Gagal mengunggah foto, coba lagi';
   }
+
+  /// Hapus berkas di [path] dari bucket "avatars" secara best-effort.
+  /// Tidak melempar exception bila gagal.
+  Future<void> remove(String path) async {
+    try {
+      final result = await _client.storage.from('avatars').remove([path]);
+      if (result.isEmpty) {
+        debugPrint('AvatarStorage.remove path tidak terhapus: $path');
+      }
+    } on Exception catch (e) {
+      debugPrint('AvatarStorage.remove gagal path=$path: $e');
+    }
+  }
 }

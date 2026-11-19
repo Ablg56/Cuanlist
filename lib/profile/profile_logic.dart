@@ -82,3 +82,49 @@ bool isAcceptableImage(List<int> bytes) {
 String buildAvatarPath(String uid, int nowMillis, String ext) {
   return '$uid/$nowMillis.$ext';
 }
+
+/// Validasi status.
+///
+/// Mengembalikan `null` bila valid, atau pesan kesalahan dalam bahasa
+/// Indonesia bila tidak valid.
+///
+/// Aturan:
+/// - wajib diisi setelah trim,
+/// - maksimal 30 karakter.
+String? validateStatus(String? value) {
+  if (value == null) return 'Status tidak boleh kosong';
+  final trimmed = value.trim();
+  if (trimmed.isEmpty) return 'Status tidak boleh kosong';
+  if (trimmed.length > 30) return 'Status maksimal 30 karakter';
+  return null;
+}
+
+/// Deteksi apakah ada perubahan profil: nama berubah, status berubah,
+/// ada foto baru, atau foto ditandai untuk dihapus.
+bool isProfileDirty({
+  required String initialName,
+  required String currentName,
+  required String initialStatus,
+  required String currentStatus,
+  required bool hasNewImage,
+  required bool removeAvatarPending,
+}) {
+  return initialName.trim() != currentName.trim() ||
+      initialStatus.trim() != currentStatus.trim() ||
+      hasNewImage ||
+      removeAvatarPending;
+}
+
+/// Ekstrak path avatar dari URL publik Supabase.
+///
+/// URL publik biasanya berbentuk:
+/// https://{project}.supabase.co/storage/v1/object/public/avatars/{path}
+/// Mengembalikan bagian setelah `object/public/avatars/` atau null bila
+/// tidak dapat diekstrak.
+String? extractAvatarPathFromUrl(String? url) {
+  if (url == null || url.isEmpty) return null;
+  final marker = 'object/public/avatars/';
+  final idx = url.indexOf(marker);
+  if (idx == -1) return null;
+  return url.substring(idx + marker.length);
+}

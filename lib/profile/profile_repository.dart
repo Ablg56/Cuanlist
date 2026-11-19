@@ -8,6 +8,7 @@ class ProfileData {
   final String name;
   final String status;
   final String? photoUrl;
+  final String? avatarPath;
 
   const ProfileData({
     required this.uid,
@@ -15,6 +16,7 @@ class ProfileData {
     required this.name,
     required this.status,
     this.photoUrl,
+    this.avatarPath,
   });
 }
 
@@ -32,11 +34,17 @@ abstract class ProfileRepository {
   /// Muat profil pengguna yang sedang login.
   Future<ProfileData> loadProfile();
 
-  /// Simpan perubahan profil: nama, avatar baru, atau hapus avatar.
+  /// Simpan perubahan profil: nama, status, avatar baru, atau hapus avatar.
   /// Mengembalikan [ProfileData] terbaru setelah disimpan.
+  ///
+  /// [oldAvatarPath] adalah path berkas lama di bucket (jika ada) yang akan
+  /// dihapus setelah unggah berhasil.
   Future<ProfileData> saveProfile({
     required String name,
+    required String status,
     Uint8List? newAvatarBytes,
     bool removeAvatar = false,
+    String? oldAvatarPath,
+    String? newAvatarPath,
   });
 }

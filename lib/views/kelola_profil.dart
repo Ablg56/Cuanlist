@@ -1,11 +1,13 @@
 import 'dart:io';
 
 import 'package:flutter/material.dart';
+import 'package:image_cropper/image_cropper.dart';
 import 'package:image_picker/image_picker.dart';
 
 import '../palete/color_palet.dart';
 import '../profile/profile_locator.dart';
 import '../profile/profile_repository.dart';
+import '../profile/profile_logic.dart';
 
 class KelolaProfil extends StatefulWidget {
   const KelolaProfil({super.key});
@@ -19,31 +21,42 @@ class _KelolaProfilState extends State<KelolaProfil> {
   final ProfileRepository _profileRepo = profileRepository;
 
   late final TextEditingController _namaController;
-  late final TextEditingController _emailController;
   late final TextEditingController _statusController;
 
   ProfileData? _profile;
+  String? _initialName;
+  String? _initialStatus;
   bool _loading = true;
   String? _error;
   bool _saving = false;
-  XFile? _selectedImage;
+  CroppedFile? _selectedImage;
   bool _removeAvatarPending = false;
 
   @override
   void initState() {
     super.initState();
     _namaController = TextEditingController();
-    _emailController = TextEditingController();
     _statusController = TextEditingController();
+    _namaController.addListener(_onNamaChanged);
+    _statusController.addListener(_onStatusChanged);
     _muatProfil();
   }
 
   @override
   void dispose() {
+    _namaController.removeListener(_onNamaChanged);
+    _statusController.removeListener(_onStatusChanged);
     _namaController.dispose();
-    _emailController.dispose();
     _statusController.dispose();
     super.dispose();
+  }
+
+  void _onNamaChanged() {
+    setState(() {});
+  }
+
+  void _onStatusChanged() {
+    setState(() {});
   }
 
   Future<void> _muatProfil() async {
@@ -52,8 +65,9 @@ class _KelolaProfilState extends State<KelolaProfil> {
       if (!mounted) return;
       setState(() {
         _profile = profile;
+        _initialName = profile.name;
+        _initialStatus = profile.status;
         _namaController.text = profile.name;
-        _emailController.text = profile.email;
         _statusController.text = profile.status;
         _loading = false;
         _error = null;
@@ -73,33 +87,10 @@ class _KelolaProfilState extends State<KelolaProfil> {
     }
   }
 
-  Future<void> _pickImage() async {
-    try {
-      final picked = await ImagePicker().pickImage(
-        source: ImageSource.gallery,
-        maxWidth: 512,
-        maxHeight: 512,
-        imageQuality: 80,
-      );
-      if (!mounted) return;
-      if (picked != null) {
-        setState(() => _selectedImage = picked);
-      }
-    } catch (e) {
-      if (!mounted) return;
-      ScaffoldMessenger.of(context).hideCurrentSnackBar();
-      ScaffoldMessenger.of(context).showSnackBar(
-        const SnackBar(
-          content: Text('Gagal memilih foto, coba lagi'),
-          backgroundColor: ColorsPalet.error,
-        ),
-      );
-    }
-  }
-
   bool get _adaPerubahan {
     if (_profile == null) return false;
-    return _namaController.text.trim() != _profile!.name.trim() ||
+    return _namaController.text.trim() != _initialName!.trim() ||
+        _statusController.text.trim() != _initialStatus!.trim() ||
         _selectedImage != null ||
         _removeAvatarPending;
   }
@@ -113,10 +104,13 @@ class _KelolaProfilState extends State<KelolaProfil> {
     try {
       await _profileRepo.saveProfile(
         name: _namaController.text.trim(),
+        status: _statusController.text.trim(),
         newAvatarBytes: _selectedImage != null
             ? await _selectedImage!.readAsBytes()
             : null,
         removeAvatar: _removeAvatarPending,
+        oldAvatarPath: _profile?.avatarPath,
+        newAvatarPath: null,
       );
       if (!mounted) return;
       ScaffoldMessenger.of(context).hideCurrentSnackBar();
@@ -151,12 +145,90 @@ class _KelolaProfilState extends State<KelolaProfil> {
     }
   }
 
+  Future<void> _pickImage() async {
+    try {
+      final picked = await ImagePicker().pickImage(
+        source: ImageSource.gallery,
+      );
+      if (!mounted) return;
+      if (picked != null) {
+        await _cropImage(picked);
+      }
+    } catch (e) {
+      if (!mounted) return;
+      ScaffoldMessenger.of(context).hideCurrentSnackBar();
+      ScaffoldMessenger.of(context).showSnackBar(
+        const SnackBar(
+          content: Text('Gagal memilih foto, coba lagi'),
+          backgroundColor: ColorsPalet.error,
+        ),
+      );
+    }
+  }
+
+  Future<void> _cropImage(XFile imageFile) async {
+    final cropped = await ImageCropper().cropImage(
+      sourcePath: imageFile.path,
+      aspectRatio: const CropAspectRatio(ratioX: 1, ratioY: 1),
+      maxWidth: 1024,
+      maxHeight: 1024,
+      compressFormat: ImageCompressFormat.jpg,
+      compressQuality: 85,
+      uiSettings: [
+        AndroidUiSettings(
+          toolbarTitle: 'Crop Foto',
+          toolbarColor: ColorsPalet.primaryTeal,
+          toolbarWidgetColor: Colors.white,
+          initAspectRatio: CropAspectRatioPreset.original,
+          lockAspectRatio: true,
+        ),
+      ],
+    );
+    if (!mounted) return;
+    if (cropped != null) {
+      setState(() {
+        _selectedImage = cropped;
+        _removeAvatarPending = false;
+      });
+    }
+  }
+
+  Future<void> _confirmDeleteAvatar() async {
+    final konfirmasi = await showDialog<bool>(
+      context: context,
+      builder: (ctx) => AlertDialog(
+        title: const Text('Hapus Foto Profil?'),
+        content: const Text(
+          'Foto profil Anda akan dihapus dan tidak dapat dikembalikan.',
+        ),
+        actions: [
+          TextButton(
+            onPressed: () => Navigator.pop(ctx, false),
+            child: const Text('Batal'),
+          ),
+          TextButton(
+            onPressed: () => Navigator.pop(ctx, true),
+            child: const Text('Hapus'),
+          ),
+        ],
+      ),
+    );
+    if (!mounted) return;
+    if (konfirmasi == true) {
+      setState(() {
+        _selectedImage = null;
+        _removeAvatarPending = true;
+      });
+    }
+  }
+
   Widget _buildAvatar() {
     final profilePhotoUrl = _profile?.photoUrl;
     final selectedImage = _selectedImage;
     final showDelete =
         (profilePhotoUrl != null && profilePhotoUrl.isNotEmpty) ||
-        selectedImage != null;
+        selectedImage != null ||
+        _removeAvatarPending;
 
     Widget avatarChild;
     if (selectedImage != null) {
@@ -166,35 +238,19 @@ class _KelolaProfilState extends State<KelolaProfil> {
         height: 96,
         fit: BoxFit.cover,
       );
+    } else if (profilePhotoUrl != null && profilePhotoUrl.isNotEmpty) {
+      avatarChild = Image.network(
+        profilePhotoUrl,
+        width: 96,
+        height: 96,
+        fit: BoxFit.cover,
+      );
     } else {
-      final url = profilePhotoUrl;
-      if (url != null && url.isNotEmpty) {
-        avatarChild = Image.network(
-          url,
-          width: 96,
-          height: 96,
-          fit: BoxFit.cover,
-          errorBuilder: (context, error, stackTrace) => const Icon(
-            Icons.person,
-            size: 55,
-            color: ColorsPalet.primaryTeal,
-          ),
-          loadingBuilder: (context, child, progress) {
-            if (progress == null) return child;
-            return const SizedBox(
-              width: 24,
-              height: 24,
-              child: CircularProgressIndicator(strokeWidth: 2),
-            );
-          },
-        );
-      } else {
-        avatarChild = const Icon(
-          Icons.person,
-          size: 55,
-          color: ColorsPalet.primaryTeal,
-        );
-      }
+      avatarChild = const Icon(
+        Icons.person,
+        size: 55,
+        color: ColorsPalet.primaryTeal,
+      );
     }
 
     return Stack(
@@ -235,66 +291,11 @@ class _KelolaProfilState extends State<KelolaProfil> {
                   size: 20,
                   color: Colors.white,
                 ),
-                onPressed: () {
-                  setState(() {
-                    _selectedImage = null;
-                    if (profilePhotoUrl != null && profilePhotoUrl.isNotEmpty) {
-                      _removeAvatarPending = true;
-                    }
-                  });
-                },
+                onPressed: _confirmDeleteAvatar,
                 padding: EdgeInsets.zero,
               ),
             ),
           ),
-      ],
-    );
-  }
-
-  Widget _buildField({
-    required String label,
-    required String hint,
-    required TextEditingController controller,
-    required IconData icon,
-    TextInputType keyboardType = TextInputType.text,
-    bool enabled = true,
-  }) {
-    return Column(
-      crossAxisAlignment: CrossAxisAlignment.start,
-      children: [
-        Text(
-          label,
-          style: const TextStyle(
-            fontWeight: FontWeight.w600,
-            color: ColorsPalet.primaryNavy,
-          ),
-        ),
-        const SizedBox(height: 8),
-        TextFormField(
-          controller: controller,
-          keyboardType: keyboardType,
-          enabled: enabled,
-          decoration: InputDecoration(
-            hintText: hint,
-            prefixIcon: Icon(icon),
-            filled: true,
-            fillColor: enabled ? Colors.white : ColorsPalet.tabBackground,
-            border: OutlineInputBorder(
-              borderRadius: BorderRadius.circular(12),
-            ),
-            enabledBorder: OutlineInputBorder(
-              borderRadius: BorderRadius.circular(12),
-              borderSide:
-                  const BorderSide(color: Color(0xFFE6E8F0)),
-            ),
-          ),
-          validator: (value) {
-            if (value == null || value.trim().isEmpty) {
-              return '$label tidak boleh kosong';
-            }
-            return null;
-          },
-        ),
       ],
     );
   }
@@ -414,23 +415,15 @@ class _KelolaProfilState extends State<KelolaProfil> {
                 hint: 'Masukkan nama',
                 controller: _namaController,
                 icon: Icons.person_outline,
-              ),
-              const SizedBox(height: 18),
-              _buildField(
-                label: 'Email',
-                hint: 'Email',
-                controller: _emailController,
-                icon: Icons.email_outlined,
-                keyboardType: TextInputType.emailAddress,
-                enabled: false,
+                validator: validateName,
               ),
               const SizedBox(height: 18),
               _buildField(
                 label: 'Status',
-                hint: 'Status',
+                hint: 'Masukkan status',
                 controller: _statusController,
                 icon: Icons.badge_outlined,
-                enabled: false,
+                validator: validateStatus,
               ),
               const SizedBox(height: 30),
               SizedBox(
@@ -467,6 +460,50 @@ class _KelolaProfilState extends State<KelolaProfil> {
           ),
         ),
       ),
+    );
+  }
+
+  Widget _buildField({
+    required String label,
+    required String hint,
+    required TextEditingController controller,
+    required IconData icon,
+    TextInputType keyboardType = TextInputType.text,
+    bool enabled = true,
+    String? Function(String?)? validator,
+  }) {
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.start,
+      children: [
+        Text(
+          label,
+          style: const TextStyle(
+            fontWeight: FontWeight.w600,
+            color: ColorsPalet.primaryNavy,
+          ),
+        ),
+        const SizedBox(height: 8),
+        TextFormField(
+          controller: controller,
+          keyboardType: keyboardType,
+          enabled: enabled,
+          decoration: InputDecoration(
+            hintText: hint,
+            prefixIcon: Icon(icon),
+            filled: true,
+            fillColor: enabled ? Colors.white : ColorsPalet.tabBackground,
+            border: OutlineInputBorder(
+              borderRadius: BorderRadius.circular(12),
+            ),
+            enabledBorder: OutlineInputBorder(
+              borderRadius: BorderRadius.circular(12),
+              borderSide:
+                  const BorderSide(color: Color(0xFFE6E8F0)),
+            ),
+          ),
+          validator: validator,
+        ),
+      ],
     );
   }
 }

@@ -23,6 +23,7 @@ dependencies:
   file_picker: ^13.3.3
   image_picker: ^1.2.4
   supabase: ^2.16.5
+  image_cropper: ^12.2.1
 
 dev_dependencies:
   flutter_test:

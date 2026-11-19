@@ -44,6 +44,44 @@ void main() {
     });
   });
 
+  group('validateStatus', () {
+    test('null -> error', () {
+      expect(validateStatus(null), 'Status tidak boleh kosong');
+    });
+
+    test('kosong -> error', () {
+      expect(validateStatus(''), 'Status tidak boleh kosong');
+    });
+
+    test('hanya spasi -> error', () {
+      expect(validateStatus('   '), 'Status tidak boleh kosong');
+    });
+
+    test('1 karakter -> valid', () {
+      expect(validateStatus('A'), isNull);
+    });
+
+    test('30 karakter -> valid', () {
+      expect(validateStatus('A' * 30), isNull);
+    });
+
+    test('31 karakter -> error', () {
+      expect(validateStatus('A' * 31), 'Status maksimal 30 karakter');
+    });
+
+    test('spasi di tepi di-trim', () {
+      expect(validateStatus('  Freelance  '), isNull);
+    });
+
+    test('status dengan spasi di dalam valid', () {
+      expect(validateStatus('Mahasiswa Aktif'), isNull);
+    });
+
+    test('huruf non-ASCII valid', () {
+      expect(validateStatus('Wirausaha'), isNull);
+    });
+  });
+
   group('detectImageMime', () {
     test('JPEG magic number', () {
       expect(detectImageMime([0xFF, 0xD8, 0xFF, 0xE0]), 'image/jpeg');
@@ -141,6 +179,132 @@ void main() {
       expect(
         buildAvatarPath('abc', 1234567890, 'png'),
         'abc/1234567890.png',
+      );
+    });
+  });
+
+  group('isProfileDirty', () {
+    test('semua tidak berubah -> false', () {
+      expect(
+        isProfileDirty(
+          initialName: 'Budi',
+          currentName: 'Budi',
+          initialStatus: 'Personal',
+          currentStatus: 'Personal',
+          hasNewImage: false,
+          removeAvatarPending: false,
+        ),
+        isFalse,
+      );
+    });
+
+    test('nama berubah -> true', () {
+      expect(
+        isProfileDirty(
+          initialName: 'Budi',
+          currentName: 'Budi Santoso',
+          initialStatus: 'Personal',
+          currentStatus: 'Personal',
+          hasNewImage: false,
+          removeAvatarPending: false,
+        ),
+        isTrue,
+      );
+    });
+
+    test('status berubah -> true', () {
+      expect(
+        isProfileDirty(
+          initialName: 'Budi',
+          currentName: 'Budi',
+          initialStatus: 'Personal',
+          currentStatus: 'Freelance',
+          hasNewImage: false,
+          removeAvatarPending: false,
+        ),
+        isTrue,
+      );
+    });
+
+    test('ada foto baru -> true', () {
+      expect(
+        isProfileDirty(
+          initialName: 'Budi',
+          currentName: 'Budi',
+          initialStatus: 'Personal',
+          currentStatus: 'Personal',
+          hasNewImage: true,
+          removeAvatarPending: false,
+        ),
+        isTrue,
+      );
+    });
+
+    test('hapus avatar pending -> true', () {
+      expect(
+        isProfileDirty(
+          initialName: 'Budi',
+          currentName: 'Budi',
+          initialStatus: 'Personal',
+          currentStatus: 'Personal',
+          hasNewImage: false,
+          removeAvatarPending: true,
+        ),
+        isTrue,
+      );
+    });
+
+    test('nama hanya berbeda spasi tepi -> false', () {
+      expect(
+        isProfileDirty(
+          initialName: 'Budi',
+          currentName: '  Budi  ',
+          initialStatus: 'Personal',
+          currentStatus: 'Personal',
+          hasNewImage: false,
+          removeAvatarPending: false,
+        ),
+        isFalse,
+      );
+    });
+
+    test('status hanya berbeda spasi tepi -> false', () {
+      expect(
+        isProfileDirty(
+          initialName: 'Budi',
+          currentName: 'Budi',
+          initialStatus: 'Personal',
+          currentStatus: '  Personal  ',
+          hasNewImage: false,
+          removeAvatarPending: false,
+        ),
+        isFalse,
+      );
+    });
+  });
+
+  group('extractAvatarPathFromUrl', () {
+    test('URL publik standar', () {
+      expect(
+        extractAvatarPathFromUrl(
+          'https://xyz.supabase.co/storage/v1/object/public/avatars/u1/123.jpg',
+        ),
+        'u1/123.jpg',
+      );
+    });
+
+    test('URL null -> null', () {
+      expect(extractAvatarPathFromUrl(null), isNull);
+    });
+
+    test('URL kosong -> null', () {
+      expect(extractAvatarPathFromUrl(''), isNull);
+    });
+
+    test('URL tanpa marker -> null', () {
+      expect(
+        extractAvatarPathFromUrl('https://example.com/other/path.jpg'),
+        isNull,
       );
     });
   });

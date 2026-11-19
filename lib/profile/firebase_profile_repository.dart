@@ -57,20 +57,26 @@ class FirebaseProfileRepository implements ProfileRepository {
       photoUrl = user.photoURL!.trim();
     }
 
+    final avatarPath = data?['avatarPath'] as String?;
+
     return ProfileData(
       uid: user.uid,
       email: email,
       name: name,
       status: status,
       photoUrl: photoUrl,
+      avatarPath: avatarPath,
     );
   }
 
   @override
   Future<ProfileData> saveProfile({
     required String name,
+    required String status,
     Uint8List? newAvatarBytes,
     bool removeAvatar = false,
+    String? oldAvatarPath,
+    String? newAvatarPath,
   }) async {
     final user = _auth.currentUser;
     if (user == null) {
@@ -80,13 +86,26 @@ class FirebaseProfileRepository implements ProfileRepository {
     // Ambil profil saat ini untuk menyimpan status dan photoUrl lama.
     final existing = await loadProfile();
 
-    // (a) Validasi nama dan gambar.
+    // Tentukan oldAvatarPath: pakai avatarPath yang tersimpan, atau ekstrak
+    // dari photoUrl lama bila avatarPath tidak tersedia.
+    String? effectiveOldAvatarPath = oldAvatarPath;
+    if (effectiveOldAvatarPath == null || effectiveOldAvatarPath.isEmpty) {
+      effectiveOldAvatarPath = extractAvatarPathFromUrl(existing.photoUrl);
+    }
+
+    // (a) Validasi nama dan status.
     final nameError = validateName(name);
     if (nameError != null) {
       throw ProfileFailure(nameError);
     }
 
+    final statusError = validateStatus(status);
+    if (statusError != null) {
+      throw ProfileFailure(statusError);
+    }
+
     String? newPhotoUrl;
+    String? uploadPath;
 
     // (b) Bila ada newAvatarBytes: unggah ke Supabase.
     if (newAvatarBytes != null) {
@@ -102,6 +121,7 @@ class FirebaseProfileRepository implements ProfileRepository {
       );
       try {
         newPhotoUrl = await _storage.upload(newAvatarBytes, path, mime);
+        uploadPath = path;
       } on ProfileFailure {
         rethrow;
       }
@@ -110,12 +130,15 @@ class FirebaseProfileRepository implements ProfileRepository {
     // (c) Tulis users/{uid} dengan set(merge: true).
     final updateData = <String, dynamic>{
       'name': name.trim(),
+      'status': status.trim(),
       'updatedAt': FieldValue.serverTimestamp(),
     };
     if (removeAvatar) {
       updateData['photoUrl'] = null;
-    } else if (newPhotoUrl != null) {
+      updateData['avatarPath'] = null;
+    } else if (newPhotoUrl != null && uploadPath != null) {
       updateData['photoUrl'] = newPhotoUrl;
+      updateData['avatarPath'] = uploadPath;
     }
 
     try {
@@ -138,13 +161,24 @@ class FirebaseProfileRepository implements ProfileRepository {
       throw ProfileFailure('Gagal memperbarui profil di Auth, coba lagi');
     }
 
+    // (e) Hapus file lama di bucket secara best-effort setelah simpan sukses.
+    if (effectiveOldAvatarPath != null && effectiveOldAvatarPath.isNotEmpty) {
+      try {
+        await _storage.remove(effectiveOldAvatarPath);
+      } on Exception catch (e) {
+        debugPrint('FirebaseProfileRepository.saveProfile hapus file lama gagal path=$effectiveOldAvatarPath: $e');
+        // Best-effort: tidak menggagalkan simpan.
+      }
+    }
+
     // Kembalikan ProfileData terbaru.
     return ProfileData(
       uid: user.uid,
       email: user.email ?? '',
       name: name.trim(),
-      status: existing.status,
+      status: status.trim(),
       photoUrl: removeAvatar ? null : (newPhotoUrl ?? existing.photoUrl),
+      avatarPath: removeAvatar ? null : uploadPath ?? existing.avatarPath,
     );
   }
 }
