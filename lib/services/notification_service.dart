@@ -51,7 +51,7 @@ class NotificationService {
       'getInitialNotification',
     );
     if (tap != null) navigateFromData(Map<String, dynamic>.from(tap));
-    
+
     _initialized = true;
 
     debugPrint('FULL FCM INITIALIZED');
@@ -64,11 +64,18 @@ class NotificationService {
 
     final userId = uid ?? FirebaseAuth.instance.currentUser?.uid;
 
-    if (token != null && userId != null) {
-      await FirebaseFirestore.instance.collection('users').doc(userId).set({
-        'fcmToken': token,
-      }, SetOptions(merge: true));
+    if (token == null || userId == null) return;
+
+    final userRef = FirebaseFirestore.instance.collection('users').doc(userId);
+
+    final snapshot = await userRef.get();
+
+    if (!snapshot.exists) {
+      debugPrint('USER BELUM BOOTSTRAP, FCM TOKEN BELUM DISIMPAN');
+      return;
     }
+
+    await userRef.set({'fcmToken': token}, SetOptions(merge: true));
   }
 
   static Future<void> saveFCMToken(String token) async {

@@ -757,6 +757,147 @@ class CuanlistDb {
   }
 
   // ============================================================ KOLABORASI
+  Future<Invitation?> getInvitation(String invitationId) async {
+    final doc = await _invites.doc(invitationId).get();
+
+    if (!doc.exists) return null;
+
+    return Invitation.fromDoc(doc);
+  }
+
+  Future<Wallet?> getWalletById(String walletId) async {
+    final doc = await _wallets.doc(walletId).get();
+
+    if (!doc.exists) return null;
+
+    return Wallet.fromDoc(doc);
+  }
+
+  Future<void> acceptInvitationById({
+    required String invitationId,
+    required String walletId,
+    required String uid,
+    required String email,
+  }) async {
+    final invitationRef = _invites.doc(invitationId);
+    final walletRef = _wallets.doc(walletId);
+    final userRef = _users.doc(uid);
+
+    await _db.runTransaction((transaction) async {
+      final invitationSnap = await transaction.get(invitationRef);
+      final walletSnap = await transaction.get(walletRef);
+      final userSnap = await transaction.get(userRef);
+
+      if (!invitationSnap.exists) {
+        throw StateError('Undangan tidak ditemukan.');
+      }
+
+      if (!walletSnap.exists) {
+        throw StateError('Dompet tidak ditemukan.');
+      }
+
+      if (!userSnap.exists) {
+        throw StateError('Profil pengguna tidak ditemukan.');
+      }
+
+      final invitation = invitationSnap.data()!;
+      final wallet = walletSnap.data()!;
+      final user = userSnap.data()!;
+
+      if (invitation['walletId'] != walletId) {
+        throw StateError('Undangan tidak sesuai dengan dompet.');
+      }
+
+      if (invitation['status'] != InvitationStatus.pending) {
+        throw StateError('Undangan sudah tidak aktif.');
+      }
+
+      final invitedEmail = (invitation['inviteeEmail'] ?? '')
+          .toString()
+          .trim()
+          .toLowerCase();
+
+      final currentEmail = email.trim().toLowerCase();
+      final profileEmail = (user['email'] ?? '')
+          .toString()
+          .trim()
+          .toLowerCase();
+
+      if (invitedEmail.isEmpty ||
+          invitedEmail != currentEmail ||
+          invitedEmail != profileEmail) {
+        throw StateError('Email tidak sesuai dengan undangan.');
+      }
+
+      final role = invitation['role']?.toString();
+
+      if (role != Role.editor && role != Role.viewer) {
+        throw StateError('Role undangan tidak valid.');
+      }
+
+      final memberIds = List<String>.from(wallet['memberIds'] ?? []);
+
+      if (memberIds.contains(uid)) {
+        throw StateError('Anda sudah menjadi anggota dompet.');
+      }
+
+      if (wallet['ownerId'] == uid) {
+        throw StateError('Pemilik sudah memiliki akses ke dompet.');
+      }
+
+      transaction.update(walletRef, {
+        'memberIds': FieldValue.arrayUnion([uid]),
+        'members.$uid': role,
+        'isCollab': true,
+        'updatedAt': FieldValue.serverTimestamp(),
+      });
+
+      transaction.update(invitationRef, {
+        'status': InvitationStatus.accepted,
+        'acceptedAt': FieldValue.serverTimestamp(),
+        'acceptedBy': uid,
+      });
+    });
+  }
+
+  /// Validasi dan tolak undangan.
+  Future<void> rejectInvitationById({
+    required String invitationId,
+    required String walletId,
+    required String email,
+  }) async {
+    final invitationRef = _invites.doc(invitationId);
+
+    await _db.runTransaction((transaction) async {
+      final snapshot = await transaction.get(invitationRef);
+
+      if (!snapshot.exists) {
+        throw StateError('Undangan tidak ditemukan.');
+      }
+
+      final data = snapshot.data()!;
+
+      if (data['walletId'] != walletId) {
+        throw StateError('Undangan tidak sesuai dengan dompet.');
+      }
+
+      final invitedEmail = (data['inviteeEmail'] ?? '')
+          .toString()
+          .trim()
+          .toLowerCase();
+
+      if (invitedEmail != email.trim().toLowerCase()) {
+        throw StateError('Anda tidak berhak menolak undangan ini.');
+      }
+
+      if (data['status'] != InvitationStatus.pending) {
+        throw StateError('Undangan sudah tidak aktif.');
+      }
+
+      transaction.update(invitationRef, {'status': InvitationStatus.rejected});
+    });
+  }
+
   static String invitationId(String walletId, String email) =>
       '${walletId}_${email.trim().toLowerCase()}';
 
@@ -847,9 +988,9 @@ class CuanlistDb {
       await NotificationService.sendInvitationNotification(ref.id);
       await addNotif(type: "invitation", iDDetail: ref.id, notifTo: e);
 
-      debugPrint('Notifikasi undangan berhasil dikirim melalui FCM');
+      // debugPrint('Notifikasi undangan berhasil dikirim melalui FCM');
     } catch (error) {
-      debugPrint('Gagal mengirim notifikasi: $error');
+      // debugPrint('Gagal mengirim notifikasi: $error');
     }
   }
 
@@ -950,9 +1091,8 @@ class CuanlistDb {
     });
   }
 
-  /// Ditolak = dokumen undangan dihapus (sesuai flowchart Gambar 3).
   Future<void> rejectInvitation(String invitationId) =>
-      _invites.doc(invitationId).delete();
+      _invites.doc(invitationId).update({'status': InvitationStatus.rejected});
 
   /// Hanya pemilik.
   Future<void> removeMember(String walletId, String memberUid) =>
@@ -964,4 +1104,15 @@ class CuanlistDb {
   /// Hanya pemilik.
   Future<void> changeRole(String walletId, String memberUid, String role) =>
       _wallets.doc(walletId).update({'members.$memberUid': role});
+
+  Stream<QuerySnapshot<Map<String, dynamic>>> getBankStream(userId) {
+    if (userId.isEmpty) {
+      return const Stream.empty();
+    }
+
+    return _db
+        .collection('wallets')
+        .where('memberIds', arrayContains: userId)
+        .snapshots();
+  }
 }

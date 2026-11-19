@@ -191,8 +191,8 @@ class _InvitationDetailViewState extends State<InvitationDetailView> {
     return Scaffold(
       backgroundColor: _pageBg,
       appBar: _buildTopBar(context),
-      body: StreamBuilder<DocumentSnapshot<Map<String, dynamic>>>(
-        stream: _invitationRef.snapshots(),
+      body: FutureBuilder<Invitation?>(
+        future: _db.getInvitation(widget.invitationId!),
         builder: (context, invitationSnapshot) {
           if (invitationSnapshot.connectionState == ConnectionState.waiting) {
             return const Center(
@@ -201,32 +201,26 @@ class _InvitationDetailViewState extends State<InvitationDetailView> {
           }
 
           if (invitationSnapshot.hasError) {
-            return _errorView(
-              'Gagal memuat undangan: ${invitationSnapshot.error}',
-            );
+            return _errorView('Gagal memuat undangan.');
           }
 
-          if (!invitationSnapshot.hasData || !invitationSnapshot.data!.exists) {
-            return _errorView('Undangan tidak ditemukan atau sudah dihapus.');
+          final invitation = invitationSnapshot.data;
+
+          if (invitation == null) {
+            return _errorView('Undangan tidak ditemukan.');
           }
 
-          final invitation = invitationSnapshot.data!.data()!;
-
-          if (invitation['walletId'] != widget.walletId) {
+          if (invitation.walletId != widget.walletId) {
             return _errorView('Undangan tidak sesuai dengan dompet.');
           }
 
-          if ((invitation['inviteeEmail'] ?? '').toString().toLowerCase() !=
+          if (invitation.inviteeEmail.toLowerCase() !=
               (FirebaseAuth.instance.currentUser?.email ?? '').toLowerCase()) {
             return _errorView('Undangan ini bukan ditujukan kepada akun Anda.');
           }
 
-          final walletRef = FirebaseFirestore.instance
-              .collection('wallets')
-              .doc(widget.walletId);
-
-          return FutureBuilder<DocumentSnapshot<Map<String, dynamic>>>(
-            future: walletRef.get(),
+          return FutureBuilder<Wallet?>(
+            future: _db.getWalletById(widget.walletId!),
             builder: (context, walletSnapshot) {
               if (walletSnapshot.connectionState == ConnectionState.waiting) {
                 return const Center(
@@ -234,33 +228,35 @@ class _InvitationDetailViewState extends State<InvitationDetailView> {
                 );
               }
 
-              if (!walletSnapshot.hasData || !walletSnapshot.data!.exists) {
+              if (walletSnapshot.hasError) {
+                return _errorView('Gagal memuat dompet.');
+              }
+
+              final wallet = walletSnapshot.data;
+
+              if (wallet == null) {
                 return _errorView('Dompet tidak ditemukan.');
               }
 
-              final wallet = Wallet.fromDoc(walletSnapshot.data!);
-
-              return FutureBuilder<DocumentSnapshot<Map<String, dynamic>>>(
-                future: FirebaseFirestore.instance
-                    .collection('users')
-                    .doc(invitation['invitedBy'])
-                    .get(),
+              return FutureBuilder<User?>(
+                future: _db.getUserByUid(invitation.invitedBy),
                 builder: (context, inviterSnapshot) {
-                  User? inviter;
-
-                  if (inviterSnapshot.hasData && inviterSnapshot.data!.exists) {
-                    inviter = User.fromDoc(inviterSnapshot.data!);
+                  if (inviterSnapshot.connectionState ==
+                      ConnectionState.waiting) {
+                    return const Center(
+                      child: CircularProgressIndicator(color: _primaryGreen),
+                    );
                   }
 
-                  final invitationModel = Invitation.fromDoc(
-                    invitationSnapshot.data!,
-                  );
+                  if (inviterSnapshot.hasError) {
+                    return _errorView('Gagal memuat informasi pengundang.');
+                  }
 
                   return _buildInvitationContent(
                     context: context,
-                    invitation: invitationModel,
+                    invitation: invitation,
                     wallet: wallet,
-                    inviter: inviter,
+                    inviter: inviterSnapshot.data,
                     isProcessing: _isProcessing,
                     onAccept: _acceptInvitation,
                     onReject: _confirmReject,
@@ -287,7 +283,6 @@ class _InvitationDetailViewState extends State<InvitationDetailView> {
     );
   }
 
-
   Widget _buildInvitationContent({
     required BuildContext context,
     required Invitation invitation,
@@ -304,7 +299,6 @@ class _InvitationDetailViewState extends State<InvitationDetailView> {
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.stretch,
         children: [
-          // 1. HERO CARD DOMPET
           Container(
             padding: const EdgeInsets.symmetric(horizontal: 20, vertical: 24),
             decoration: BoxDecoration(
@@ -417,7 +411,6 @@ class _InvitationDetailViewState extends State<InvitationDetailView> {
 
           const SizedBox(height: 14),
 
-          // 2. INFORMASI PENGUNDANG DAN SALDO
           Container(
             padding: const EdgeInsets.all(16),
             decoration: BoxDecoration(
@@ -458,7 +451,7 @@ class _InvitationDetailViewState extends State<InvitationDetailView> {
                           const SizedBox(height: 4),
 
                           Text(
-                            inviter?.name ?? 'Pemilik Dompet',
+                            inviter?.name ?? '',
                             style: const TextStyle(
                               fontSize: 15,
                               fontWeight: FontWeight.w700,
@@ -501,254 +494,257 @@ class _InvitationDetailViewState extends State<InvitationDetailView> {
                   ],
                 ),
 
-                const Padding(
-                  padding: EdgeInsets.symmetric(vertical: 14),
-                  child: Divider(height: 1, color: _borderColor),
-                ),
-
-                // SALDO REAL-TIME
-                Container(
-                  width: double.infinity,
-                  padding: const EdgeInsets.all(14),
-                  decoration: BoxDecoration(
-                    color: _tileBg,
-                    borderRadius: BorderRadius.circular(14),
-                    border: Border.all(color: _borderColor),
+                if (invitation.status == InvitationStatus.pending) ...[
+                  const Padding(
+                    padding: EdgeInsets.symmetric(vertical: 14),
+                    child: Divider(height: 1, color: _borderColor),
                   ),
-                  child: Column(
-                    crossAxisAlignment: CrossAxisAlignment.start,
-                    children: [
-                      const Row(
-                        children: [
-                          Text(
-                            'Saldo Terkini Kas',
-                            style: TextStyle(
-                              fontSize: 12.5,
-                              color: _textMuted,
-                              fontWeight: FontWeight.w500,
+
+                  Container(
+                    width: double.infinity,
+                    padding: const EdgeInsets.all(14),
+                    decoration: BoxDecoration(
+                      color: _tileBg,
+                      borderRadius: BorderRadius.circular(14),
+                      border: Border.all(color: _borderColor),
+                    ),
+                    child: Column(
+                      crossAxisAlignment: CrossAxisAlignment.start,
+                      children: [
+                        const Row(
+                          children: [
+                            Text(
+                              'Saldo Terkini Kas',
+                              style: TextStyle(
+                                fontSize: 12.5,
+                                color: _textMuted,
+                                fontWeight: FontWeight.w500,
+                              ),
                             ),
+                            SizedBox(width: 5),
+                            Icon(
+                              Icons.verified_rounded,
+                              size: 15,
+                              color: Color(0xFF16A34A),
+                            ),
+                          ],
+                        ),
+
+                        const SizedBox(height: 6),
+
+                        Text(
+                          _formatRupiah(wallet.balance),
+                          style: const TextStyle(
+                            fontSize: 22,
+                            fontWeight: FontWeight.w800,
+                            color: _primaryGreen,
+                            letterSpacing: -0.4,
                           ),
-                          SizedBox(width: 5),
-                          Icon(
-                            Icons.verified_rounded,
-                            size: 15,
-                            color: Color(0xFF16A34A),
-                          ),
-                        ],
+                        ),
+                      ],
+                    ),
+                  ),
+                ],
+              ],
+            ),
+          ),
+
+          if (invitation.status != InvitationStatus.rejected) ...[
+            const SizedBox(height: 14),
+
+            Container(
+              padding: const EdgeInsets.all(16),
+              decoration: BoxDecoration(
+                color: Colors.white,
+                borderRadius: BorderRadius.circular(20),
+                border: Border.all(color: _borderColor),
+              ),
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [
+                  Row(
+                    children: [
+                      Container(
+                        width: 32,
+                        height: 32,
+                        decoration: BoxDecoration(
+                          color: _softGreenBg,
+                          borderRadius: BorderRadius.circular(9),
+                        ),
+                        child: const Icon(
+                          Icons.verified_user_outlined,
+                          size: 18,
+                          color: _primaryGreen,
+                        ),
                       ),
 
-                      const SizedBox(height: 6),
+                      const SizedBox(width: 10),
 
-                      Text(
-                        _formatRupiah(wallet.balance),
-                        style: const TextStyle(
-                          fontSize: 22,
-                          fontWeight: FontWeight.w800,
-                          color: _primaryGreen,
-                          letterSpacing: -0.4,
+                      const Expanded(
+                        child: Text(
+                          'Hak Akses Anggota',
+                          style: TextStyle(
+                            fontSize: 15,
+                            fontWeight: FontWeight.w700,
+                            color: _textDark,
+                          ),
+                        ),
+                      ),
+
+                      Container(
+                        padding: const EdgeInsets.symmetric(
+                          horizontal: 10,
+                          vertical: 4,
+                        ),
+                        decoration: BoxDecoration(
+                          color: _softGreenBg,
+                          borderRadius: BorderRadius.circular(999),
+                          border: Border.all(color: const Color(0xFFBBF7D0)),
+                        ),
+                        child: Text(
+                          _roleLabel(invitation.role),
+                          style: const TextStyle(
+                            fontSize: 12,
+                            fontWeight: FontWeight.w600,
+                            color: _primaryGreen,
+                          ),
                         ),
                       ),
                     ],
                   ),
-                ),
-              ],
-            ),
-          ),
 
-          const SizedBox(height: 14),
-        
-          Container(
-            padding: const EdgeInsets.all(16),
-            decoration: BoxDecoration(
-              color: Colors.white,
-              borderRadius: BorderRadius.circular(20),
-              border: Border.all(color: _borderColor),
-            ),
-            child: Column(
-              crossAxisAlignment: CrossAxisAlignment.start,
-              children: [
-                Row(
-                  children: [
-                    Container(
-                      width: 32,
-                      height: 32,
-                      decoration: BoxDecoration(
-                        color: _softGreenBg,
-                        borderRadius: BorderRadius.circular(9),
-                      ),
-                      child: const Icon(
-                        Icons.verified_user_outlined,
-                        size: 18,
-                        color: _primaryGreen,
-                      ),
-                    ),
+                  const SizedBox(height: 14),
 
-                    const SizedBox(width: 10),
+                  ...permissions.map((item) {
+                    return Padding(
+                      padding: const EdgeInsets.only(bottom: 10),
+                      child: Container(
+                        padding: const EdgeInsets.all(12),
+                        decoration: BoxDecoration(
+                          color: _tileBg,
+                          borderRadius: BorderRadius.circular(14),
+                        ),
+                        child: Row(
+                          crossAxisAlignment: CrossAxisAlignment.start,
+                          children: [
+                            Container(
+                              width: 22,
+                              height: 22,
+                              margin: const EdgeInsets.only(top: 1),
+                              decoration: const BoxDecoration(
+                                color: Color(0xFF16A34A),
+                                shape: BoxShape.circle,
+                              ),
+                              child: const Icon(
+                                Icons.check_rounded,
+                                size: 14,
+                                color: Colors.white,
+                              ),
+                            ),
 
-                    const Expanded(
-                      child: Text(
-                        'Hak Akses Anggota',
-                        style: TextStyle(
-                          fontSize: 15,
-                          fontWeight: FontWeight.w700,
-                          color: _textDark,
+                            const SizedBox(width: 12),
+
+                            Expanded(
+                              child: Column(
+                                crossAxisAlignment: CrossAxisAlignment.start,
+                                children: [
+                                  Text(
+                                    item.title,
+                                    style: const TextStyle(
+                                      fontSize: 13.5,
+                                      fontWeight: FontWeight.w700,
+                                      color: _textDark,
+                                    ),
+                                  ),
+
+                                  const SizedBox(height: 2),
+
+                                  Text(
+                                    item.subtitle,
+                                    style: const TextStyle(
+                                      fontSize: 12.5,
+                                      color: _textMuted,
+                                      height: 1.35,
+                                    ),
+                                  ),
+                                ],
+                              ),
+                            ),
+                          ],
                         ),
                       ),
-                    ),
-
-                    Container(
-                      padding: const EdgeInsets.symmetric(
-                        horizontal: 10,
-                        vertical: 4,
-                      ),
-                      decoration: BoxDecoration(
-                        color: _softGreenBg,
-                        borderRadius: BorderRadius.circular(999),
-                        border: Border.all(color: const Color(0xFFBBF7D0)),
-                      ),
-                      child: Text(
-                        _roleLabel(invitation.role),
-                        style: const TextStyle(
-                          fontSize: 12,
-                          fontWeight: FontWeight.w600,
-                          color: _primaryGreen,
-                        ),
-                      ),
-                    ),
-                  ],
-                ),
-
-                const SizedBox(height: 14),
-
-                ...permissions.map((item) {
-                  return Padding(
-                    padding: const EdgeInsets.only(bottom: 10),
-                    child: Container(
-                      padding: const EdgeInsets.all(12),
-                      decoration: BoxDecoration(
-                        color: _tileBg,
-                        borderRadius: BorderRadius.circular(14),
-                      ),
-                      child: Row(
-                        crossAxisAlignment: CrossAxisAlignment.start,
-                        children: [
-                          Container(
-                            width: 22,
-                            height: 22,
-                            margin: const EdgeInsets.only(top: 1),
-                            decoration: const BoxDecoration(
-                              color: Color(0xFF16A34A),
-                              shape: BoxShape.circle,
-                            ),
-                            child: const Icon(
-                              Icons.check_rounded,
-                              size: 14,
-                              color: Colors.white,
-                            ),
-                          ),
-
-                          const SizedBox(width: 12),
-
-                          Expanded(
-                            child: Column(
-                              crossAxisAlignment: CrossAxisAlignment.start,
-                              children: [
-                                Text(
-                                  item.title,
-                                  style: const TextStyle(
-                                    fontSize: 13.5,
-                                    fontWeight: FontWeight.w700,
-                                    color: _textDark,
-                                  ),
-                                ),
-
-                                const SizedBox(height: 2),
-
-                                Text(
-                                  item.subtitle,
-                                  style: const TextStyle(
-                                    fontSize: 12.5,
-                                    color: _textMuted,
-                                    height: 1.35,
-                                  ),
-                                ),
-                              ],
-                            ),
-                          ),
-                        ],
-                      ),
-                    ),
-                  );
-                }),
-              ],
+                    );
+                  }),
+                ],
+              ),
             ),
-          ),
+          ],
 
           const SizedBox(height: 18),
-        
-          SizedBox(
-            height: 50,
-            child: ElevatedButton.icon(
-              style: ElevatedButton.styleFrom(
-                backgroundColor: _primaryGreen,
-                foregroundColor: Colors.white,
-                elevation: 0,
-                disabledBackgroundColor: _primaryGreen.withValues(alpha: 0.5),
-                shape: RoundedRectangleBorder(
-                  borderRadius: BorderRadius.circular(12),
+
+          if (invitation.status == InvitationStatus.pending) ...[
+            const SizedBox(height: 18),
+
+            SizedBox(
+              height: 50,
+              child: ElevatedButton.icon(
+                style: ElevatedButton.styleFrom(
+                  backgroundColor: _primaryGreen,
+                  foregroundColor: Colors.white,
+                  elevation: 0,
+                  disabledBackgroundColor: _primaryGreen.withValues(alpha: 0.5),
+                  shape: RoundedRectangleBorder(
+                    borderRadius: BorderRadius.circular(12),
+                  ),
                 ),
-              ),
-
-              onPressed: isProcessing ? null : onAccept,
-
-              icon: isProcessing
-                  ? const SizedBox(
-                      width: 18,
-                      height: 18,
-                      child: CircularProgressIndicator(
-                        strokeWidth: 2,
-                        color: Colors.white,
-                      ),
-                    )
-                  : const Icon(Icons.check_circle_outline_rounded, size: 19),
-
-              label: Text(
-                isProcessing ? 'Memproses...' : 'Terima Undangan',
-                style: const TextStyle(
-                  fontSize: 14.5,
-                  fontWeight: FontWeight.w600,
+                onPressed: isProcessing ? null : onAccept,
+                icon: isProcessing
+                    ? const SizedBox(
+                        width: 18,
+                        height: 18,
+                        child: CircularProgressIndicator(
+                          strokeWidth: 2,
+                          color: Colors.white,
+                        ),
+                      )
+                    : const Icon(Icons.check_circle_outline_rounded, size: 19),
+                label: Text(
+                  isProcessing ? 'Memproses...' : 'Terima Undangan',
+                  style: const TextStyle(
+                    fontSize: 14.5,
+                    fontWeight: FontWeight.w600,
+                  ),
                 ),
               ),
             ),
-          ),
 
-          const SizedBox(height: 10),
-        
-          SizedBox(
-            height: 48,
-            child: OutlinedButton.icon(
-              style: OutlinedButton.styleFrom(
-                backgroundColor: Colors.white,
-                foregroundColor: _dangerRed,
-                side: const BorderSide(color: _borderColor),
-                shape: RoundedRectangleBorder(
-                  borderRadius: BorderRadius.circular(12),
+            const SizedBox(height: 10),
+
+            SizedBox(
+              height: 48,
+              child: OutlinedButton.icon(
+                style: OutlinedButton.styleFrom(
+                  backgroundColor: Colors.white,
+                  foregroundColor: _dangerRed,
+                  side: const BorderSide(color: _borderColor),
+                  shape: RoundedRectangleBorder(
+                    borderRadius: BorderRadius.circular(12),
+                  ),
+                ),
+                onPressed: isProcessing ? null : onReject,
+                icon: const Icon(Icons.close_rounded, size: 18),
+                label: const Text(
+                  'Tolak Undangan',
+                  style: TextStyle(fontSize: 14, fontWeight: FontWeight.w600),
                 ),
               ),
-
-              onPressed: isProcessing ? null : onReject,
-
-              icon: const Icon(Icons.close_rounded, size: 18),
-
-              label: const Text(
-                'Tolak Undangan',
-                style: TextStyle(fontSize: 14, fontWeight: FontWeight.w600),
-              ),
             ),
-          ),
+
+            const SizedBox(height: 14),
+          ],
 
           const SizedBox(height: 14),
-        
+
           Container(
             padding: const EdgeInsets.all(14),
             decoration: BoxDecoration(
@@ -780,59 +776,6 @@ class _InvitationDetailViewState extends State<InvitationDetailView> {
             ),
           ),
         ],
-      ),
-    );
-  }
-
-  Widget _buildAcceptButton() {
-    return SizedBox(
-      height: 50,
-      child: ElevatedButton.icon(
-        style: ElevatedButton.styleFrom(
-          backgroundColor: _primaryGreen,
-          foregroundColor: Colors.white,
-          elevation: 0,
-          shape: RoundedRectangleBorder(
-            borderRadius: BorderRadius.circular(12),
-          ),
-        ),
-        onPressed: _isProcessing ? null : _acceptInvitation,
-        icon: _isProcessing
-            ? const SizedBox(
-                width: 18,
-                height: 18,
-                child: CircularProgressIndicator(
-                  color: Colors.white,
-                  strokeWidth: 2,
-                ),
-              )
-            : const Icon(Icons.check_circle_outline_rounded, size: 19),
-        label: Text(
-          _isProcessing ? 'Memproses...' : 'Terima Undangan',
-          style: const TextStyle(fontSize: 14.5, fontWeight: FontWeight.w600),
-        ),
-      ),
-    );
-  }
-
-  Widget _buildRejectButton() {
-    return SizedBox(
-      height: 48,
-      child: OutlinedButton.icon(
-        style: OutlinedButton.styleFrom(
-          backgroundColor: Colors.white,
-          foregroundColor: _dangerRed,
-          side: const BorderSide(color: _borderColor),
-          shape: RoundedRectangleBorder(
-            borderRadius: BorderRadius.circular(12),
-          ),
-        ),
-        onPressed: _isProcessing ? null : _confirmReject,
-        icon: const Icon(Icons.close_rounded, size: 18),
-        label: const Text(
-          'Tolak Undangan',
-          style: TextStyle(fontSize: 14, fontWeight: FontWeight.w600),
-        ),
       ),
     );
   }
@@ -1046,56 +989,6 @@ class _InvitationDetailViewState extends State<InvitationDetailView> {
               fontSize: 12,
               fontWeight: FontWeight.w700,
               color: foregroundColor,
-            ),
-          ),
-        ],
-      ),
-    );
-  }
-
-  Widget _buildStatusCard(String message) {
-    return Container(
-      padding: const EdgeInsets.all(16),
-      decoration: BoxDecoration(
-        color: _tileBg,
-        borderRadius: BorderRadius.circular(14),
-        border: Border.all(color: _borderColor),
-      ),
-      child: Row(
-        children: [
-          const Icon(Icons.info_outline_rounded, color: _textMuted),
-          const SizedBox(width: 10),
-          Expanded(
-            child: Text(
-              message,
-              style: const TextStyle(color: _textMuted, fontSize: 13),
-            ),
-          ),
-        ],
-      ),
-    );
-  }
-
-  Widget _buildPrivacyNote() {
-    return Container(
-      padding: const EdgeInsets.all(14),
-      decoration: BoxDecoration(
-        color: _tileBg,
-        borderRadius: BorderRadius.circular(14),
-        border: Border.all(color: _borderColor),
-      ),
-      child: const Row(
-        crossAxisAlignment: CrossAxisAlignment.start,
-        children: [
-          Icon(Icons.lock_outline_rounded, size: 16, color: _textMuted),
-          SizedBox(width: 10),
-          Expanded(
-            child: Text(
-              'Dengan menerima undangan, Anda menyetujui '
-              'transparansi pencatatan kas bersama seluruh '
-              'anggota dan ketentuan perlindungan data '
-              'keuangan Cuanlist.',
-              style: TextStyle(fontSize: 12, color: _textMuted, height: 1.4),
             ),
           ),
         ],

@@ -22,7 +22,6 @@ void main() async {
     NotificationService.firebaseMessagingBackgroundHandler,
   );
 
-  await NotificationService.initialize();
   runApp(const MainApp());
   // FCMService().initialize(); // setelah runApp
   final user = FirebaseAuth.instance.currentUser;
@@ -30,7 +29,7 @@ void main() async {
   if (user != null) {
     final token = await user.getIdToken(true);
 
-    debugPrint('FIREBASE ID TOKEN: $token');
+    // debugPrint('FIREBASE ID TOKEN: $token');
   }
 }
 

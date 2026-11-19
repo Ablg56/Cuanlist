@@ -1,3 +1,5 @@
+import '../services/notification_service.dart';
+
 import 'dart:async';
 
 import 'package:firebase_auth/firebase_auth.dart';
@@ -24,7 +26,9 @@ class FirebaseAuthRepository implements AuthRepository {
           return AuthFailure('Format email tidak valid');
         case 'email-already-in-use':
         case 'account-exists-with-different-credential':
-          return AuthFailure('Email ini sudah terdaftar dengan metode masuk lain');
+          return AuthFailure(
+            'Email ini sudah terdaftar dengan metode masuk lain',
+          );
         case 'weak-password':
           return AuthFailure('Kata sandi terlalu lemah');
         case 'network-request-failed':
@@ -39,10 +43,7 @@ class FirebaseAuthRepository implements AuthRepository {
   }
 
   @override
-  Future<void> signIn({
-    required String email,
-    required String password,
-  }) async {
+  Future<void> signIn({required String email, required String password}) async {
     try {
       await _auth.signInWithEmailAndPassword(
         email: email.trim(),
@@ -57,9 +58,13 @@ class FirebaseAuthRepository implements AuthRepository {
             email: email.trim(),
             name: user.displayName ?? email.trim().split('@').first,
           );
+          await NotificationService.initialize();
+          await CuanlistDb().saveFCMToken(user.uid);
         }
       } catch (e, stack) {
-        debugPrint('FirebaseAuthRepository.signIn bootstrapUser gagal: $e\n$stack');
+        debugPrint(
+          'FirebaseAuthRepository.signIn bootstrapUser gagal: $e\n$stack',
+        );
       }
     } on FirebaseAuthException catch (e) {
       throw _mapException(e);
@@ -81,10 +86,18 @@ class FirebaseAuthRepository implements AuthRepository {
       try {
         final user = _auth.currentUser;
         if (user != null) {
-          await CuanlistDb().bootstrapUser(uid: user.uid, email: email.trim(), name: name);
+          await CuanlistDb().bootstrapUser(
+            uid: user.uid,
+            email: email.trim(),
+            name: name,
+          );
+          await NotificationService.initialize();
+          await CuanlistDb().saveFCMToken(user.uid);
         }
       } catch (e, stack) {
-        debugPrint('FirebaseAuthRepository.register bootstrapUser gagal: $e\n$stack');
+        debugPrint(
+          'FirebaseAuthRepository.register bootstrapUser gagal: $e\n$stack',
+        );
       }
     } on FirebaseAuthException catch (e) {
       throw _mapException(e);
@@ -119,9 +132,13 @@ class FirebaseAuthRepository implements AuthRepository {
             email: user.email ?? '',
             name: name,
           );
+          await NotificationService.initialize();
+          await CuanlistDb().saveFCMToken(user.uid);
         }
       } catch (e, stack) {
-        debugPrint('FirebaseAuthRepository.signInWithGoogle bootstrapUser gagal: $e\n$stack');
+        debugPrint(
+          'FirebaseAuthRepository.signInWithGoogle bootstrapUser gagal: $e\n$stack',
+        );
       }
     } on FirebaseAuthException catch (e) {
       // Jika signInWithCredential gagal setelah Google sukses, bersihkan sesi Google.

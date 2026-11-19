@@ -175,12 +175,12 @@ class _TransactionSearchWidgetState extends State<TransactionSearchWidget> {
                             _filterTo = tempTo;
                           });
 
-                          debugPrint('========== FILTER TRANSAKSI ==========');
-                          debugPrint('Tanggal From : ${_formatDate(tempFrom)}');
-                          debugPrint('Tanggal To   : ${_formatDate(tempTo)}');
-                          debugPrint('From Raw     : $tempFrom');
-                          debugPrint('To Raw       : $tempTo');
-                          debugPrint('======================================');
+                          // debugPrint('========== FILTER TRANSAKSI ==========');
+                          // debugPrint('Tanggal From : ${_formatDate(tempFrom)}');
+                          // debugPrint('Tanggal To   : ${_formatDate(tempTo)}');
+                          // debugPrint('From Raw     : $tempFrom');
+                          // debugPrint('To Raw       : $tempTo');
+                          // debugPrint('======================================');
 
                           widget.onDateFilter(tempFrom, tempTo);
 
