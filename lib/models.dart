@@ -23,6 +23,7 @@ class Role {
 class InvitationStatus {
   static const pending = 'pending';
   static const accepted = 'accepted';
+  static const rejected = 'rejected';
 }
 
 DateTime? _ts(dynamic v) => v is Timestamp ? v.toDate() : null;
