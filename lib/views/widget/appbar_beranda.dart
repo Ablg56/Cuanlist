@@ -5,6 +5,7 @@ import 'package:firebase_auth/firebase_auth.dart';
 import 'package:flutter/material.dart';
 
 import '../../palete/color_palet.dart';
+import '../../utils/greeting.dart';
 
 class CustomAppBar extends StatelessWidget implements PreferredSizeWidget {
   @override
@@ -66,6 +67,11 @@ class CustomAppBar extends StatelessWidget implements PreferredSizeWidget {
             child: Icon(Icons.person, size: 26, color: Colors.white70),
           ),
         );
+
+        String namaTampilan(String nama) {
+          final depan = firstName(nama);
+          return depan.isNotEmpty ? depan : nama;
+        }
         return AppBar(
           shape: Border(
             bottom: BorderSide(color: ColorsPalet.bgAppbar, width: 1.0),
@@ -106,19 +112,23 @@ class CustomAppBar extends StatelessWidget implements PreferredSizeWidget {
                   crossAxisAlignment: CrossAxisAlignment.start,
                   children: [
                     Text(
-                      'Hallo,',
+                      '${timeGreeting(DateTime.now())},',
                       style: TextStyle(
                         fontSize: 17,
                         fontWeight: FontWeight.bold,
                         color: Colors.black,
                       ),
                     ),
-                    Text(
-                      namaUser,
-                      style: const TextStyle(
-                        fontSize: 19,
-                        fontWeight: FontWeight.bold,
-                        color: Colors.black,
+                    AnimatedSwitcher(
+                      duration: const Duration(milliseconds: 250),
+                      child: Text(
+                        namaTampilan(namaUser),
+                        key: ValueKey(namaTampilan(namaUser)),
+                        style: const TextStyle(
+                          fontSize: 19,
+                          fontWeight: FontWeight.bold,
+                          color: Colors.black,
+                        ),
                       ),
                     ),
                   ],
