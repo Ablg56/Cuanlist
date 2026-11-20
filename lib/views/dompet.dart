@@ -21,7 +21,8 @@ class _DompetState extends State<Dompet> {
   String? _uid;
   Stream<List<Wallet>>? _stream;
 
-  String _filter = 'semua'; // semua | bank | ewallet | cash
+  String _filter = 'semua';
+  late Future<List<WalletMember>>? _membersFuture;
 
   @override
   void initState() {
@@ -610,6 +611,17 @@ class _WalletForm extends StatefulWidget {
 }
 
 class _WalletFormState extends State<_WalletForm> {
+  late Future<List<WalletMember>>? _membersFuture;
+
+  @override
+  void initState() {
+    super.initState();
+
+    if (widget.wallet != null) {
+      _membersFuture = _db.getWalletMembers(widget.wallet!.id);
+    }
+  }
+
   final CuanlistDb _db = CuanlistDb();
 
   void _toast(String msg) {
@@ -665,6 +677,69 @@ class _WalletFormState extends State<_WalletForm> {
             : 'Gagal menyimpan, coba lagi';
       });
     }
+  }
+
+  Widget _buildMemberList() {
+    return FutureBuilder<List<WalletMember>>(
+      future: _membersFuture,
+
+      builder: (context, snapshot) {
+        if (snapshot.connectionState == ConnectionState.waiting) {
+          return const Center(child: CircularProgressIndicator());
+        }
+
+        if (snapshot.hasError) {
+          return const Text('Gagal mengambil daftar anggota');
+        }
+
+        final members = snapshot.data ?? [];
+
+        return Column(
+          crossAxisAlignment: CrossAxisAlignment.start,
+          children: [
+            const Text(
+              'Anggota Wallet',
+              style: TextStyle(
+                fontSize: 16,
+                fontWeight: FontWeight.w800,
+                color: ColorsPalet.primaryNavy,
+              ),
+            ),
+
+            const SizedBox(height: 12),
+
+            if (members.isEmpty) const Text('Belum ada anggota'),
+
+            ...members.map((member) {
+              return ListTile(
+                contentPadding: EdgeInsets.zero,
+
+                leading: CircleAvatar(
+                  backgroundImage: member.user.photoUrl != null
+                      ? NetworkImage(member.user.photoUrl!)
+                      : null,
+                  child: member.user.photoUrl == null
+                      ? const Icon(Icons.person)
+                      : null,
+                ),
+
+                title: Text(member.user.name),
+
+                subtitle: Text(member.user.email),
+
+                trailing: Text(
+                  member.role,
+                  style: const TextStyle(
+                    fontWeight: FontWeight.w600,
+                    color: ColorsPalet.primaryNavy,
+                  ),
+                ),
+              );
+            }),
+          ],
+        );
+      },
+    );
   }
 
   @override
@@ -828,6 +903,8 @@ class _WalletFormState extends State<_WalletForm> {
                     );
                   },
                 ),
+                  const SizedBox(height: 16),
+                  _buildMemberList(),
               ],
             ],
           ],

@@ -208,6 +208,36 @@ class CuanlistDb {
     return getUserByUid(invitationDetail.invitedBy);
   }
 
+  Future<List<WalletMember>> getWalletMembers(String walletId) async {
+    // 1. Ambil dokumen wallet
+    final walletDoc = await _wallets.doc(walletId).get();
+
+    if (!walletDoc.exists) return [];
+
+    final data = walletDoc.data()!;
+
+    // 2. Ambil daftar UID anggota
+    final memberIds = List<String>.from(data['memberIds'] ?? []);
+
+    // 3. Ambil daftar role anggota
+    final members = Map<String, dynamic>.from(data['members'] ?? {});
+
+    // 4. Ambil seluruh data user secara bersamaan
+    final results = await Future.wait(
+      memberIds.map((uid) async {
+        final user = await getUserByUid(uid);
+
+        if (user == null) return null;
+
+        // 5. Gabungkan data user dengan role
+        return WalletMember(user: user, role: members[uid] ?? 'member');
+      }),
+    );
+
+    // 6. Hilangkan user yang tidak ditemukan
+    return results.whereType<WalletMember>().toList();
+  }
+
   Future<User?> getUserByUid(String uid) async {
     final doc = await _users.doc(uid).get();
 

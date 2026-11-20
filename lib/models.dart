@@ -20,6 +20,13 @@ class Role {
   static const viewer = 'viewer';
 }
 
+class WalletMember {
+  final User user;
+  final String role;
+
+  WalletMember({required this.user, required this.role});
+}
+
 class InvitationStatus {
   static const pending = 'pending';
   static const accepted = 'accepted';
@@ -108,15 +115,23 @@ class User {
   final DateTime? createdAt;
   final String email;
   final String name;
+  final String? photoUrl;
 
-  User({this.createdAt, required this.email, required this.name});
+  User({
+    this.createdAt,
+    required this.email,
+    required this.name,
+    this.photoUrl,
+  });
 
   factory User.fromDoc(DocumentSnapshot<Map<String, dynamic>> doc) {
     final data = doc.data() ?? {};
+
     return User(
       createdAt: (data['createdAt'] as Timestamp?)?.toDate(),
-      email: data['email'],
-      name: data['name'],
+      email: data['email'] ?? '',
+      name: data['name'] ?? '',
+      photoUrl: data['photoUrl'],
     );
   }
 }
