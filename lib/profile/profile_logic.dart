@@ -128,3 +128,46 @@ String? extractAvatarPathFromUrl(String? url) {
   if (idx == -1) return null;
   return url.substring(idx + marker.length);
 }
+
+/// Status pratinjau avatar.
+enum AvatarPreview { picked, existing, none }
+
+/// Menentukan pratinjau avatar yang harus ditampilkan.
+///
+/// Urutan prioritas:
+/// 1. picked bila ada foto yang baru dipilih ([hasPickedBytes] true).
+/// 2. none bila foto ditandai dihapus ([removePhoto] true).
+/// 3. existing bila masih ada foto di profil ([hasExistingPhoto] true).
+/// 4. none dalam kasus lain.
+AvatarPreview avatarPreview({
+  required bool hasPickedBytes,
+  required bool removePhoto,
+  required bool hasExistingPhoto,
+}) {
+  if (hasPickedBytes) return AvatarPreview.picked;
+  if (removePhoto) return AvatarPreview.none;
+  if (hasExistingPhoto) return AvatarPreview.existing;
+  return AvatarPreview.none;
+}
+
+/// Deteksi apakah ada perubahan profil yang perlu disimpan.
+///
+/// Mengembalikan true bila:
+/// - nama ter-trim berbeda, ATAU
+/// - status ter-trim berbeda, ATAU
+/// - ada foto baru dipilih, ATAU
+/// - foto ditandai dihapus dan masih ada foto lama.
+bool hasProfileChanges({
+  required String originalName,
+  required String newName,
+  required String originalStatus,
+  required String newStatus,
+  required bool hasPickedBytes,
+  required bool removePhoto,
+  required bool hasExistingPhoto,
+}) {
+  return originalName.trim() != newName.trim() ||
+      originalStatus.trim() != newStatus.trim() ||
+      hasPickedBytes ||
+      (removePhoto && hasExistingPhoto);
+}

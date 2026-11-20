@@ -183,100 +183,194 @@ void main() {
     });
   });
 
-  group('isProfileDirty', () {
-    test('semua tidak berubah -> false', () {
+  group('avatarPreview', () {
+    test('hasPickedBytes -> picked', () {
       expect(
-        isProfileDirty(
-          initialName: 'Budi',
-          currentName: 'Budi',
-          initialStatus: 'Personal',
-          currentStatus: 'Personal',
-          hasNewImage: false,
-          removeAvatarPending: false,
+        avatarPreview(
+          hasPickedBytes: true,
+          removePhoto: false,
+          hasExistingPhoto: true,
+        ),
+        AvatarPreview.picked,
+      );
+    });
+
+    test('removePhoto true -> none even with existing photo', () {
+      expect(
+        avatarPreview(
+          hasPickedBytes: false,
+          removePhoto: true,
+          hasExistingPhoto: true,
+        ),
+        AvatarPreview.none,
+      );
+    });
+
+    test('removePhoto true and no existing -> none', () {
+      expect(
+        avatarPreview(
+          hasPickedBytes: false,
+          removePhoto: true,
+          hasExistingPhoto: false,
+        ),
+        AvatarPreview.none,
+      );
+    });
+
+    test('hasExistingPhoto true -> existing', () {
+      expect(
+        avatarPreview(
+          hasPickedBytes: false,
+          removePhoto: false,
+          hasExistingPhoto: true,
+        ),
+        AvatarPreview.existing,
+      );
+    });
+
+    test('nothing -> none', () {
+      expect(
+        avatarPreview(
+          hasPickedBytes: false,
+          removePhoto: false,
+          hasExistingPhoto: false,
+        ),
+        AvatarPreview.none,
+      );
+    });
+  });
+
+  group('hasProfileChanges', () {
+    test('hanya nama berubah -> true', () {
+      expect(
+        hasProfileChanges(
+          originalName: 'Budi',
+          newName: 'Budi Santoso',
+          originalStatus: 'Personal',
+          newStatus: 'Personal',
+          hasPickedBytes: false,
+          removePhoto: false,
+          hasExistingPhoto: true,
+        ),
+        isTrue,
+      );
+    });
+
+    test('hanya status berubah -> true', () {
+      expect(
+        hasProfileChanges(
+          originalName: 'Budi',
+          newName: 'Budi',
+          originalStatus: 'Personal',
+          newStatus: 'Freelance',
+          hasPickedBytes: false,
+          removePhoto: false,
+          hasExistingPhoto: true,
+        ),
+        isTrue,
+      );
+    });
+
+    test('hanya foto baru -> true', () {
+      expect(
+        hasProfileChanges(
+          originalName: 'Budi',
+          newName: 'Budi',
+          originalStatus: 'Personal',
+          newStatus: 'Personal',
+          hasPickedBytes: true,
+          removePhoto: false,
+          hasExistingPhoto: true,
+        ),
+        isTrue,
+      );
+    });
+
+    test('hapus dengan foto lama ada -> true', () {
+      expect(
+        hasProfileChanges(
+          originalName: 'Budi',
+          newName: 'Budi',
+          originalStatus: 'Personal',
+          newStatus: 'Personal',
+          hasPickedBytes: false,
+          removePhoto: true,
+          hasExistingPhoto: true,
+        ),
+        isTrue,
+      );
+    });
+
+    test('hapus tanpa foto lama -> false', () {
+      expect(
+        hasProfileChanges(
+          originalName: 'Budi',
+          newName: 'Budi',
+          originalStatus: 'Personal',
+          newStatus: 'Personal',
+          hasPickedBytes: false,
+          removePhoto: true,
+          hasExistingPhoto: false,
         ),
         isFalse,
       );
     });
 
-    test('nama berubah -> true', () {
+    test('tanpa perubahan -> false', () {
       expect(
-        isProfileDirty(
-          initialName: 'Budi',
-          currentName: 'Budi Santoso',
-          initialStatus: 'Personal',
-          currentStatus: 'Personal',
-          hasNewImage: false,
-          removeAvatarPending: false,
-        ),
-        isTrue,
-      );
-    });
-
-    test('status berubah -> true', () {
-      expect(
-        isProfileDirty(
-          initialName: 'Budi',
-          currentName: 'Budi',
-          initialStatus: 'Personal',
-          currentStatus: 'Freelance',
-          hasNewImage: false,
-          removeAvatarPending: false,
-        ),
-        isTrue,
-      );
-    });
-
-    test('ada foto baru -> true', () {
-      expect(
-        isProfileDirty(
-          initialName: 'Budi',
-          currentName: 'Budi',
-          initialStatus: 'Personal',
-          currentStatus: 'Personal',
-          hasNewImage: true,
-          removeAvatarPending: false,
-        ),
-        isTrue,
-      );
-    });
-
-    test('hapus avatar pending -> true', () {
-      expect(
-        isProfileDirty(
-          initialName: 'Budi',
-          currentName: 'Budi',
-          initialStatus: 'Personal',
-          currentStatus: 'Personal',
-          hasNewImage: false,
-          removeAvatarPending: true,
-        ),
-        isTrue,
-      );
-    });
-
-    test('nama hanya berbeda spasi tepi -> false', () {
-      expect(
-        isProfileDirty(
-          initialName: 'Budi',
-          currentName: '  Budi  ',
-          initialStatus: 'Personal',
-          currentStatus: 'Personal',
-          hasNewImage: false,
-          removeAvatarPending: false,
+        hasProfileChanges(
+          originalName: 'Budi',
+          newName: 'Budi',
+          originalStatus: 'Personal',
+          newStatus: 'Personal',
+          hasPickedBytes: false,
+          removePhoto: false,
+          hasExistingPhoto: true,
         ),
         isFalse,
       );
     });
 
-    test('status hanya berbeda spasi tepi -> false', () {
+    test('nama berubah lalu kembali ke aslinya -> false', () {
       expect(
-        isProfileDirty(
-          initialName: 'Budi',
-          currentName: 'Budi',
-          initialStatus: 'Personal',
-          currentStatus: '  Personal  ',
-          hasNewImage: false,
-          removeAvatarPending: false,
+        hasProfileChanges(
+          originalName: 'Budi',
+          newName: 'Budi',
+          originalStatus: 'Personal',
+          newStatus: 'Personal',
+          hasPickedBytes: false,
+          removePhoto: false,
+          hasExistingPhoto: true,
+        ),
+        isFalse,
+      );
+    });
+
+    test('spasi di tepi diabaikan nama -> false', () {
+      expect(
+        hasProfileChanges(
+          originalName: 'Budi',
+          newName: '  Budi  ',
+          originalStatus: 'Personal',
+          newStatus: 'Personal',
+          hasPickedBytes: false,
+          removePhoto: false,
+          hasExistingPhoto: true,
+        ),
+        isFalse,
+      );
+    });
+
+    test('spasi di tepi diabaikan status -> false', () {
+      expect(
+        hasProfileChanges(
+          originalName: 'Budi',
+          newName: 'Budi',
+          originalStatus: 'Personal',
+          newStatus: '  Personal  ',
+          hasPickedBytes: false,
+          removePhoto: false,
+          hasExistingPhoto: true,
         ),
         isFalse,
       );

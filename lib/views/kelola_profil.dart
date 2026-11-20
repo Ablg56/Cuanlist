@@ -1,4 +1,5 @@
 import 'dart:io';
+import 'dart:typed_data';
 
 import 'package:flutter/material.dart';
 import 'package:image_cropper/image_cropper.dart';
@@ -29,8 +30,8 @@ class _KelolaProfilState extends State<KelolaProfil> {
   bool _loading = true;
   String? _error;
   bool _saving = false;
-  CroppedFile? _selectedImage;
-  bool _removeAvatarPending = false;
+  Uint8List? _pickedBytes;
+  bool _removePhoto = false;
 
   @override
   void initState() {
@@ -89,10 +90,16 @@ class _KelolaProfilState extends State<KelolaProfil> {
 
   bool get _adaPerubahan {
     if (_profile == null) return false;
-    return _namaController.text.trim() != _initialName!.trim() ||
-        _statusController.text.trim() != _initialStatus!.trim() ||
-        _selectedImage != null ||
-        _removeAvatarPending;
+    return hasProfileChanges(
+      originalName: _initialName!,
+      newName: _namaController.text,
+      originalStatus: _initialStatus!,
+      newStatus: _statusController.text,
+      hasPickedBytes: _pickedBytes != null,
+      removePhoto: _removePhoto,
+      hasExistingPhoto:
+          _profile?.photoUrl?.isNotEmpty ?? false,
+    );
   }
 
   Future<void> _simpanProfil() async {
@@ -105,10 +112,8 @@ class _KelolaProfilState extends State<KelolaProfil> {
       await _profileRepo.saveProfile(
         name: _namaController.text.trim(),
         status: _statusController.text.trim(),
-        newAvatarBytes: _selectedImage != null
-            ? await _selectedImage!.readAsBytes()
-            : null,
-        removeAvatar: _removeAvatarPending,
+        newAvatarBytes: _pickedBytes,
+        removeAvatar: _removePhoto,
         oldAvatarPath: _profile?.avatarPath,
         newAvatarPath: null,
       );
@@ -186,9 +191,10 @@ class _KelolaProfilState extends State<KelolaProfil> {
     );
     if (!mounted) return;
     if (cropped != null) {
+      final bytes = File(cropped.path).readAsBytesSync();
       setState(() {
-        _selectedImage = cropped;
-        _removeAvatarPending = false;
+        _pickedBytes = bytes;
+        _removePhoto = false;
       });
     }
   }
@@ -199,7 +205,7 @@ class _KelolaProfilState extends State<KelolaProfil> {
       builder: (ctx) => AlertDialog(
         title: const Text('Hapus Foto Profil?'),
         content: const Text(
-          'Foto profil Anda akan dihapus dan tidak dapat dikembalikan.',
+          'Foto profil akan dihapus setelah Anda menekan Simpan Perubahan.',
         ),
         actions: [
           TextButton(
@@ -216,41 +222,44 @@ class _KelolaProfilState extends State<KelolaProfil> {
     if (!mounted) return;
     if (konfirmasi == true) {
       setState(() {
-        _selectedImage = null;
-        _removeAvatarPending = true;
+        _removePhoto = _profile?.photoUrl?.isNotEmpty ?? false;
+        _pickedBytes = null;
       });
     }
   }
 
   Widget _buildAvatar() {
     final profilePhotoUrl = _profile?.photoUrl;
-    final selectedImage = _selectedImage;
-    final showDelete =
-        (profilePhotoUrl != null && profilePhotoUrl.isNotEmpty) ||
-        selectedImage != null ||
-        _removeAvatarPending;
+    final hasExistingPhoto = profilePhotoUrl != null && profilePhotoUrl.isNotEmpty;
+
+    final preview = avatarPreview(
+      hasPickedBytes: _pickedBytes != null,
+      removePhoto: _removePhoto,
+      hasExistingPhoto: hasExistingPhoto,
+    );
 
     Widget avatarChild;
-    if (selectedImage != null) {
-      avatarChild = Image.file(
-        File(selectedImage.path),
-        width: 96,
-        height: 96,
-        fit: BoxFit.cover,
-      );
-    } else if (profilePhotoUrl != null && profilePhotoUrl.isNotEmpty) {
-      avatarChild = Image.network(
-        profilePhotoUrl,
-        width: 96,
-        height: 96,
-        fit: BoxFit.cover,
-      );
-    } else {
-      avatarChild = const Icon(
-        Icons.person,
-        size: 55,
-        color: ColorsPalet.primaryTeal,
-      );
+    switch (preview) {
+      case AvatarPreview.picked:
+        avatarChild = Image.memory(
+          _pickedBytes!,
+          width: 96,
+          height: 96,
+          fit: BoxFit.cover,
+        );
+      case AvatarPreview.existing:
+        avatarChild = Image.network(
+          profilePhotoUrl!,
+          width: 96,
+          height: 96,
+          fit: BoxFit.cover,
+        );
+      case AvatarPreview.none:
+        avatarChild = const Icon(
+          Icons.person,
+          size: 55,
+          color: ColorsPalet.primaryTeal,
+        );
     }
 
     return Stack(
@@ -278,7 +287,7 @@ class _KelolaProfilState extends State<KelolaProfil> {
             ),
           ),
         ),
-        if (showDelete)
+        if (preview != AvatarPreview.none)
           Positioned(
             left: -6,
             bottom: -6,
