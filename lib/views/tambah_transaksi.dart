@@ -22,10 +22,6 @@ class TambahTransaksi extends StatefulWidget {
 }
 
 class _TambahTransaksiState extends State<TambahTransaksi> {
-  static const _bg = Color(0xFFF4F5FC);
-  static const _line = Color(0xFFE6E8F0);
-  static const _ink = Color(0xFF172033);
-  static const _green = Color(0xFF136F4E);
   static const _quick = [50000, 100000, 250000, 500000];
 
   final _db = CuanlistDb();
@@ -88,7 +84,7 @@ class _TambahTransaksiState extends State<TambahTransaksi> {
 
   Color get _accent => switch (_type) {
     TxType.expense => const Color(0xFFE5384F),
-    TxType.income => _green,
+    TxType.income => ColorsPalet.labelBg,
     _ => const Color(0xFF3B5BDB),
   };
 
@@ -124,23 +120,6 @@ class _TambahTransaksiState extends State<TambahTransaksi> {
     WalletType.ewallet => Icons.account_balance_wallet_outlined,
     _ => Icons.payments_outlined,
   };
-
-  IconData _catIcon(CuanCategory c) {
-    final n = c.name.toLowerCase();
-    if (n.contains('makan') || n.contains('minum')) return Icons.restaurant;
-    if (n.contains('transport')) return Icons.directions_car_outlined;
-    if (n.contains('belanja')) return Icons.shopping_bag_outlined;
-    if (n.contains('tagihan') ||
-        n.contains('utilitas') ||
-        n.contains('listrik')) {
-      return Icons.bolt;
-    }
-    if (n.contains('kesehatan')) return Icons.medical_services_outlined;
-    if (n.contains('hibur')) return Icons.movie_outlined;
-    if (n.contains('gaji') || n.contains('uang saku'))
-      return Icons.payments_outlined;
-    return Icons.sell_outlined;
-  }
 
   void _toast(String msg) {
     ScaffoldMessenger.of(context)
@@ -200,7 +179,7 @@ class _TambahTransaksiState extends State<TambahTransaksi> {
                   style: TextStyle(
                     fontSize: 17,
                     fontWeight: FontWeight.w800,
-                    color: _ink,
+                    color: ColorsPalet.iconProfilBlue,
                   ),
                 ),
               ),
@@ -230,7 +209,10 @@ class _TambahTransaksiState extends State<TambahTransaksi> {
                       ),
                       subtitle: Text('Tersedia: Rp ${_fmt(w.balance)}'),
                       trailing: w.id == selected
-                          ? const Icon(Icons.check_circle, color: _green)
+                          ? const Icon(
+                              Icons.check_circle,
+                              color: ColorsPalet.labelBg,
+                            )
                           : null,
                       onTap: () => Navigator.pop(ctx, w.id),
                     ),
@@ -242,46 +224,6 @@ class _TambahTransaksiState extends State<TambahTransaksi> {
         ),
       ),
     );
-  }
-
-  Future<void> _addCategory() async {
-    final uid = _uid;
-    if (uid == null) return;
-    final c = TextEditingController();
-    final name = await showDialog<String>(
-      context: context,
-      builder: (ctx) => AlertDialog(
-        title: const Text('Kategori Baru'),
-        content: TextField(
-          controller: c,
-          autofocus: true,
-          maxLength: 30, // sesuai ERD: KATEGORI CHAR(30)
-          textCapitalization: TextCapitalization.words,
-          decoration: const InputDecoration(hintText: 'Contoh: Kos'),
-        ),
-        actions: [
-          TextButton(
-            onPressed: () => Navigator.pop(ctx),
-            child: const Text('Batal'),
-          ),
-          FilledButton(
-            onPressed: () => Navigator.pop(ctx, c.text.trim()),
-            child: const Text('Simpan'),
-          ),
-        ],
-      ),
-    );
-    if (name == null || name.isEmpty) return;
-    try {
-      final id = await _db.addCategory(
-        uid,
-        CuanCategory(id: '', name: name, type: _type),
-      );
-      if (mounted)
-        setState(() => _cat = CuanCategory(id: id, name: name, type: _type));
-    } catch (_) {
-      _toast('Gagal menambah kategori');
-    }
   }
 
   Future<void> _pickDate() async {
@@ -406,7 +348,7 @@ class _TambahTransaksiState extends State<TambahTransaksi> {
   @override
   Widget build(BuildContext context) {
     return Scaffold(
-      backgroundColor: _bg,
+      backgroundColor: ColorsPalet.backgroundLight,
       appBar: AppBar(
         backgroundColor: Colors.white,
         surfaceTintColor: Colors.transparent,
@@ -418,12 +360,12 @@ class _TambahTransaksiState extends State<TambahTransaksi> {
           style: TextStyle(
             fontSize: 18,
             fontWeight: FontWeight.w800,
-            color: _ink,
+            color: ColorsPalet.iconProfilBlue,
           ),
         ),
         bottom: const PreferredSize(
           preferredSize: Size.fromHeight(1),
-          child: Divider(height: 1, color: _line),
+          child: Divider(height: 1, color: ColorsPalet.bgIconProfilBlue),
         ),
       ),
       body: Column(
@@ -493,7 +435,9 @@ class _TambahTransaksiState extends State<TambahTransaksi> {
             padding: const EdgeInsets.fromLTRB(16, 12, 16, 12),
             decoration: const BoxDecoration(
               color: Colors.white,
-              border: Border(top: BorderSide(color: _line)),
+              border: Border(
+                top: BorderSide(color: ColorsPalet.bgIconProfilBlue),
+              ),
             ),
             child: SafeArea(
               top: false,
@@ -503,7 +447,7 @@ class _TambahTransaksiState extends State<TambahTransaksi> {
                 child: FilledButton.icon(
                   onPressed: (_saving || _insufficient) ? null : _save,
                   style: FilledButton.styleFrom(
-                    backgroundColor: _green,
+                    backgroundColor: ColorsPalet.labelBg,
                     shape: RoundedRectangleBorder(
                       borderRadius: BorderRadius.circular(12),
                     ),
@@ -546,7 +490,7 @@ class _TambahTransaksiState extends State<TambahTransaksi> {
     decoration: BoxDecoration(
       color: Colors.white,
       borderRadius: BorderRadius.circular(16),
-      border: Border.all(color: _line),
+      border: Border.all(color: ColorsPalet.bgIconProfilBlue),
       boxShadow: const [
         BoxShadow(
           color: Color(0x0A172033),
@@ -569,7 +513,7 @@ class _TambahTransaksiState extends State<TambahTransaksi> {
       decoration: BoxDecoration(
         color: const Color(0xFFE9EDFB),
         borderRadius: BorderRadius.circular(14),
-        border: Border.all(color: _line),
+        border: Border.all(color: ColorsPalet.bgIconProfilBlue),
       ),
       child: Row(
         children: [
@@ -611,7 +555,9 @@ class _TambahTransaksiState extends State<TambahTransaksi> {
                           fontWeight: _type == t
                               ? FontWeight.w700
                               : FontWeight.w600,
-                          color: _type == t ? _accent : _ink,
+                          color: _type == t
+                              ? _accent
+                              : ColorsPalet.iconProfilBlue,
                         ),
                       ),
                     ],
@@ -685,7 +631,7 @@ class _TambahTransaksiState extends State<TambahTransaksi> {
                   style: const TextStyle(
                     fontSize: 36,
                     fontWeight: FontWeight.w800,
-                    color: _ink,
+                    color: ColorsPalet.iconProfilBlue,
                   ),
                   decoration: const InputDecoration(
                     border: InputBorder.none,
@@ -759,7 +705,7 @@ class _TambahTransaksiState extends State<TambahTransaksi> {
           style: const TextStyle(
             fontSize: 13,
             fontWeight: FontWeight.w700,
-            color: _ink,
+            color: ColorsPalet.iconProfilBlue,
           ),
         ),
       ),
@@ -786,7 +732,11 @@ class _TambahTransaksiState extends State<TambahTransaksi> {
             decoration: BoxDecoration(
               color: Colors.white,
               borderRadius: BorderRadius.circular(14),
-              border: Border.all(color: hasError ? ColorsPalet.error : _line),
+              border: Border.all(
+                color: hasError
+                    ? ColorsPalet.error
+                    : ColorsPalet.bgIconProfilBlue,
+              ),
             ),
             child: Row(
               children: [
@@ -823,7 +773,7 @@ class _TambahTransaksiState extends State<TambahTransaksi> {
                               style: const TextStyle(
                                 fontSize: 15,
                                 fontWeight: FontWeight.w700,
-                                color: _ink,
+                                color: ColorsPalet.iconProfilBlue,
                               ),
                             ),
                             const SizedBox(height: 2),
@@ -903,7 +853,7 @@ class _TambahTransaksiState extends State<TambahTransaksi> {
             );
           },
         ),
-        const SizedBox(height: 10),
+        // const SizedBox(height: 10),
         // GestureDetector(
         //   onTap: _addCategory,
         //   child: CustomPaint(
@@ -944,7 +894,10 @@ class _TambahTransaksiState extends State<TambahTransaksi> {
         decoration: BoxDecoration(
           color: on ? _accent.withValues(alpha: 0.06) : Colors.white,
           borderRadius: BorderRadius.circular(14),
-          border: Border.all(color: on ? _accent : _line, width: on ? 1.6 : 1),
+          border: Border.all(
+            color: on ? _accent : ColorsPalet.bgIconProfilBlue,
+            width: on ? 1.6 : 1,
+          ),
         ),
         child: Column(
           mainAxisAlignment: MainAxisAlignment.center,
@@ -959,7 +912,7 @@ class _TambahTransaksiState extends State<TambahTransaksi> {
                 shape: BoxShape.circle,
               ),
               child: Icon(
-                _catIcon(c),
+                ikonDari(c.icon),
                 size: 19,
                 color: on ? _accent : const Color(0xFF3D4A5C),
               ),
@@ -974,7 +927,7 @@ class _TambahTransaksiState extends State<TambahTransaksi> {
                 fontSize: 12,
                 height: 1.2,
                 fontWeight: on ? FontWeight.w700 : FontWeight.w500,
-                color: _ink,
+                color: ColorsPalet.iconProfilBlue,
               ),
             ),
           ],
@@ -991,7 +944,7 @@ class _TambahTransaksiState extends State<TambahTransaksi> {
       decoration: BoxDecoration(
         color: Colors.white,
         borderRadius: BorderRadius.circular(14),
-        border: Border.all(color: _line),
+        border: Border.all(color: ColorsPalet.bgIconProfilBlue),
       ),
       child: Row(
         children: [
@@ -1007,7 +960,7 @@ class _TambahTransaksiState extends State<TambahTransaksi> {
               style: const TextStyle(
                 fontSize: 15,
                 fontWeight: FontWeight.w700,
-                color: _ink,
+                color: ColorsPalet.iconProfilBlue,
               ),
             ),
           ),
@@ -1041,7 +994,7 @@ class _TambahTransaksiState extends State<TambahTransaksi> {
       contentPadding: const EdgeInsets.all(14),
       enabledBorder: OutlineInputBorder(
         borderRadius: BorderRadius.circular(14),
-        borderSide: const BorderSide(color: _line),
+        borderSide: const BorderSide(color: ColorsPalet.bgIconProfilBlue),
       ),
       focusedBorder: OutlineInputBorder(
         borderRadius: BorderRadius.circular(14),
