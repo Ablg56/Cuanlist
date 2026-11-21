@@ -232,13 +232,17 @@ class _KelolaKategoriState extends State<KelolaKategori> {
     return Scaffold(
       backgroundColor: ColorsPalet.backgroundLight,
       appBar: AppBar(
+        backgroundColor: ColorsPalet.backgroundLight,
+        elevation: 0,
+        scrolledUnderElevation: 0,
+        iconTheme: const IconThemeData(color: ColorsPalet.primaryNavy),
         title: const Text(
           'Kelola Kategori',
-          style: TextStyle(fontWeight: FontWeight.bold),
+          style: TextStyle(
+            color: ColorsPalet.primaryNavy,
+            fontWeight: FontWeight.w800,
+          ),
         ),
-        backgroundColor: ColorsPalet.primaryNavy,
-        foregroundColor: Colors.white,
-        elevation: 0,
       ),
       body: Column(
         children: [
