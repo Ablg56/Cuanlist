@@ -10,10 +10,12 @@ class CategorySpendingList extends StatelessWidget {
     super.key,
     required this.rows,
     required this.categoryCount,
+    this.iconFor,
   });
 
   final List<CategoryRow> rows;
   final int categoryCount;
+  final IconData? Function(String namaKategori)? iconFor;
 
   @override
   Widget build(BuildContext context) {
@@ -65,19 +67,14 @@ class CategorySpendingList extends StatelessWidget {
           if (rows.isEmpty)
             Text(
               'Belum ada pengeluaran bulan ini.',
-              style: TextStyle(
-                fontSize: 13,
-                color: ColorsPalet.textSecondary,
-              ),
+              style: TextStyle(fontSize: 13, color: ColorsPalet.textSecondary),
             )
           else
             Column(
               children: List.generate(rows.length, (i) {
                 final row = rows[i];
                 final warna = colorForIndex(i);
-                final pct = totalExpense == 0
-                    ? 0.0
-                    : row.amount / totalExpense;
+                final pct = totalExpense == 0 ? 0.0 : row.amount / totalExpense;
                 return Padding(
                   padding: const EdgeInsets.only(bottom: 20),
                   child: Column(
@@ -94,7 +91,10 @@ class CategorySpendingList extends StatelessWidget {
                               borderRadius: BorderRadius.circular(12),
                             ),
                             child: Icon(
-                              row.isOther ? Icons.more_horiz : iconForCategory(row.name),
+                              row.isOther
+                                  ? Icons.more_horiz
+                                  : (iconFor?.call(row.name) ??
+                                        iconForCategory(row.name)),
                               color: warna,
                               size: 20,
                             ),
