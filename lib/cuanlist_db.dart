@@ -64,27 +64,36 @@ class CuanlistDb {
     String? name,
   }) async {
     final userRef = _users.doc(uid);
-    if ((await userRef.get()).exists) return; // idempoten
+    final snap = await userRef.get();
+
+    // Dianggap sudah di-bootstrap hanya kalau field createdAt ada.
+    // Dokumen yang baru berisi fcmToken (dari saveFCMToken) belum dihitung.
+    if (snap.exists && snap.data()?['createdAt'] != null) return;
 
     final batch = _db.batch();
-    batch.set(userRef, {
-      'name': name ?? email.split('@').first,
-      'email': email.toLowerCase(),
-      'createdAt': FieldValue.serverTimestamp(),
-    });
+    batch.set(
+      userRef,
+      {
+        'name': name ?? email.split('@').first,
+        'email': email.toLowerCase(),
+        'createdAt': FieldValue.serverTimestamp(),
+      },
+      SetOptions(merge: true), // jangan menimpa fcmToken yang sudah ada
+    );
 
     batch.set(_wallets.doc(), _walletMap(uid, 'Tunai', WalletType.cash, 0));
 
-    const defaults = <(String, String)>[
-      ('Makanan', TxType.expense),
-      ('Transportasi', TxType.expense),
-      ('Tagihan', TxType.expense),
-      ('Hiburan', TxType.expense),
-      ('Uang saku', TxType.income),
-      ('Gaji', TxType.income),
+    // (nama, jenis, kunci ikon). Kunci harus ada di kIkonKategori.
+    const defaults = <(String, String, String)>[
+      ('Makanan', TxType.expense, 'restaurant'),
+      ('Transportasi', TxType.expense, 'car'),
+      ('Tagihan', TxType.expense, 'bolt'),
+      ('Hiburan', TxType.expense, 'shopping'),
+      ('Uang saku', TxType.income, 'payments'),
+      ('Gaji', TxType.income, 'work'),
     ];
-    for (final (n, t) in defaults) {
-      batch.set(_cats(uid).doc(), {'name': n, 'type': t, 'icon': null});
+    for (final (n, t, i) in defaults) {
+      batch.set(_cats(uid).doc(), {'name': n, 'type': t, 'icon': i});
     }
     await batch.commit();
   }
