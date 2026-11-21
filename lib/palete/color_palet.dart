@@ -99,6 +99,7 @@ const kIkonKategori = <String, IconData>{
   'savings': Icons.savings_outlined,
   'other': Icons.sell_outlined,
 };
+const IconData kIkonTransfer = Icons.swap_horiz;
 
 IconData ikonDari(String? key) => kIkonKategori[key] ?? Icons.sell_outlined;
 

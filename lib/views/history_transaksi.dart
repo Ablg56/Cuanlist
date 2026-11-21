@@ -11,6 +11,8 @@ import 'widget/transaction_search.dart';
 import 'widget/select_wallet.dart';
 import 'widget/transaction_date_group.dart';
 
+import 'dart:async';
+
 class HistoryTransaksi extends StatefulWidget {
   const HistoryTransaksi({super.key});
 
@@ -27,9 +29,25 @@ class _HistoryTransaksiState extends State<HistoryTransaksi> {
   int _selectedAlur = 0;
   String? _selectedWalletId;
 
+  StreamSubscription<List<CuanCategory>>? _catSub;
+  Map<String, String?> _iconByCat = {}; // id kategori -> kunci ikon
+
   @override
   void initState() {
     super.initState();
+    final uid = userId;
+    if (uid != null) {
+      _catSub = CuanlistDb().watchCategories(uid).listen((list) {
+        if (!mounted) return;
+        setState(() => _iconByCat = {for (final c in list) c.id: c.icon});
+      });
+    }
+  }
+
+  @override
+  void dispose() {
+    _catSub?.cancel();
+    super.dispose();
   }
 
   // Stream<QuerySnapshot<Map<String, dynamic>>> _getTransactionStream() {
@@ -148,6 +166,8 @@ class _HistoryTransaksiState extends State<HistoryTransaksi> {
                                   tx.toHistoryMap(
                                     walletName:
                                         walletById[tx.walletId]?.name ?? '-',
+                                    categoryIcon:
+                                        _iconByCat[tx.categoryId], // baru
                                   ),
                                 );
                               }).toList();
