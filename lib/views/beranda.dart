@@ -35,7 +35,7 @@ class _BerandaState extends State<Beranda> {
     super.initState();
 
     _muatUlang();
-    // _initializeFCM();
+    _initializeFCM();
     // WidgetsBinding.instance.addPostFrameCallback((_) {
     // _initializeFCM();
     // });
@@ -47,9 +47,9 @@ class _BerandaState extends State<Beranda> {
 
       if (user == null) return;
 
-      // await NotificationService.initialize();
+      await NotificationService.initialize();
 
-      // await NotificationService.getFCMToken(uid: user.uid);
+      await NotificationService.getFCMToken(uid: user.uid);
 
       debugPrint('FCM Beranda berhasil diinisialisasi');
     } catch (e, stack) {
