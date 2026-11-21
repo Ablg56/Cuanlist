@@ -21,10 +21,11 @@ class Role {
 }
 
 class WalletMember {
+  final String uid;
   final User user;
   final String role;
 
-  WalletMember({required this.user, required this.role});
+  WalletMember({required this.uid, required this.user, required this.role});
 }
 
 class InvitationStatus {

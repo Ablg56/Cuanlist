@@ -230,7 +230,11 @@ class CuanlistDb {
         if (user == null) return null;
 
         // 5. Gabungkan data user dengan role
-        return WalletMember(user: user, role: members[uid] ?? 'member');
+        return WalletMember(
+          uid: uid,
+          user: user,
+          role: members[uid] ?? 'editor',
+        );
       }),
     );
 
@@ -1124,12 +1128,43 @@ class CuanlistDb {
   Future<void> rejectInvitation(String invitationId) =>
       _invites.doc(invitationId).update({'status': InvitationStatus.rejected});
 
-  /// Hanya pemilik.
-  Future<void> removeMember(String walletId, String memberUid) =>
-      _wallets.doc(walletId).update({
+  Future<void> removeMember({
+    required String walletId,
+    required String ownerUid,
+    required String memberUid,
+  }) async {
+    final walletRef = _wallets.doc(walletId);
+
+    await _db.runTransaction((transaction) async {
+      final snapshot = await transaction.get(walletRef);
+
+      if (!snapshot.exists) {
+        throw StateError('Dompet tidak ditemukan');
+      }
+
+      final data = snapshot.data()!;
+
+      if (data['ownerId'] != ownerUid) {
+        throw StateError('Hanya pemilik dompet yang dapat menghapus anggota');
+      }
+
+      if (memberUid == data['ownerId']) {
+        throw StateError('Pemilik dompet tidak dapat dihapus');
+      }
+
+      final memberIds = List<String>.from(data['memberIds'] ?? []);
+
+      if (!memberIds.contains(memberUid)) {
+        throw StateError('Anggota tidak ditemukan');
+      }
+
+      transaction.update(walletRef, {
         'memberIds': FieldValue.arrayRemove([memberUid]),
         'members.$memberUid': FieldValue.delete(),
+        'updatedAt': FieldValue.serverTimestamp(),
       });
+    });
+  }
 
   /// Hanya pemilik.
   Future<void> changeRole(String walletId, String memberUid, String role) =>

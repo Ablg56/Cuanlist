@@ -652,6 +652,57 @@ class _WalletFormState extends State<_WalletForm> {
     super.dispose();
   }
 
+  Future<void> _confirmRemoveMember(WalletMember member) async {
+    // Owner tidak boleh dihapus.
+    if (member.role == Role.owner) return;
+
+    final confirm = await showDialog<bool>(
+      context: context,
+      builder: (ctx) => AlertDialog(
+        title: const Text('Hapus Anggota?'),
+        content: Text(
+          'Apakah Anda yakin ingin mengeluarkan '
+          '${member.user.name} dari dompet ini?',
+        ),
+        actions: [
+          TextButton(
+            onPressed: () => Navigator.pop(ctx, false),
+            child: const Text('Batal'),
+          ),
+          TextButton(
+            onPressed: () => Navigator.pop(ctx, true),
+            child: const Text(
+              'Hapus',
+              style: TextStyle(color: ColorsPalet.danger),
+            ),
+          ),
+        ],
+      ),
+    );
+
+    if (confirm != true) return;
+
+    try {
+      await _db.removeMember(
+        walletId: widget.wallet!.id,
+        ownerUid: widget.uid,
+        memberUid: member.uid,
+      );
+
+      if (!mounted) return;
+
+      setState(() {
+        _membersFuture = _db.getWalletMembers(widget.wallet!.id);
+      });
+
+      _toast('Anggota berhasil dihapus');
+    } catch (e) {
+      if (mounted) {
+        _toast('Gagal menghapus anggota: $e');
+      }
+    }
+  }
+
   Future<void> _submit() async {
     final name = _name.text.trim();
     if (name.isEmpty) {
@@ -711,6 +762,8 @@ class _WalletFormState extends State<_WalletForm> {
             if (members.isEmpty) const Text('Belum ada anggota'),
 
             ...members.map((member) {
+              final isOwner = member.role == Role.owner;
+
               return ListTile(
                 contentPadding: EdgeInsets.zero,
 
@@ -724,15 +777,49 @@ class _WalletFormState extends State<_WalletForm> {
                 ),
 
                 title: Text(member.user.name),
-
                 subtitle: Text(member.user.email),
 
-                trailing: Text(
-                  member.role,
-                  style: const TextStyle(
-                    fontWeight: FontWeight.w600,
-                    color: ColorsPalet.primaryNavy,
-                  ),
+                trailing: Row(
+                  mainAxisSize: MainAxisSize.min,
+                  children: [
+                    Container(
+                      padding: const EdgeInsets.symmetric(
+                        horizontal: 10,
+                        vertical: 5,
+                      ),
+                      decoration: BoxDecoration(
+                        color: member.role == Role.owner
+                            ? ColorsPalet.mintGreen
+                            : member.role == Role.editor
+                            ? ColorsPalet.bgIconProfilBlue
+                            : ColorsPalet.bgIconProfilGreen,
+                        borderRadius: BorderRadius.circular(20),
+                      ),
+                      child: Text(
+                        switch (member.role) {
+                          Role.owner => 'Owner',
+                          Role.editor => 'Editor',
+                          Role.viewer => 'Viewer',
+                          _ => member.role,
+                        },
+                        style: const TextStyle(
+                          fontSize: 11,
+                          fontWeight: FontWeight.w700,
+                          color: ColorsPalet.primaryNavy,
+                        ),
+                      ),
+                    ),
+
+                    if (!isOwner)
+                      IconButton(
+                        tooltip: 'Hapus anggota',
+                        onPressed: () => _confirmRemoveMember(member),
+                        icon: const Icon(
+                          Icons.delete_outline,
+                          color: ColorsPalet.danger,
+                        ),
+                      ),
+                  ],
                 ),
               );
             }),
@@ -887,7 +974,7 @@ class _WalletFormState extends State<_WalletForm> {
               if (_isCollab) ...[
                 const SizedBox(height: 12),
                 ColabPage(
-                  onInvite: (email) async {
+                  onInvite: (email, role) async {
                     final currentUser = FirebaseAuth.instance.currentUser;
 
                     if (currentUser == null) {
@@ -899,12 +986,20 @@ class _WalletFormState extends State<_WalletForm> {
                       selfEmail: currentUser.email ?? '',
                       wallet: widget.wallet!,
                       email: email,
-                      role: Role.editor,
+                      role: role,
                     );
+
+                    if (mounted) {
+                      setState(() {
+                        _membersFuture = _db.getWalletMembers(
+                          widget.wallet!.id,
+                        );
+                      });
+                    }
                   },
                 ),
-                  const SizedBox(height: 16),
-                  _buildMemberList(),
+                const SizedBox(height: 16),
+                _buildMemberList(),
               ],
             ],
           ],
