@@ -14,6 +14,14 @@
       },
       "oauth_client": [
         {
+          "client_id": "287686845871-0b2uhodjcuc1qaddd2vlpsffl58rnkr8.apps.googleusercontent.com",
+          "client_type": 1,
+          "android_info": {
+            "package_name": "com.example.cuanlist",
+            "certificate_hash": "ec5045b6e4e30e76ba330a3e5a3875978d6c155e"
+          }
+        },
+        {
           "client_id": "287686845871-fcogvscjvnbe6s3sd7m5864a4mnvhu0h.apps.googleusercontent.com",
           "client_type": 1,
           "android_info": {
@@ -22,11 +30,27 @@
           }
         },
         {
+          "client_id": "287686845871-hsteqourkiq79nr7b0bu7f7hhs79sudb.apps.googleusercontent.com",
+          "client_type": 1,
+          "android_info": {
+            "package_name": "com.example.cuanlist",
+            "certificate_hash": "201987d611c2445ea8294a6fce5c130484ed1dad"
+          }
+        },
+        {
           "client_id": "287686845871-vgi31hiqlpeptc6fnse15cu1pag8hudd.apps.googleusercontent.com",
           "client_type": 1,
           "android_info": {
             "package_name": "com.example.cuanlist",
             "certificate_hash": "33e499448f21e875ac21fab16e70d44972655fa1"
+          }
+        },
+        {
+          "client_id": "287686845871-vjv52veftc9omlt67e63psvrtg09glfi.apps.googleusercontent.com",
+          "client_type": 1,
+          "android_info": {
+            "package_name": "com.example.cuanlist",
+            "certificate_hash": "e831d7e4b2d67f2ab400cc58b6024e94574e4f7f"
           }
         },
         {

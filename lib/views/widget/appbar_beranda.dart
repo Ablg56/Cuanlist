@@ -1,12 +1,13 @@
+import 'package:go_router/go_router.dart';
 import 'package:cloud_firestore/cloud_firestore.dart';
 import 'package:firebase_auth/firebase_auth.dart';
 
 import 'package:flutter/material.dart';
 
 import '../../palete/color_palet.dart';
+import '../../utils/greeting.dart';
 
 class CustomAppBar extends StatelessWidget implements PreferredSizeWidget {
-
   @override
   Widget build(BuildContext context) {
     final user = FirebaseAuth.instance.currentUser;
@@ -54,14 +55,28 @@ class CustomAppBar extends StatelessWidget implements PreferredSizeWidget {
         final firestorePhoto = data?['photoUrl'] is String
             ? (data!['photoUrl'] as String).trim()
             : null;
-        final imageUrl = (firestorePhoto != null && firestorePhoto.isNotEmpty)
+        final String? imageUrl =
+            (firestorePhoto != null && firestorePhoto.isNotEmpty)
             ? firestorePhoto
-            : (user.photoURL ?? 'https://via.placeholder.com/150');
+            : ((user.photoURL?.trim().isNotEmpty ?? false)
+                  ? user.photoURL!.trim()
+                  : null);
+        Widget ikonProfil() => const ColoredBox(
+          color: Color(0xFF2B3A55),
+          child: Center(
+            child: Icon(Icons.person, size: 26, color: Colors.white70),
+          ),
+        );
+
+        String namaTampilan(String nama) {
+          final depan = firstName(nama);
+          return depan.isNotEmpty ? depan : nama;
+        }
         return AppBar(
           shape: Border(
             bottom: BorderSide(color: ColorsPalet.bgAppbar, width: 1.0),
           ),
-          backgroundColor: const Color.fromARGB(255, 250, 248, 255),
+          backgroundColor: ColorsPalet.backgroundLight,
           surfaceTintColor: Colors.transparent,
           scrolledUnderElevation: 0,
           elevation: 0,
@@ -75,9 +90,21 @@ class CustomAppBar extends StatelessWidget implements PreferredSizeWidget {
                 CircleAvatar(
                   radius: 27,
                   backgroundColor: const Color.fromARGB(255, 88, 88, 88),
-                  child: CircleAvatar(
-                    radius: 24,
-                    backgroundImage: NetworkImage(imageUrl),
+                  child: ClipOval(
+                    child: SizedBox(
+                      width: 48,
+                      height: 48,
+                      child: imageUrl == null
+                          ? ikonProfil()
+                          : Image.network(
+                              imageUrl,
+                              fit: BoxFit.cover,
+                              errorBuilder: (context, error, stack) =>
+                                  ikonProfil(),
+                              loadingBuilder: (context, child, progress) =>
+                                  progress == null ? child : ikonProfil(),
+                            ),
+                    ),
                   ),
                 ),
                 SizedBox(width: 15),
@@ -85,19 +112,23 @@ class CustomAppBar extends StatelessWidget implements PreferredSizeWidget {
                   crossAxisAlignment: CrossAxisAlignment.start,
                   children: [
                     Text(
-                      'Hallo,',
+                      '${timeGreeting(DateTime.now())},',
                       style: TextStyle(
                         fontSize: 17,
                         fontWeight: FontWeight.bold,
                         color: Colors.black,
                       ),
                     ),
-                    Text(
-                      namaUser,
-                      style: const TextStyle(
-                        fontSize: 19,
-                        fontWeight: FontWeight.bold,
-                        color: Colors.black,
+                    AnimatedSwitcher(
+                      duration: const Duration(milliseconds: 250),
+                      child: Text(
+                        namaTampilan(namaUser),
+                        key: ValueKey(namaTampilan(namaUser)),
+                        style: const TextStyle(
+                          fontSize: 19,
+                          fontWeight: FontWeight.bold,
+                          color: Colors.black,
+                        ),
                       ),
                     ),
                   ],
@@ -105,6 +136,7 @@ class CustomAppBar extends StatelessWidget implements PreferredSizeWidget {
                 const Spacer(),
                 InkWell(
                   onTap: () {
+                    context.push('/notification');
                   },
                   child: Icon(
                     Icons.notifications_outlined,

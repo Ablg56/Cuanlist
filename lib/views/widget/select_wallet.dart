@@ -2,10 +2,13 @@ import 'package:flutter/material.dart';
 import 'package:cloud_firestore/cloud_firestore.dart';
 import 'package:firebase_auth/firebase_auth.dart';
 
+import '../../cuanlist_db.dart';
+import '../../utils/transaksi_helper.dart';
 import '../../palete/color_palet.dart';
 
 class PilihBankWidget extends StatefulWidget {
-  final Function(String?, String?) onWalletSelected;
+  final void Function(String? walletId, String? walletName) onWalletSelected;
+
   const PilihBankWidget({super.key, required this.onWalletSelected});
 
   @override
@@ -14,24 +17,15 @@ class PilihBankWidget extends StatefulWidget {
 
 class _PilihBankWidgetState extends State<PilihBankWidget> {
   String? _selectedBankId;
+  IconData? _walletIcon = Icons.account_balance_wallet;
 
-  Stream<QuerySnapshot<Map<String, dynamic>>> _getBankStream() {
-    final userId = FirebaseAuth.instance.currentUser?.uid;
-
-    if (userId == null) {
-      return const Stream.empty();
-    }
-
-    return FirebaseFirestore.instance
-        .collection('wallets')
-        .where('memberIds', arrayContains: userId)
-        .snapshots();
-  }
+  final _db = CuanlistDb();
+  final userId = FirebaseAuth.instance.currentUser?.uid ?? '';
 
   @override
   Widget build(BuildContext context) {
     return StreamBuilder<QuerySnapshot<Map<String, dynamic>>>(
-      stream: _getBankStream(),
+      stream: _db.getBankStream(userId),
       builder: (context, snapshot) {
         if (snapshot.connectionState == ConnectionState.waiting) {
           return const Center(child: CircularProgressIndicator());
@@ -60,10 +54,9 @@ class _PilihBankWidgetState extends State<PilihBankWidget> {
             key: ValueKey(selectedId),
             initialSelection: selectedId,
             expandedInsets: EdgeInsets.zero,
-            leadingIcon: const Icon(Icons.account_balance),
+            leadingIcon: Icon(_walletIcon),
             trailingIcon: const Icon(Icons.keyboard_arrow_down),
             selectedTrailingIcon: const Icon(Icons.keyboard_arrow_up),
-
             inputDecorationTheme: InputDecorationTheme(
               filled: true,
               fillColor: Colors.white,
@@ -76,38 +69,54 @@ class _PilihBankWidgetState extends State<PilihBankWidget> {
                 borderSide: BorderSide(color: ColorsPalet.borderUnfocuss),
               ),
             ),
-
             dropdownMenuEntries: [
               const DropdownMenuEntry<String?>(
                 value: null,
-                label: 'Semua Bank',
+                label: 'Semua Dompet',
                 leadingIcon: Icon(Icons.account_balance_wallet),
               ),
-
               ...bankList.map((bank) {
                 final data = bank.data();
+                final type = data['type'] as String? ?? '';
+                final iconDompet = TransactionHelper.getDompetIcon(type);
 
                 return DropdownMenuEntry<String?>(
                   value: bank.id,
-                  label: data['name'] ?? 'Bank tanpa nama',
-                  leadingIcon: const Icon(Icons.account_balance),
+                  label: data['name'] as String? ?? 'Bank tanpa nama',
+                  leadingIcon: Icon(iconDompet),
                 );
               }),
             ],
 
             onSelected: (value) {
-              setState(() {
-                _selectedBankId = value;
-              });
+              if (value == null) {
+                setState(() {
+                  _selectedBankId = null;
+                  _walletIcon = Icons.account_balance_wallet;
+                });
+
+                widget.onWalletSelected(null, 'Semua Dompet');
+
+                return;
+              }
 
               final selectedWallet = bankList
                   .where((bank) => bank.id == value)
                   .firstOrNull;
 
-              widget.onWalletSelected(
-                value,
-                selectedWallet?.data()['name']?.toString(),
-              );
+              final walletData = selectedWallet?.data();
+              final walletName = walletData?['name']?.toString();
+              final walletType = walletData?['type'] as String? ?? '';
+              final selectedIcon = selectedWallet != null
+                  ? TransactionHelper.getDompetIcon(walletType)
+                  : Icons.account_balance_wallet;
+
+              setState(() {
+                _selectedBankId = value;
+                _walletIcon = selectedIcon;
+              });
+
+              widget.onWalletSelected(value, walletName);
             },
           ),
         );

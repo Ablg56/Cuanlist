@@ -1,6 +1,8 @@
 import 'package:flutter/material.dart';
 import 'package:cloud_firestore/cloud_firestore.dart';
 
+import 'palete/color_palet.dart';
+
 /// Nilai konstanta yang disimpan sebagai string di Firestore.
 class WalletType {
   static const cash = 'cash';
@@ -20,9 +22,18 @@ class Role {
   static const viewer = 'viewer';
 }
 
+class WalletMember {
+  final String uid;
+  final User user;
+  final String role;
+
+  WalletMember({required this.uid, required this.user, required this.role});
+}
+
 class InvitationStatus {
   static const pending = 'pending';
   static const accepted = 'accepted';
+  static const rejected = 'rejected';
 }
 
 DateTime? _ts(dynamic v) => v is Timestamp ? v.toDate() : null;
@@ -50,7 +61,7 @@ class Wallet {
     required this.memberIds,
     this.accountNumber,
     this.createdAt,
-    this.isCollab=false,
+    this.isCollab = false,
   });
 
   factory Wallet.fromDoc(DocumentSnapshot<Map<String, dynamic>> d) {
@@ -74,6 +85,58 @@ class Wallet {
       roleOf(uid) == Role.owner || roleOf(uid) == Role.editor;
   bool isOwner(String uid) => ownerId == uid;
   bool get isShared => memberIds.length > 1;
+}
+
+class AppNotification {
+  final String id;
+  final DateTime? createdAt;
+  final String iDDetail;
+  final String isRead;
+  final String type;
+
+  AppNotification({
+    required this.id,
+    this.createdAt,
+    required this.iDDetail,
+    required this.isRead,
+    required this.type,
+  });
+
+  factory AppNotification.fromDoc(DocumentSnapshot<Map<String, dynamic>> doc) {
+    final data = doc.data() ?? {};
+    return AppNotification(
+      id: doc.id,
+      createdAt: (data['createdAt'] as Timestamp?)?.toDate(),
+      iDDetail: data['iDDetail'] ?? '',
+      isRead: data['isRead'] ?? false,
+      type: data['type'] ?? '',
+    );
+  }
+}
+
+class User {
+  final DateTime? createdAt;
+  final String email;
+  final String name;
+  final String? photoUrl;
+
+  User({
+    this.createdAt,
+    required this.email,
+    required this.name,
+    this.photoUrl,
+  });
+
+  factory User.fromDoc(DocumentSnapshot<Map<String, dynamic>> doc) {
+    final data = doc.data() ?? {};
+
+    return User(
+      createdAt: (data['createdAt'] as Timestamp?)?.toDate(),
+      email: data['email'] ?? '',
+      name: data['name'] ?? '',
+      photoUrl: data['photoUrl'],
+    );
+  }
 }
 
 // -------------------------------------------------------------- Category
@@ -243,6 +306,7 @@ class HistCuanTransaction {
   final String type;
   final int amount;
   final String? categoryId;
+  final String? categoryIcon;
   final String categoryName;
   final DateTime date;
   final String time;
@@ -275,6 +339,9 @@ class HistCuanTransaction {
     this.direction,
     this.counterWalletId,
     this.transferId,
+    //  this.categoryId,
+    this.categoryIcon,
+    // this.walletName,
   });
 
   factory HistCuanTransaction.fromDoc(
@@ -318,8 +385,12 @@ class HistCuanTransaction {
   }
 
   bool get isTransfer => type == TxType.transfer;
+  IconData get icon => isTransfer ? kIkonTransfer : ikonDari(categoryIcon);
 
-  Map<String, dynamic> toHistoryMap({String walletName = '-'}) {
+  Map<String, dynamic> toHistoryMap({
+    String walletName = '-',
+    String? categoryIcon,
+  }) {
     String alur;
 
     if (type == TxType.income) {
@@ -341,7 +412,7 @@ class HistCuanTransaction {
       'TANGGAL': Timestamp.fromDate(date),
 
       'KATEGORI_ID': categoryId,
-
+      'KATEGORI_ICON': categoryIcon ?? this.categoryIcon,
       'KATEGORI_NAMA': categoryName ?? (isTransfer ? 'Transfer' : 'Umum'),
 
       'KETERANGAN': note.isNotEmpty
@@ -378,6 +449,7 @@ class HistCuanTransaction {
       type: m['type']?.toString() ?? m['JENIS_TRANSAKSI']?.toString() ?? '',
       amount: ((m['amount'] ?? m['NOMINAL']) as num).toInt(),
       categoryId: (m['categoryId'] ?? m['KATEGORI_ID']) as String?,
+      categoryIcon: m['KATEGORI_ICON'] as String?,
       categoryName: (m['categoryName'] ?? m['KATEGORI_NAMA']) as String,
       date: parsedDate,
       time: jam,

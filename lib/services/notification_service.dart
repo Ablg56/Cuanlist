@@ -1,65 +1,90 @@
+import 'package:flutter/services.dart';
 
 import 'dart:convert';
 
-import 'package:http/http.dart' as http;
-import 'package:flutter/foundation.dart';
-import 'package:flutter_local_notifications/flutter_local_notifications.dart';
+import 'package:firebase_core/firebase_core.dart';
 import 'package:firebase_messaging/firebase_messaging.dart';
 import 'package:firebase_auth/firebase_auth.dart';
 import 'package:cloud_firestore/cloud_firestore.dart';
-import 'package:timezone/data/latest_all.dart' as tz;
-import 'package:timezone/timezone.dart' as tz;
-import 'package:flutter_timezone/flutter_timezone.dart';
+import 'package:flutter/foundation.dart';
+import 'package:http/http.dart' as http;
+
+import '../firebase_options.dart';
+import '../routes/notification_navigation.dart';
 
 class NotificationService {
-  static final FlutterLocalNotificationsPlugin _notifications =
-      FlutterLocalNotificationsPlugin();
-
   static bool _initialized = false;
   static bool _tokenListenerInitialized = false;
   static bool _messageListenerInitialized = false;
 
-  static Future<void> getFCMToken({String? uid}) async {
+  static Future<void> initialize() async {
+    if (_initialized) return;
+
     await FirebaseMessaging.instance.requestPermission(
       alert: true,
       badge: true,
       sound: true,
     );
 
+    await getFCMToken();
+
+    listenTokenRefresh();
+    listenForegroundMessage();
+
+    FirebaseMessaging.onMessageOpenedApp.listen((message) {
+      debugPrint('NOTIFICATION OPENED FROM BACKGROUND');
+      navigateFromData(message.data);
+    });
+
+    final initialMessage = await FirebaseMessaging.instance.getInitialMessage();
+
+    if (initialMessage != null) {
+      navigateFromData(initialMessage.data);
+    }
+    _nativeChannel.setMethodCallHandler((call) async {
+      if (call.method == 'onNotificationTap') {
+        navigateFromData(Map<String, dynamic>.from(call.arguments as Map));
+      }
+    });
+
+    final tap = await _nativeChannel.invokeMethod<Map>(
+      'getInitialNotification',
+    );
+    if (tap != null) navigateFromData(Map<String, dynamic>.from(tap));
+
+    _initialized = true;
+
+    debugPrint('FULL FCM INITIALIZED');
+  }
+
+  static Future<void> getFCMToken({String? uid}) async {
     final token = await FirebaseMessaging.instance.getToken();
 
     debugPrint('FCM TOKEN: $token');
 
     final userId = uid ?? FirebaseAuth.instance.currentUser?.uid;
 
-    if (token != null && userId != null) {
-      await FirebaseFirestore.instance
-          .collection('users')
-          .doc(userId)
-          .set({
-        'fcmToken': token,
-      }, SetOptions(merge: true));
+    if (token == null || userId == null) return;
 
-      debugPrint('FCM Token berhasil disimpan untuk $userId');
-    } else {
-      debugPrint('FCM Token belum disimpan');
+    final userRef = FirebaseFirestore.instance.collection('users').doc(userId);
+
+    final snapshot = await userRef.get();
+
+    if (!snapshot.exists) {
+      debugPrint('USER BELUM BOOTSTRAP, FCM TOKEN BELUM DISIMPAN');
+      return;
     }
-  }
 
+    await userRef.set({'fcmToken': token}, SetOptions(merge: true));
+  }
 
   static Future<void> saveFCMToken(String token) async {
     final user = FirebaseAuth.instance.currentUser;
-
     if (user == null) return;
 
-    await FirebaseFirestore.instance
-        .collection('users')
-        .doc(user.uid)
-        .set({
+    await FirebaseFirestore.instance.collection('users').doc(user.uid).set({
       'fcmToken': token,
     }, SetOptions(merge: true));
-
-    debugPrint('FCM Token berhasil disimpan');
   }
 
   static void listenTokenRefresh() {
@@ -69,11 +94,9 @@ class NotificationService {
 
     FirebaseMessaging.instance.onTokenRefresh.listen((token) async {
       debugPrint('FCM TOKEN UPDATED: $token');
-
       await saveFCMToken(token);
     });
   }
-
 
   static void listenForegroundMessage() {
     if (_messageListenerInitialized) return;
@@ -82,119 +105,27 @@ class NotificationService {
 
     FirebaseMessaging.onMessage.listen((RemoteMessage message) async {
       debugPrint('FCM FOREGROUND DITERIMA');
-      debugPrint('Title: ${message.notification?.title}');
-      debugPrint('Body: ${message.notification?.body}');
-      debugPrint('Data: ${message.data}');
+      debugPrint('TITLE: ${message.notification?.title}');
+      debugPrint('BODY: ${message.notification?.body}');
+      debugPrint('DATA: ${message.data}');
 
-      final notification = message.notification;
-
-      if (notification != null) {
-        await showNotification(
-          id: message.messageId?.hashCode ??
-              DateTime.now().millisecondsSinceEpoch.remainder(100000),
-          title: notification.title ?? 'Notifikasi',
-          body: notification.body ?? '',
-        );
-      }
+      await showNativeNotification(message);
     });
   }
-
-
 
   @pragma('vm:entry-point')
   static Future<void> firebaseMessagingBackgroundHandler(
     RemoteMessage message,
   ) async {
+    await Firebase.initializeApp(
+      options: DefaultFirebaseOptions.currentPlatform,
+    );
+
     debugPrint('FCM BACKGROUND DITERIMA');
-    debugPrint('Title: ${message.notification?.title}');
-    debugPrint('Data: ${message.data}');
+    debugPrint('DATA: ${message.data}');
   }
 
-
-  static Future<void> initialize() async {
-    if (_initialized) return;
-
-    tz.initializeTimeZones();
-
-    final timezoneInfo = await FlutterTimezone.getLocalTimezone();
-    tz.setLocalLocation(tz.getLocation(timezoneInfo));
-
-
-    const androidSettings = AndroidInitializationSettings(
-      '@mipmap/ic_launcher',
-    );
-
-    const settings = InitializationSettings(
-      android: androidSettings,
-    );
-
-    await _notifications.initialize(settings);
-
-
-    await _notifications
-        .resolvePlatformSpecificImplementation<
-            AndroidFlutterLocalNotificationsPlugin>()
-        ?.requestNotificationsPermission();
-
-
-    await FirebaseMessaging.instance.requestPermission(
-      alert: true,
-      badge: true,
-      sound: true,
-    );
-
-
-    const channel = AndroidNotificationChannel(
-      'general_channel',
-      'General Notifications',
-      description: 'Notifikasi aplikasi',
-      importance: Importance.max,
-    );
-
-    await _notifications
-        .resolvePlatformSpecificImplementation<
-            AndroidFlutterLocalNotificationsPlugin>()
-        ?.createNotificationChannel(channel);
-
-
-    await getFCMToken();
-
-    listenTokenRefresh();
-
-    listenForegroundMessage();
-
-    _initialized = true;
-
-    debugPrint('NotificationService berhasil diinisialisasi');
-  }
-
-  static Future<void> showNotification({
-    required int id,
-    required String title,
-    required String body,
-  }) async {
-    const details = NotificationDetails(
-      android: AndroidNotificationDetails(
-        'general_channel',
-        'General Notifications',
-        channelDescription: 'Notifikasi aplikasi',
-        importance: Importance.max,
-        priority: Priority.high,
-        playSound: true,
-      ),
-    );
-
-    await _notifications.show(
-      id,
-      title,
-      body,
-      details,
-    );
-  }
-
-  static Future<void> sendInvitationNotification(
-    String invitationId,
-  ) async {
+  static Future<void> sendInvitationNotification(String invitationId) async {
     final user = FirebaseAuth.instance.currentUser;
 
     if (user == null) {
@@ -216,118 +147,32 @@ class NotificationService {
         'Content-Type': 'application/json',
         'Authorization': 'Bearer $idToken',
       },
-      body: jsonEncode({
-        'invitationId': invitationId,
-      }),
+      body: jsonEncode({'invitationId': invitationId}),
     );
 
     debugPrint('RENDER STATUS: ${response.statusCode}');
     debugPrint('RENDER RESPONSE: ${response.body}');
 
     if (response.statusCode != 200) {
-      throw Exception(
-        'Gagal mengirim notifikasi: ${response.body}',
-      );
+      throw Exception('Gagal mengirim notifikasi: ${response.body}');
     }
   }
 
+  static const MethodChannel _nativeChannel = MethodChannel(
+    'com.example.cuanlist/notifications',
+  );
 
-  static Future<void> scheduleDaily({
-    required int id,
-    required String title,
-    required String body,
-    required int hour,
-    required int minute,
-  }) async {
-    final now = tz.TZDateTime.now(tz.local);
+  static Future<void> showNativeNotification(RemoteMessage message) async {
+    final notification = message.notification;
 
-    var scheduledDate = tz.TZDateTime(
-      tz.local,
-      now.year,
-      now.month,
-      now.day,
-      hour,
-      minute,
-    );
+    if (notification == null) return;
 
-    if (!scheduledDate.isAfter(now)) {
-      scheduledDate = scheduledDate.add(
-        const Duration(days: 1),
-      );
-    }
-
-    await _notifications.zonedSchedule(
-      id,
-      title,
-      body,
-      scheduledDate,
-      const NotificationDetails(
-        android: AndroidNotificationDetails(
-          'scheduled_channel',
-          'Scheduled Notifications',
-          channelDescription: 'Pengingat terjadwal',
-          importance: Importance.max,
-          priority: Priority.high,
-        ),
-      ),
-      androidScheduleMode:
-          AndroidScheduleMode.inexactAllowWhileIdle,
-      matchDateTimeComponents: DateTimeComponents.time,
-    );
-  }
-
-  static Future<void> scheduleWeekly({
-    required int id,
-    required String title,
-    required String body,
-    required int weekday,
-    required int hour,
-    required int minute,
-  }) async {
-    final now = tz.TZDateTime.now(tz.local);
-
-    var scheduledDate = tz.TZDateTime(
-      tz.local,
-      now.year,
-      now.month,
-      now.day,
-      hour,
-      minute,
-    );
-
-    while (scheduledDate.weekday != weekday ||
-        !scheduledDate.isAfter(now)) {
-      scheduledDate = scheduledDate.add(
-        const Duration(days: 1),
-      );
-    }
-
-    await _notifications.zonedSchedule(
-      id,
-      title,
-      body,
-      scheduledDate,
-      const NotificationDetails(
-        android: AndroidNotificationDetails(
-          'scheduled_channel',
-          'Scheduled Notifications',
-          channelDescription: 'Pengingat terjadwal',
-          importance: Importance.max,
-          priority: Priority.high,
-        ),
-      ),
-      androidScheduleMode:
-          AndroidScheduleMode.inexactAllowWhileIdle,
-      matchDateTimeComponents:
-          DateTimeComponents.dayOfWeekAndTime,
-    );
-  }
-
-  static Future<void> cancel(int id) async {
-    await _notifications.cancel(id);
-  }
-
-  static Future<void> cancelAll() async {
-    await _notifications.cancelAll();
+    await _nativeChannel.invokeMethod('showNotification', {
+      'title': notification.title ?? 'Notifikasi Cuanlist',
+      'body': notification.body ?? '',
+      'invitationId': message.data['invitationId'] ?? '',
+      'walletId': message.data['walletId'] ?? '',
+      'type': message.data['type'] ?? '',
+    });
   }
 }

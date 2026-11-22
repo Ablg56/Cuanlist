@@ -1,4 +1,3 @@
-
 import 'package:flutter/material.dart';
 import 'package:firebase_auth/firebase_auth.dart';
 
@@ -22,20 +21,25 @@ class _KelolaKategoriState extends State<KelolaKategori> {
   String? get _uid => FirebaseAuth.instance.currentUser?.uid;
 
   void _pesan(String pesan) {
-    ScaffoldMessenger.of(context).showSnackBar(
-      SnackBar(content: Text(pesan)),
-    );
+    ScaffoldMessenger.of(context).showSnackBar(SnackBar(content: Text(pesan)));
   }
 
   Future<void> _formKategori({CuanCategory? kategori}) async {
-    final namaController = TextEditingController(
-      text: kategori?.name ?? '',
-    );
-    final iconController = TextEditingController(
-      text: kategori?.icon ?? '📌',
-    );
+    final namaController = TextEditingController(text: kategori?.name ?? '');
+    // final iconController = TextEditingController(
+    //   text: kategori?.icon ?? '📌',
+    // );
+
+    // final namaController = TextEditingController(text: kategori?.name ?? '');
 
     String jenis = kategori?.type ?? _filter;
+
+    // Kategori lama (icon null / emoji) otomatis mulai dari 'other'
+    String iconKey = kIkonKategori.containsKey(kategori?.icon)
+        ? kategori!.icon!
+        : 'other';
+
+    // String jenis = kategori?.type ?? _filter;
 
     final hasil = await showDialog<bool>(
       context: context,
@@ -85,15 +89,49 @@ class _KelolaKategoriState extends State<KelolaKategori> {
                       },
                     ),
                     const SizedBox(height: 16),
-                    const Text('Ikon (Emoji)'),
+                    const Text('Ikon'),
                     const SizedBox(height: 8),
-                    TextField(
-                      controller: iconController,
-                      decoration: const InputDecoration(
-                        hintText: 'Contoh: 🍔',
-                        border: OutlineInputBorder(),
-                      ),
+                    Wrap(
+                      spacing: 10,
+                      runSpacing: 10,
+                      children: [
+                        for (final e in kIkonKategori.entries)
+                          GestureDetector(
+                            onTap: () => setDialogState(() => iconKey = e.key),
+                            child: Container(
+                              width: 46,
+                              height: 46,
+                              decoration: BoxDecoration(
+                                shape: BoxShape.circle,
+                                color: iconKey == e.key
+                                    ? ColorsPalet.primaryNavy
+                                    : ColorsPalet.backgroundLight,
+                                border: Border.all(
+                                  color: iconKey == e.key
+                                      ? ColorsPalet.primaryNavy
+                                      : const Color(0xFFE6E8F0),
+                                ),
+                              ),
+                              child: Icon(
+                                e.value,
+                                size: 22,
+                                color: iconKey == e.key
+                                    ? Colors.white
+                                    : ColorsPalet.primaryNavy,
+                              ),
+                            ),
+                          ),
+                      ],
                     ),
+                    // const Text('Ikon (Emoji)'),
+                    // const SizedBox(height: 8),
+                    // TextField(
+                    //   controller: iconController,
+                    //   decoration: const InputDecoration(
+                    //     hintText: 'Contoh: 🍔',
+                    //     border: OutlineInputBorder(),
+                    //   ),
+                    // ),
                   ],
                 ),
               ),
@@ -128,9 +166,7 @@ class _KelolaKategoriState extends State<KelolaKategori> {
           id: kategori?.id ?? '',
           name: namaController.text.trim(),
           type: jenis,
-          icon: iconController.text.trim().isEmpty
-              ? null
-              : iconController.text.trim(),
+          icon: iconKey,
         );
 
         if (kategori == null) {
@@ -146,7 +182,7 @@ class _KelolaKategoriState extends State<KelolaKategori> {
     }
 
     namaController.dispose();
-    iconController.dispose();
+    // iconController.dispose();
   }
 
   Future<void> _hapusKategori(CuanCategory kategori) async {
@@ -164,10 +200,7 @@ class _KelolaKategoriState extends State<KelolaKategori> {
           ),
           TextButton(
             onPressed: () => Navigator.pop(context, true),
-            child: const Text(
-              'Hapus',
-              style: TextStyle(color: Colors.red),
-            ),
+            child: const Text('Hapus', style: TextStyle(color: Colors.red)),
           ),
         ],
       ),
@@ -199,13 +232,17 @@ class _KelolaKategoriState extends State<KelolaKategori> {
     return Scaffold(
       backgroundColor: ColorsPalet.backgroundLight,
       appBar: AppBar(
+        backgroundColor: ColorsPalet.backgroundLight,
+        elevation: 0,
+        scrolledUnderElevation: 0,
+        iconTheme: const IconThemeData(color: ColorsPalet.primaryNavy),
         title: const Text(
           'Kelola Kategori',
-          style: TextStyle(fontWeight: FontWeight.bold),
+          style: TextStyle(
+            color: ColorsPalet.primaryNavy,
+            fontWeight: FontWeight.w800,
+          ),
         ),
-        backgroundColor: ColorsPalet.primaryNavy,
-        foregroundColor: Colors.white,
-        elevation: 0,
       ),
       body: Column(
         children: [
@@ -230,23 +267,17 @@ class _KelolaKategoriState extends State<KelolaKategori> {
               stream: _db.watchCategories(uid, type: _filter),
               builder: (context, snapshot) {
                 if (snapshot.hasError) {
-                  return const Center(
-                    child: Text('Gagal memuat kategori.'),
-                  );
+                  return const Center(child: Text('Gagal memuat kategori.'));
                 }
 
                 if (snapshot.connectionState == ConnectionState.waiting) {
-                  return const Center(
-                    child: CircularProgressIndicator(),
-                  );
+                  return const Center(child: CircularProgressIndicator());
                 }
 
                 final kategoriList = snapshot.data ?? [];
 
                 if (kategoriList.isEmpty) {
-                  return const Center(
-                    child: Text('Belum ada kategori.'),
-                  );
+                  return const Center(child: Text('Belum ada kategori.'));
                 }
 
                 return ListView.builder(
@@ -268,11 +299,9 @@ class _KelolaKategoriState extends State<KelolaKategori> {
                         ),
                         leading: CircleAvatar(
                           backgroundColor: ColorsPalet.backgroundLight,
-                          child: Text(
-                            kategori.icon?.isNotEmpty == true
-                                ? kategori.icon!
-                                : '📌',
-                            style: const TextStyle(fontSize: 21),
+                          child: Icon(
+                            ikonDari(kategori.icon),
+                            color: ColorsPalet.primaryNavy,
                           ),
                         ),
                         title: Text(
@@ -350,9 +379,7 @@ class _KelolaKategoriState extends State<KelolaKategori> {
         child: Container(
           padding: const EdgeInsets.symmetric(vertical: 12),
           decoration: BoxDecoration(
-            color: aktif
-                ? ColorsPalet.primaryNavy
-                : Colors.transparent,
+            color: aktif ? ColorsPalet.primaryNavy : Colors.transparent,
             borderRadius: BorderRadius.circular(9),
           ),
           child: Text(
