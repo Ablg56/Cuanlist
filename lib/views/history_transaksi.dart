@@ -10,6 +10,7 @@ import 'widget/appbar_beranda.dart';
 import 'widget/transaction_search.dart';
 import 'widget/select_wallet.dart';
 import 'widget/transaction_date_group.dart';
+import 'tambah_transaksi.dart';
 
 import 'dart:async';
 
@@ -366,7 +367,22 @@ class _HistoryTransaksiState extends State<HistoryTransaksi> {
                     (_selectedWalletId == null || _selectedWalletId!.isEmpty) &&
                     (_selectedAlur == 3),
                 onTransactionTap: (transaction) {
-                  debugPrint('Transaksi dipilih: ${transaction.note}');
+                  if (transaction.isTransfer) {
+                    ScaffoldMessenger.of(context).showSnackBar(
+                      const SnackBar(
+                        content: Text('Transaksi transfer belum bisa diedit'),
+                      ),
+                    );
+                    return;
+                  }
+
+                  Navigator.push(
+                    context,
+                    MaterialPageRoute(
+                      builder: (_) =>
+                          TambahTransaksi(transaction: transaction),
+                    ),
+                  );
                 },
               );
             }),
