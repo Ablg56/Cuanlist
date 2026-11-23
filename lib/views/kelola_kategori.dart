@@ -195,7 +195,7 @@ class _KelolaKategoriState extends State<KelolaKategori> {
       }
     }
 
-    namaController.dispose();
+    // namaController.dispose();
     // iconController.dispose();
   }
 
