@@ -1,3 +1,4 @@
+import 'package:go_router/go_router.dart';
 import 'package:firebase_auth/firebase_auth.dart';
 import 'package:flutter/material.dart';
 
@@ -376,13 +377,15 @@ class _HistoryTransaksiState extends State<HistoryTransaksi> {
                     return;
                   }
 
-                  Navigator.push(
-                    context,
-                    MaterialPageRoute(
-                      builder: (_) =>
-                          TambahTransaksi(transaction: transaction),
-                    ),
-                  );
+                  debugPrint('=== DATA SEBELUM PUSH ===');
+                  debugPrint('ID: ${transaction.id}');
+                  debugPrint('Nominal: ${transaction.amount}');
+                  debugPrint('Note: ${transaction.note}');
+                  debugPrint('Type: ${transaction.type}');
+                  debugPrint('Wallet ID: ${transaction.walletId}');
+                  debugPrint('Category ID: ${transaction.categoryId}');
+
+                  context.pushNamed('edit-transaksi', extra: transaction);
                 },
               );
             }),

@@ -111,9 +111,8 @@ class _TambahTransaksiState extends State<TambahTransaksi> {
     // Saat edit pengeluaran, nominal lama dikembalikan dulu ke saldo
     // untuk menghitung apakah nominal baru masih mencukupi.
     final old = widget.transaction;
-    final available = old != null &&
-            old.type == TxType.expense &&
-            old.walletId == _fromId
+    final available =
+        old != null && old.type == TxType.expense && old.walletId == _fromId
         ? w.balance + old.amount
         : w.balance;
 
@@ -375,118 +374,110 @@ class _TambahTransaksiState extends State<TambahTransaksi> {
         await _simpan(uid);
         if (!mounted) return;
         _toast('Transaksi berhasil disimpan');
-      
-        } else {
-          if (old.isTransfer) {
-            throw StateError('Transaksi transfer belum bisa diedit');
+      } else {
+        if (old.isTransfer) {
+          throw StateError('Transaksi transfer belum bisa diedit');
+        }
+
+        final fs = FirebaseFirestore.instance;
+        final transactionRef = fs.collection('TRANSAKSI').doc(old.id);
+
+        final oldWalletRef = fs.collection('wallets').doc(old.walletId);
+
+        final newWalletRef = fs.collection('wallets').doc(_fromId!);
+
+        await fs.runTransaction((t) async {
+          final transactionDoc = await t.get(transactionRef);
+          final oldWalletDoc = await t.get(oldWalletRef);
+
+          if (!transactionDoc.exists) {
+            throw StateError('Transaksi tidak ditemukan');
           }
 
-          final fs = FirebaseFirestore.instance;
-          final transactionRef =
-              fs.collection('TRANSAKSI').doc(old.id);
+          if (!oldWalletDoc.exists) {
+            throw StateError('Dompet lama tidak ditemukan');
+          }
 
-          final oldWalletRef =
-              fs.collection('wallets').doc(old.walletId);
+          final sameWallet = old.walletId == _fromId;
 
-          final newWalletRef =
-              fs.collection('wallets').doc(_fromId!);
+          final newWalletDoc = sameWallet
+              ? oldWalletDoc
+              : await t.get(newWalletRef);
 
-          await fs.runTransaction((t) async {
-            final transactionDoc = await t.get(transactionRef);
-            final oldWalletDoc = await t.get(oldWalletRef);
+          if (!newWalletDoc.exists) {
+            throw StateError('Dompet baru tidak ditemukan');
+          }
 
-            if (!transactionDoc.exists) {
-              throw StateError('Transaksi tidak ditemukan');
+          final oldBalance = (oldWalletDoc['balance'] as num).toInt();
+
+          final newBalance = (newWalletDoc['balance'] as num).toInt();
+
+          final oldAmount = (transactionDoc['NOMINAL'] as num).toInt();
+
+          final isIncome = transactionDoc['ALUR'] == 'MASUK';
+
+          final stamp = FieldValue.serverTimestamp();
+
+          if (sameWallet) {
+            final nextBalance = isIncome
+                ? oldBalance - oldAmount + _amount
+                : oldBalance + oldAmount - _amount;
+
+            if (nextBalance < 0) {
+              throw InsufficientBalance(
+                oldBalance + (isIncome ? 0 : oldAmount),
+                _amount,
+              );
             }
 
-            if (!oldWalletDoc.exists) {
-              throw StateError('Dompet lama tidak ditemukan');
-            }
-
-            final sameWallet = old.walletId == _fromId;
-
-            final newWalletDoc = sameWallet
-                ? oldWalletDoc
-                : await t.get(newWalletRef);
-
-            if (!newWalletDoc.exists) {
-              throw StateError('Dompet baru tidak ditemukan');
-            }
-
-            final oldBalance =
-                (oldWalletDoc['balance'] as num).toInt();
-
-            final newBalance =
-                (newWalletDoc['balance'] as num).toInt();
-
-            final oldAmount =
-                (transactionDoc['NOMINAL'] as num).toInt();
-
-            final isIncome =
-                transactionDoc['ALUR'] == 'MASUK';
-
-            final stamp = FieldValue.serverTimestamp();
-
-            if (sameWallet) {
-              final nextBalance = isIncome
-                  ? oldBalance - oldAmount + _amount
-                  : oldBalance + oldAmount - _amount;
-
-              if (nextBalance < 0) {
-                throw InsufficientBalance(
-                  oldBalance + (isIncome ? 0 : oldAmount),
-                  _amount,
-                );
-              }
-
-              t.update(oldWalletRef, {
-                'balance': nextBalance,
-                'updatedAt': stamp,
-              });
-            } else {
-              // Kembalikan saldo dompet lama.
-              final oldNextBalance = isIncome
-                  ? oldBalance - oldAmount
-                  : oldBalance + oldAmount;
-
-              // Terapkan transaksi ke dompet baru.
-              final newNextBalance = isIncome
-                  ? newBalance + _amount
-                  : newBalance - _amount;
-
-              if (newNextBalance < 0) {
-                throw InsufficientBalance(newBalance, _amount);
-              }
-
-              if (oldNextBalance < 0) {
-                throw StateError('Saldo dompet lama tidak valid');
-              }
-
-              t.update(oldWalletRef, {
-                'balance': oldNextBalance,
-                'updatedAt': stamp,
-              });
-
-              t.update(newWalletRef, {
-                'balance': newNextBalance,
-                'updatedAt': stamp,
-              });
-            }
-
-            // Perbarui data transaksi.
-            t.update(transactionRef, {
-              'WALLET_ID': newWalletDoc.id,
-              'WALLET_NAMA': newWalletDoc['name'],
-              'NOMINAL': _amount,
-              'TANGGAL': Timestamp.fromDate(_date),
-              'KATEGORI_ID': _cat!.id,
-              'KATEGORI_NAMA': _cat!.name,
+            t.update(oldWalletRef, {
+              'balance': nextBalance,
+              'updatedAt': stamp,
             });
-          });
+          } else {
+            // Kembalikan saldo dompet lama.
+            final oldNextBalance = isIncome
+                ? oldBalance - oldAmount
+                : oldBalance + oldAmount;
 
-          if (!mounted) return;
-          _toast('Transaksi berhasil diperbarui');
-        }
+            // Terapkan transaksi ke dompet baru.
+            final newNextBalance = isIncome
+                ? newBalance + _amount
+                : newBalance - _amount;
+
+            if (newNextBalance < 0) {
+              throw InsufficientBalance(newBalance, _amount);
+            }
+
+            if (oldNextBalance < 0) {
+              throw StateError('Saldo dompet lama tidak valid');
+            }
+
+            t.update(oldWalletRef, {
+              'balance': oldNextBalance,
+              'updatedAt': stamp,
+            });
+
+            t.update(newWalletRef, {
+              'balance': newNextBalance,
+              'updatedAt': stamp,
+            });
+          }
+
+          // Perbarui data transaksi.
+          t.update(transactionRef, {
+            'WALLET_ID': newWalletDoc.id,
+            'WALLET_NAMA': newWalletDoc['name'],
+            'NOMINAL': _amount,
+            'TANGGAL': Timestamp.fromDate(_date),
+            'KATEGORI_ID': _cat!.id,
+            'KATEGORI_NAMA': _cat!.name,
+          });
+        });
+
+        if (!mounted) return;
+        _toast('Transaksi berhasil diperbarui');
+      }
 
       _close();
     } on InsufficientBalance catch (e) {
@@ -568,11 +559,11 @@ class _TambahTransaksiState extends State<TambahTransaksi> {
                       label: 'Sumber Dana / Rekening',
                       id: _fromId,
                       onTap: () async {
-                      final id = await _pickWallet(selected: _fromId);
-                      if (id != null) {
-                        setState(() => _fromId = id);
-                      }
-                    },
+                        final id = await _pickWallet(selected: _fromId);
+                        if (id != null) {
+                          setState(() => _fromId = id);
+                        }
+                      },
                     ),
                     const SizedBox(height: 20),
                     _categorySection(),
@@ -1138,7 +1129,7 @@ class _TambahTransaksiState extends State<TambahTransaksi> {
 
   Widget _noteField() => TextField(
     controller: _noteC,
-    readOnly: widget.transaction != null,
+    readOnly: false,
     minLines: 3,
     maxLines: 4,
     maxLength: 100, // sesuai ERD: KETERANGAN CHAR(100)

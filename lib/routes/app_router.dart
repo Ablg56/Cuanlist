@@ -3,6 +3,8 @@ import 'package:flutter/material.dart';
 import 'package:go_router/go_router.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
 
+import '../models.dart';
+
 import '../services/notification_service.dart';
 import '../views/wrapper.dart';
 import '../views/notification.dart';
@@ -73,9 +75,18 @@ final GoRouter appRouter = GoRouter(
           builder: (context, state) => const HistoryTransaksi(),
         ),
         GoRoute(
+          name: 'edit-transaksi',
           path: '/tambah-transaksi',
           parentNavigatorKey: _shellNavigatorKey,
-          builder: (context, state) => const TambahTransaksi(),
+          builder: (context, state) {
+            debugPrint('=== ROUTER EDIT TRANSAKSI ===');
+            debugPrint('Extra: ${state.extra}');
+            debugPrint('Type: ${state.extra.runtimeType}');
+
+            final transaction = state.extra as HistCuanTransaction?;
+
+            return TambahTransaksi(transaction: transaction);
+          },
         ),
         GoRoute(
           path: '/laporan',
