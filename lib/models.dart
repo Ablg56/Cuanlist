@@ -1,6 +1,8 @@
 import 'package:flutter/material.dart';
 import 'package:cloud_firestore/cloud_firestore.dart';
 
+import 'palete/color_palet.dart';
+
 /// Nilai konstanta yang disimpan sebagai string di Firestore.
 class WalletType {
   static const cash = 'cash';
@@ -304,6 +306,7 @@ class HistCuanTransaction {
   final String type;
   final int amount;
   final String? categoryId;
+  final String? categoryIcon;
   final String categoryName;
   final DateTime date;
   final String time;
@@ -336,6 +339,9 @@ class HistCuanTransaction {
     this.direction,
     this.counterWalletId,
     this.transferId,
+    //  this.categoryId,
+    this.categoryIcon,
+    // this.walletName,
   });
 
   factory HistCuanTransaction.fromDoc(
@@ -379,8 +385,12 @@ class HistCuanTransaction {
   }
 
   bool get isTransfer => type == TxType.transfer;
+  IconData get icon => isTransfer ? kIkonTransfer : ikonDari(categoryIcon);
 
-  Map<String, dynamic> toHistoryMap({String walletName = '-'}) {
+  Map<String, dynamic> toHistoryMap({
+    String walletName = '-',
+    String? categoryIcon,
+  }) {
     String alur;
 
     if (type == TxType.income) {
@@ -402,7 +412,7 @@ class HistCuanTransaction {
       'TANGGAL': Timestamp.fromDate(date),
 
       'KATEGORI_ID': categoryId,
-
+      'KATEGORI_ICON': categoryIcon ?? this.categoryIcon,
       'KATEGORI_NAMA': categoryName ?? (isTransfer ? 'Transfer' : 'Umum'),
 
       'KETERANGAN': note.isNotEmpty
@@ -439,6 +449,7 @@ class HistCuanTransaction {
       type: m['type']?.toString() ?? m['JENIS_TRANSAKSI']?.toString() ?? '',
       amount: ((m['amount'] ?? m['NOMINAL']) as num).toInt(),
       categoryId: (m['categoryId'] ?? m['KATEGORI_ID']) as String?,
+      categoryIcon: m['KATEGORI_ICON'] as String?,
       categoryName: (m['categoryName'] ?? m['KATEGORI_NAMA']) as String,
       date: parsedDate,
       time: jam,

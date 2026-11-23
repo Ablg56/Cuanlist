@@ -81,7 +81,9 @@ class _LaporanState extends State<Laporan> {
     } catch (e) {
       if (!mounted || myRequest != _requestCount) return;
       setState(() {
-        _error = e is ReportFailure ? e.message : 'Gagal memuat laporan, coba lagi';
+        _error = e is ReportFailure
+            ? e.message
+            : 'Gagal memuat laporan, coba lagi';
         _loading = false;
       });
     }
@@ -154,13 +156,15 @@ class _LaporanState extends State<Laporan> {
   }
 
   void _showSnack(String message, {SnackBarAction? action}) {
-    ScaffoldMessenger.of(context).showSnackBar(
-      SnackBar(content: Text(message), action: action),
-    );
+    ScaffoldMessenger.of(context)
+        .showSnackBar(SnackBar(content: Text(message), action: action));
   }
 
   bool get _isKosong =>
-      !_loading && _error == null && _report != null && _report!.transactions.isEmpty;
+      !_loading &&
+      _error == null &&
+      _report != null &&
+      _report!.transactions.isEmpty;
 
   /// Minggu berjalan (0-3) hanya bila bulan terpilih = bulan berjalan, else null.
   int? get _currentWeekIndex {
@@ -191,6 +195,16 @@ class _LaporanState extends State<Laporan> {
         .toList();
     if (nama.length <= 2) return nama.join(', ');
     return '${nama.length} kategori';
+  }
+
+  IconData? _ikonKategori(String namaKategori) {
+    final n = namaKategori.trim().toLowerCase();
+    final cocok = _categories
+        .where(
+          (c) => c.type == TxType.expense && c.name.trim().toLowerCase() == n,
+        )
+        .firstOrNull;
+    return kIkonKategori[cocok?.icon];
   }
 
   @override
@@ -316,10 +330,7 @@ class _LaporanState extends State<Laporan> {
     }
     return Column(
       children: [
-        NetCashflowCard(
-          income: _report!.income,
-          expense: _report!.expense,
-        ),
+        NetCashflowCard(income: _report!.income, expense: _report!.expense),
         const SizedBox(height: 16),
         WeeklyDynamicsChart(
           weeks: weeklyTotals(
@@ -336,6 +347,7 @@ class _LaporanState extends State<Laporan> {
             _report!.transactions,
           ),
           categoryCount: categoryCount(_report!.expenseByCategory),
+          iconFor: _ikonKategori, // baru
         ),
         const SizedBox(height: 16),
         SizedBox(

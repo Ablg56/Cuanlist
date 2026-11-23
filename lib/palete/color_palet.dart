@@ -14,9 +14,24 @@ class ColorsPalet {
   static const Color textAbu = Color(0xFF6C7A71);
   static const Color bgAppbar = Color(0xFFF8F9FF);
   static const Color cardWhite = Color(0xFFFFFFFF); // Background Card Produk
-  static const Color unreadNotifMain = Color.fromARGB(255, 17, 17, 17); // Background Card Produk
-  static const Color readedNotifMain = Color.fromARGB(207, 74, 74, 74); // Background Card Produk
-  static const Color readedNotifbg = Color.fromARGB(80, 208, 208, 208); // Background Card Produk
+  static const Color unreadNotifMain = Color.fromARGB(
+    255,
+    17,
+    17,
+    17,
+  ); // Background Card Produk
+  static const Color readedNotifMain = Color.fromARGB(
+    207,
+    74,
+    74,
+    74,
+  ); // Background Card Produk
+  static const Color readedNotifbg = Color.fromARGB(
+    80,
+    208,
+    208,
+    208,
+  ); // Background Card Produk
 
   // Warna Status / Penunjang Umum
   static const Color successGreen = Color(
@@ -27,7 +42,9 @@ class ColorsPalet {
   static const Color ratingStar = Color(0xFFFFC107); // Bintang
 
   // Warna Auth / Form
-  static const Color primaryTeal = Color(0xFF135452); // Brand teal logo / focus input
+  static const Color primaryTeal = Color(
+    0xFF135452,
+  ); // Brand teal logo / focus input
   static const Color buttonPrimary = Color(0xFF0D2F26); // Tombol primary
   static const Color textPrimary = Color(0xFF0C2340); // Teks utama / judul
   static const Color border = Color(0xFFE2E8F0); // Border input / kartu
@@ -56,7 +73,9 @@ class ColorsPalet {
   ); // icon profil card hijau
 
   // Warna halaman Laporan (dari pengukuran desain Stitch)
-  static const Color surfaceDark = Color(0xFF121B2B); // latar kartu Arus Kas Bersih
+  static const Color surfaceDark = Color(
+    0xFF121B2B,
+  ); // latar kartu Arus Kas Bersih
   static const Color inflowGreen = Color(0xFF007A55); // batang pemasukan
   static const Color inflowLight = Color(0xFF5EEAD4); // bilah rasio inflow
   static const Color outflowRed = Color(0xFFF43F5E); // batang pengeluaran
@@ -66,6 +85,23 @@ class ColorsPalet {
   static const Color category4 = Color(0xFF10B981); // progres kategori 4
   static const Color category5 = Color(0xFF64748B); // progres kategori 5
 }
+
+//icon kategori
+const kIkonKategori = <String, IconData>{
+  'restaurant': Icons.restaurant,
+  'car': Icons.directions_car_outlined,
+  'bolt': Icons.bolt,
+  'movie': Icons.movie_outlined,
+  'shopping': Icons.shopping_bag_outlined,
+  'health': Icons.medical_services_outlined,
+  'payments': Icons.payments_outlined,
+  'work': Icons.work_outline,
+  'savings': Icons.savings_outlined,
+  'other': Icons.sell_outlined,
+};
+const IconData kIkonTransfer = Icons.swap_horiz;
+
+IconData ikonDari(String? key) => kIkonKategori[key] ?? Icons.sell_outlined;
 
 //card biru sinar hijau
 class GlassCard extends StatelessWidget {

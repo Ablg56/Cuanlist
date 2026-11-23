@@ -18,6 +18,8 @@ import '../utils/transaksi_helper.dart';
 import '../views/laporan_widgets/currency_formatter.dart';
 import 'widget/appbar_beranda.dart';
 
+import 'dart:async';
+
 class Beranda extends StatefulWidget {
   const Beranda({super.key});
 
@@ -30,15 +32,30 @@ class _BerandaState extends State<Beranda> {
   Stream<HomeData>? _stream;
 
   bool saldoVisible = true;
+  StreamSubscription<List<CuanCategory>>? _catSub;
+  Map<String, String?> _iconByCat = {}; // id kategori -> kunci ikon
+  Map<String, String?> _iconByName = {}; // nama (huruf kecil) -> kunci ikon
   @override
   void initState() {
     super.initState();
 
     _muatUlang();
+    _muatKategori();
     _initializeFCM();
-    // WidgetsBinding.instance.addPostFrameCallback((_) {
-    // _initializeFCM();
-    // });
+  }
+
+  void _muatKategori() {
+    final uid = FirebaseAuth.instance.currentUser?.uid;
+    if (uid == null) return;
+    _catSub = CuanlistDb().watchCategories(uid).listen((list) {
+      if (!mounted) return;
+      setState(() {
+        _iconByCat = {for (final c in list) c.id: c.icon};
+        _iconByName = {
+          for (final c in list) c.name.trim().toLowerCase(): c.icon,
+        };
+      });
+    });
   }
 
   Future<void> _initializeFCM() async {
@@ -59,6 +76,7 @@ class _BerandaState extends State<Beranda> {
 
   @override
   void dispose() {
+    _catSub?.cancel();
     super.dispose();
   }
 
@@ -765,8 +783,11 @@ class _BerandaState extends State<Beranda> {
         : TransactionHelper.getIconBgColor(tx.type);
 
     final IconData iconData = isTransfer
-        ? Icons.swap_horiz_rounded
-        : TransactionHelper.getIcon(tx.categoryName);
+        ? kIkonTransfer // ikon sistem
+        : ikonDari(
+            _iconByCat[tx.categoryId] ??
+                _iconByName[tx.categoryName.trim().toLowerCase()],
+          );
 
     final chipLabel = isTransfer
         ? 'Transfer'

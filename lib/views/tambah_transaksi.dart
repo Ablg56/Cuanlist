@@ -15,17 +15,15 @@ String _fmt(int n) =>
     n.toString().replaceAllMapped(RegExp(r'\B(?=(\d{3})+(?!\d))'), (_) => '.');
 
 class TambahTransaksi extends StatefulWidget {
-  const TambahTransaksi({super.key});
+  final HistCuanTransaction? transaction;
+
+  const TambahTransaksi({super.key, this.transaction});
 
   @override
   State<TambahTransaksi> createState() => _TambahTransaksiState();
 }
 
 class _TambahTransaksiState extends State<TambahTransaksi> {
-  static const _bg = Color(0xFFF4F5FC);
-  static const _line = Color(0xFFE6E8F0);
-  static const _ink = Color(0xFF172033);
-  static const _green = Color(0xFF136F4E);
   static const _quick = [50000, 100000, 250000, 500000];
 
   final _db = CuanlistDb();
@@ -34,7 +32,9 @@ class _TambahTransaksiState extends State<TambahTransaksi> {
   final String? _uid = FirebaseAuth.instance.currentUser?.uid;
 
   StreamSubscription<List<Wallet>>? _walletSub;
+  StreamSubscription<List<CuanCategory>>? _categorySub;
   Stream<List<CuanCategory>>? _catStream;
+  bool _editCategoryInitialized = false;
 
   List<Wallet> _wallets = [];
   String _type = TxType.expense;
@@ -49,9 +49,31 @@ class _TambahTransaksiState extends State<TambahTransaksi> {
   @override
   void initState() {
     super.initState();
+
+    final tx = widget.transaction;
+    if (tx != null) {
+      _amountC.text = _fmt(tx.amount);
+      _noteC.text = tx.note;
+      _type = tx.type;
+      _fromId = tx.walletId;
+      _date = tx.date;
+    }
+
     final uid = _uid;
     if (uid == null) return;
+
     _catStream = _db.watchCategories(uid, type: _type);
+    if (tx != null && !tx.isTransfer) {
+      _categorySub = _catStream!.listen((list) {
+        if (!mounted || _editCategoryInitialized) return;
+        final matches = list.where((c) => c.id == tx.categoryId);
+        setState(() {
+          _cat = matches.isEmpty ? null : matches.first;
+          _editCategoryInitialized = true;
+        });
+      });
+    }
+
     _walletSub = _db.watchWallets(uid).listen((list) {
       if (!mounted) return;
       final usable = list.where((x) => x.canWrite(uid)).toList();
@@ -68,6 +90,7 @@ class _TambahTransaksiState extends State<TambahTransaksi> {
   @override
   void dispose() {
     _walletSub?.cancel();
+    _categorySub?.cancel();
     _amountC.dispose();
     _noteC.dispose();
     super.dispose();
@@ -83,12 +106,23 @@ class _TambahTransaksiState extends State<TambahTransaksi> {
   bool get _insufficient {
     if (_type == TxType.income) return false;
     final w = _fromWallet;
-    return w != null && _amount > w.balance;
+    if (w == null) return false;
+
+    // Saat edit pengeluaran, nominal lama dikembalikan dulu ke saldo
+    // untuk menghitung apakah nominal baru masih mencukupi.
+    final old = widget.transaction;
+    final available = old != null &&
+            old.type == TxType.expense &&
+            old.walletId == _fromId
+        ? w.balance + old.amount
+        : w.balance;
+
+    return _amount > available;
   }
 
   Color get _accent => switch (_type) {
     TxType.expense => const Color(0xFFE5384F),
-    TxType.income => _green,
+    TxType.income => ColorsPalet.labelBg,
     _ => const Color(0xFF3B5BDB),
   };
 
@@ -124,23 +158,6 @@ class _TambahTransaksiState extends State<TambahTransaksi> {
     WalletType.ewallet => Icons.account_balance_wallet_outlined,
     _ => Icons.payments_outlined,
   };
-
-  IconData _catIcon(CuanCategory c) {
-    final n = c.name.toLowerCase();
-    if (n.contains('makan') || n.contains('minum')) return Icons.restaurant;
-    if (n.contains('transport')) return Icons.directions_car_outlined;
-    if (n.contains('belanja')) return Icons.shopping_bag_outlined;
-    if (n.contains('tagihan') ||
-        n.contains('utilitas') ||
-        n.contains('listrik')) {
-      return Icons.bolt;
-    }
-    if (n.contains('kesehatan')) return Icons.medical_services_outlined;
-    if (n.contains('hibur')) return Icons.movie_outlined;
-    if (n.contains('gaji') || n.contains('uang saku'))
-      return Icons.payments_outlined;
-    return Icons.sell_outlined;
-  }
 
   void _toast(String msg) {
     ScaffoldMessenger.of(context)
@@ -200,7 +217,7 @@ class _TambahTransaksiState extends State<TambahTransaksi> {
                   style: TextStyle(
                     fontSize: 17,
                     fontWeight: FontWeight.w800,
-                    color: _ink,
+                    color: ColorsPalet.iconProfilBlue,
                   ),
                 ),
               ),
@@ -230,7 +247,10 @@ class _TambahTransaksiState extends State<TambahTransaksi> {
                       ),
                       subtitle: Text('Tersedia: Rp ${_fmt(w.balance)}'),
                       trailing: w.id == selected
-                          ? const Icon(Icons.check_circle, color: _green)
+                          ? const Icon(
+                              Icons.check_circle,
+                              color: ColorsPalet.labelBg,
+                            )
                           : null,
                       onTap: () => Navigator.pop(ctx, w.id),
                     ),
@@ -242,46 +262,6 @@ class _TambahTransaksiState extends State<TambahTransaksi> {
         ),
       ),
     );
-  }
-
-  Future<void> _addCategory() async {
-    final uid = _uid;
-    if (uid == null) return;
-    final c = TextEditingController();
-    final name = await showDialog<String>(
-      context: context,
-      builder: (ctx) => AlertDialog(
-        title: const Text('Kategori Baru'),
-        content: TextField(
-          controller: c,
-          autofocus: true,
-          maxLength: 30, // sesuai ERD: KATEGORI CHAR(30)
-          textCapitalization: TextCapitalization.words,
-          decoration: const InputDecoration(hintText: 'Contoh: Kos'),
-        ),
-        actions: [
-          TextButton(
-            onPressed: () => Navigator.pop(ctx),
-            child: const Text('Batal'),
-          ),
-          FilledButton(
-            onPressed: () => Navigator.pop(ctx, c.text.trim()),
-            child: const Text('Simpan'),
-          ),
-        ],
-      ),
-    );
-    if (name == null || name.isEmpty) return;
-    try {
-      final id = await _db.addCategory(
-        uid,
-        CuanCategory(id: '', name: name, type: _type),
-      );
-      if (mounted)
-        setState(() => _cat = CuanCategory(id: id, name: name, type: _type));
-    } catch (_) {
-      _toast('Gagal menambah kategori');
-    }
   }
 
   Future<void> _pickDate() async {
@@ -389,9 +369,125 @@ class _TambahTransaksiState extends State<TambahTransaksi> {
 
     setState(() => _saving = true);
     try {
-      await _simpan(uid);
-      if (!mounted) return;
-      _toast('Transaksi berhasil disimpan');
+      final old = widget.transaction;
+
+      if (old == null) {
+        await _simpan(uid);
+        if (!mounted) return;
+        _toast('Transaksi berhasil disimpan');
+      
+        } else {
+          if (old.isTransfer) {
+            throw StateError('Transaksi transfer belum bisa diedit');
+          }
+
+          final fs = FirebaseFirestore.instance;
+          final transactionRef =
+              fs.collection('TRANSAKSI').doc(old.id);
+
+          final oldWalletRef =
+              fs.collection('wallets').doc(old.walletId);
+
+          final newWalletRef =
+              fs.collection('wallets').doc(_fromId!);
+
+          await fs.runTransaction((t) async {
+            final transactionDoc = await t.get(transactionRef);
+            final oldWalletDoc = await t.get(oldWalletRef);
+
+            if (!transactionDoc.exists) {
+              throw StateError('Transaksi tidak ditemukan');
+            }
+
+            if (!oldWalletDoc.exists) {
+              throw StateError('Dompet lama tidak ditemukan');
+            }
+
+            final sameWallet = old.walletId == _fromId;
+
+            final newWalletDoc = sameWallet
+                ? oldWalletDoc
+                : await t.get(newWalletRef);
+
+            if (!newWalletDoc.exists) {
+              throw StateError('Dompet baru tidak ditemukan');
+            }
+
+            final oldBalance =
+                (oldWalletDoc['balance'] as num).toInt();
+
+            final newBalance =
+                (newWalletDoc['balance'] as num).toInt();
+
+            final oldAmount =
+                (transactionDoc['NOMINAL'] as num).toInt();
+
+            final isIncome =
+                transactionDoc['ALUR'] == 'MASUK';
+
+            final stamp = FieldValue.serverTimestamp();
+
+            if (sameWallet) {
+              final nextBalance = isIncome
+                  ? oldBalance - oldAmount + _amount
+                  : oldBalance + oldAmount - _amount;
+
+              if (nextBalance < 0) {
+                throw InsufficientBalance(
+                  oldBalance + (isIncome ? 0 : oldAmount),
+                  _amount,
+                );
+              }
+
+              t.update(oldWalletRef, {
+                'balance': nextBalance,
+                'updatedAt': stamp,
+              });
+            } else {
+              // Kembalikan saldo dompet lama.
+              final oldNextBalance = isIncome
+                  ? oldBalance - oldAmount
+                  : oldBalance + oldAmount;
+
+              // Terapkan transaksi ke dompet baru.
+              final newNextBalance = isIncome
+                  ? newBalance + _amount
+                  : newBalance - _amount;
+
+              if (newNextBalance < 0) {
+                throw InsufficientBalance(newBalance, _amount);
+              }
+
+              if (oldNextBalance < 0) {
+                throw StateError('Saldo dompet lama tidak valid');
+              }
+
+              t.update(oldWalletRef, {
+                'balance': oldNextBalance,
+                'updatedAt': stamp,
+              });
+
+              t.update(newWalletRef, {
+                'balance': newNextBalance,
+                'updatedAt': stamp,
+              });
+            }
+
+            // Perbarui data transaksi.
+            t.update(transactionRef, {
+              'WALLET_ID': newWalletDoc.id,
+              'WALLET_NAMA': newWalletDoc['name'],
+              'NOMINAL': _amount,
+              'TANGGAL': Timestamp.fromDate(_date),
+              'KATEGORI_ID': _cat!.id,
+              'KATEGORI_NAMA': _cat!.name,
+            });
+          });
+
+          if (!mounted) return;
+          _toast('Transaksi berhasil diperbarui');
+        }
+
       _close();
     } on InsufficientBalance catch (e) {
       _toast('Saldo tidak cukup. Tersedia Rp ${_fmt(e.balance)}');
@@ -406,24 +502,24 @@ class _TambahTransaksiState extends State<TambahTransaksi> {
   @override
   Widget build(BuildContext context) {
     return Scaffold(
-      backgroundColor: _bg,
+      backgroundColor: ColorsPalet.backgroundLight,
       appBar: AppBar(
         backgroundColor: Colors.white,
         surfaceTintColor: Colors.transparent,
         elevation: 0,
         centerTitle: true,
         leading: IconButton(icon: const Icon(Icons.close), onPressed: _close),
-        title: const Text(
-          'Tambah Transaksi',
-          style: TextStyle(
+        title: Text(
+          widget.transaction == null ? 'Tambah Transaksi' : 'Edit Transaksi',
+          style: const TextStyle(
             fontSize: 18,
             fontWeight: FontWeight.w800,
-            color: _ink,
+            color: ColorsPalet.iconProfilBlue,
           ),
         ),
         bottom: const PreferredSize(
           preferredSize: Size.fromHeight(1),
-          child: Divider(height: 1, color: _line),
+          child: Divider(height: 1, color: ColorsPalet.bgIconProfilBlue),
         ),
       ),
       body: Column(
@@ -434,8 +530,10 @@ class _TambahTransaksiState extends State<TambahTransaksi> {
               child: Column(
                 crossAxisAlignment: CrossAxisAlignment.start,
                 children: [
-                  _typeTabs(),
-                  const SizedBox(height: 16),
+                  if (widget.transaction == null) ...[
+                    _typeTabs(),
+                    const SizedBox(height: 16),
+                  ],
                   _amountCard(),
                   const SizedBox(height: 20),
                   if (_isTransfer) ...[
@@ -470,9 +568,11 @@ class _TambahTransaksiState extends State<TambahTransaksi> {
                       label: 'Sumber Dana / Rekening',
                       id: _fromId,
                       onTap: () async {
-                        final id = await _pickWallet(selected: _fromId);
-                        if (id != null) setState(() => _fromId = id);
-                      },
+                      final id = await _pickWallet(selected: _fromId);
+                      if (id != null) {
+                        setState(() => _fromId = id);
+                      }
+                    },
                     ),
                     const SizedBox(height: 20),
                     _categorySection(),
@@ -493,7 +593,9 @@ class _TambahTransaksiState extends State<TambahTransaksi> {
             padding: const EdgeInsets.fromLTRB(16, 12, 16, 12),
             decoration: const BoxDecoration(
               color: Colors.white,
-              border: Border(top: BorderSide(color: _line)),
+              border: Border(
+                top: BorderSide(color: ColorsPalet.bgIconProfilBlue),
+              ),
             ),
             child: SafeArea(
               top: false,
@@ -503,7 +605,7 @@ class _TambahTransaksiState extends State<TambahTransaksi> {
                 child: FilledButton.icon(
                   onPressed: (_saving || _insufficient) ? null : _save,
                   style: FilledButton.styleFrom(
-                    backgroundColor: _green,
+                    backgroundColor: ColorsPalet.labelBg,
                     shape: RoundedRectangleBorder(
                       borderRadius: BorderRadius.circular(12),
                     ),
@@ -518,9 +620,14 @@ class _TambahTransaksiState extends State<TambahTransaksi> {
                           ),
                         )
                       : const Icon(Icons.check_circle_outline),
-                  label: const Text(
-                    'Simpan Transaksi',
-                    style: TextStyle(fontSize: 16, fontWeight: FontWeight.w700),
+                  label: Text(
+                    widget.transaction == null
+                        ? 'Simpan Transaksi'
+                        : 'Simpan Perubahan',
+                    style: const TextStyle(
+                      fontSize: 16,
+                      fontWeight: FontWeight.w700,
+                    ),
                   ),
                 ),
               ),
@@ -546,7 +653,7 @@ class _TambahTransaksiState extends State<TambahTransaksi> {
     decoration: BoxDecoration(
       color: Colors.white,
       borderRadius: BorderRadius.circular(16),
-      border: Border.all(color: _line),
+      border: Border.all(color: ColorsPalet.bgIconProfilBlue),
       boxShadow: const [
         BoxShadow(
           color: Color(0x0A172033),
@@ -569,7 +676,7 @@ class _TambahTransaksiState extends State<TambahTransaksi> {
       decoration: BoxDecoration(
         color: const Color(0xFFE9EDFB),
         borderRadius: BorderRadius.circular(14),
-        border: Border.all(color: _line),
+        border: Border.all(color: ColorsPalet.bgIconProfilBlue),
       ),
       child: Row(
         children: [
@@ -611,7 +718,9 @@ class _TambahTransaksiState extends State<TambahTransaksi> {
                           fontWeight: _type == t
                               ? FontWeight.w700
                               : FontWeight.w600,
-                          color: _type == t ? _accent : _ink,
+                          color: _type == t
+                              ? _accent
+                              : ColorsPalet.iconProfilBlue,
                         ),
                       ),
                     ],
@@ -685,7 +794,7 @@ class _TambahTransaksiState extends State<TambahTransaksi> {
                   style: const TextStyle(
                     fontSize: 36,
                     fontWeight: FontWeight.w800,
-                    color: _ink,
+                    color: ColorsPalet.iconProfilBlue,
                   ),
                   decoration: const InputDecoration(
                     border: InputBorder.none,
@@ -759,7 +868,7 @@ class _TambahTransaksiState extends State<TambahTransaksi> {
           style: const TextStyle(
             fontSize: 13,
             fontWeight: FontWeight.w700,
-            color: _ink,
+            color: ColorsPalet.iconProfilBlue,
           ),
         ),
       ),
@@ -786,7 +895,11 @@ class _TambahTransaksiState extends State<TambahTransaksi> {
             decoration: BoxDecoration(
               color: Colors.white,
               borderRadius: BorderRadius.circular(14),
-              border: Border.all(color: hasError ? ColorsPalet.error : _line),
+              border: Border.all(
+                color: hasError
+                    ? ColorsPalet.error
+                    : ColorsPalet.bgIconProfilBlue,
+              ),
             ),
             child: Row(
               children: [
@@ -823,7 +936,7 @@ class _TambahTransaksiState extends State<TambahTransaksi> {
                               style: const TextStyle(
                                 fontSize: 15,
                                 fontWeight: FontWeight.w700,
-                                color: _ink,
+                                color: ColorsPalet.iconProfilBlue,
                               ),
                             ),
                             const SizedBox(height: 2),
@@ -903,7 +1016,7 @@ class _TambahTransaksiState extends State<TambahTransaksi> {
             );
           },
         ),
-        const SizedBox(height: 10),
+        // const SizedBox(height: 10),
         // GestureDetector(
         //   onTap: _addCategory,
         //   child: CustomPaint(
@@ -944,7 +1057,10 @@ class _TambahTransaksiState extends State<TambahTransaksi> {
         decoration: BoxDecoration(
           color: on ? _accent.withValues(alpha: 0.06) : Colors.white,
           borderRadius: BorderRadius.circular(14),
-          border: Border.all(color: on ? _accent : _line, width: on ? 1.6 : 1),
+          border: Border.all(
+            color: on ? _accent : ColorsPalet.bgIconProfilBlue,
+            width: on ? 1.6 : 1,
+          ),
         ),
         child: Column(
           mainAxisAlignment: MainAxisAlignment.center,
@@ -959,7 +1075,7 @@ class _TambahTransaksiState extends State<TambahTransaksi> {
                 shape: BoxShape.circle,
               ),
               child: Icon(
-                _catIcon(c),
+                ikonDari(c.icon),
                 size: 19,
                 color: on ? _accent : const Color(0xFF3D4A5C),
               ),
@@ -974,7 +1090,7 @@ class _TambahTransaksiState extends State<TambahTransaksi> {
                 fontSize: 12,
                 height: 1.2,
                 fontWeight: on ? FontWeight.w700 : FontWeight.w500,
-                color: _ink,
+                color: ColorsPalet.iconProfilBlue,
               ),
             ),
           ],
@@ -991,7 +1107,7 @@ class _TambahTransaksiState extends State<TambahTransaksi> {
       decoration: BoxDecoration(
         color: Colors.white,
         borderRadius: BorderRadius.circular(14),
-        border: Border.all(color: _line),
+        border: Border.all(color: ColorsPalet.bgIconProfilBlue),
       ),
       child: Row(
         children: [
@@ -1007,7 +1123,7 @@ class _TambahTransaksiState extends State<TambahTransaksi> {
               style: const TextStyle(
                 fontSize: 15,
                 fontWeight: FontWeight.w700,
-                color: _ink,
+                color: ColorsPalet.iconProfilBlue,
               ),
             ),
           ),
@@ -1022,6 +1138,7 @@ class _TambahTransaksiState extends State<TambahTransaksi> {
 
   Widget _noteField() => TextField(
     controller: _noteC,
+    readOnly: widget.transaction != null,
     minLines: 3,
     maxLines: 4,
     maxLength: 100, // sesuai ERD: KETERANGAN CHAR(100)
@@ -1041,7 +1158,7 @@ class _TambahTransaksiState extends State<TambahTransaksi> {
       contentPadding: const EdgeInsets.all(14),
       enabledBorder: OutlineInputBorder(
         borderRadius: BorderRadius.circular(14),
-        borderSide: const BorderSide(color: _line),
+        borderSide: const BorderSide(color: ColorsPalet.bgIconProfilBlue),
       ),
       focusedBorder: OutlineInputBorder(
         borderRadius: BorderRadius.circular(14),

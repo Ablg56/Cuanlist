@@ -10,6 +10,8 @@ import 'kelola_kategori.dart';
 import 'kelola_pengingat.dart';
 import 'faq.dart';
 import 'tentang_cuanlist.dart';
+import '../cuanlist_db.dart';
+import '../models.dart' hide User;
 
 import 'package:cloud_firestore/cloud_firestore.dart';
 import 'package:firebase_auth/firebase_auth.dart';
@@ -23,11 +25,6 @@ class Akun extends StatelessWidget {
       ..showSnackBar(SnackBar(content: Text(msg)));
   }
 
-  String? _teks(Object? v) {
-    final s = v is String ? v.trim() : '';
-    return s.isEmpty ? null : s;
-  }
-
   Widget _headerDariUser() {
     final user = FirebaseAuth.instance.currentUser;
 
@@ -39,33 +36,7 @@ class Akun extends StatelessWidget {
     // Auth guard akan mengalihkan ke /masuk kalau belum login.
     if (user == null) return const SizedBox.shrink();
 
-    return StreamBuilder<DocumentSnapshot<Map<String, dynamic>>>(
-      stream: FirebaseFirestore.instance
-          .collection('users')
-          .doc(user.uid)
-          .snapshots(),
-      builder: (context, snap) {
-        final data = snap.data?.data();
-        final email = user.email ?? _teks(data?['email']) ?? '-';
-        final nama =
-            _teks(data?['name']) ??
-            _teks(user.displayName) ??
-            email.split('@').first;
-        final status = _teks(data?['status']) ?? 'Personal';
-        final foto =
-            _teks(data?['photoUrl']) ?? _teks(user.photoURL); // <- baru
-
-        return _ProfileHeader(
-          nama: nama,
-          email: email,
-          status: status,
-          photoUrl: foto,
-          dompetAktif: '3',
-          kategori: '14',
-          bergabung: 'Okt 2024',
-        );
-      },
-    );
+    return const _HeaderDariUser();
   }
 
   Future<void> _konfirmasiLogout(BuildContext context) async {
@@ -235,6 +206,89 @@ class Akun extends StatelessWidget {
   }
 }
 
+class _HeaderDariUser extends StatefulWidget {
+  const _HeaderDariUser();
+
+  @override
+  State<_HeaderDariUser> createState() => _HeaderDariUserState();
+}
+
+class _HeaderDariUserState extends State<_HeaderDariUser> {
+  final CuanlistDb _db = CuanlistDb();
+  final User? _user = FirebaseAuth.instance.currentUser;
+  Stream<DocumentSnapshot<Map<String, dynamic>>>? _profil;
+  Stream<List<Wallet>>? _wallets;
+  Stream<List<CuanCategory>>? _categories;
+
+  @override
+  void initState() {
+    super.initState();
+    final u = _user;
+    if (u == null) return;
+    _profil =
+        FirebaseFirestore.instance.collection('users').doc(u.uid).snapshots();
+    _wallets = _db.watchWallets(u.uid);
+    _categories = _db.watchCategories(u.uid);
+  }
+
+  String? _teks(Object? v) {
+    final s = v is String ? v.trim() : '';
+    return s.isEmpty ? null : s;
+  }
+
+  String _bergabung(User user, Map<String, dynamic>? data) {
+    DateTime? t = user.metadata.creationTime;
+    final c = data?['createdAt'];
+    if (t == null && c is Timestamp) t = c.toDate();
+    if (t == null) return '-';
+    const bulan = [
+      'Jan', 'Feb', 'Mar', 'Apr', 'Mei', 'Jun',
+      'Jul', 'Agu', 'Sep', 'Okt', 'Nov', 'Des',
+    ];
+    return '${bulan[t.month - 1]} ${t.year}';
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final user = _user;
+    if (user == null) return const SizedBox.shrink();
+
+    return StreamBuilder<DocumentSnapshot<Map<String, dynamic>>>(
+      stream: _profil,
+      builder: (context, profil) {
+        final data = profil.data?.data();
+        final email = user.email ?? _teks(data?['email']) ?? '-';
+        final nama = _teks(data?['name']) ??
+            _teks(user.displayName) ??
+            email.split('@').first;
+        final status = _teks(data?['status']) ?? 'Personal';
+        final foto = _teks(data?['photoUrl']) ?? _teks(user.photoURL);
+
+        return StreamBuilder<List<Wallet>>(
+          stream: _wallets,
+          builder: (context, wallets) {
+            return StreamBuilder<List<CuanCategory>>(
+              stream: _categories,
+              builder: (context, cats) {
+                return _ProfileHeader(
+                  nama: nama,
+                  email: email,
+                  status: status,
+                  photoUrl: foto,
+                  dompetAktif:
+                      wallets.hasData ? '${wallets.data!.length}' : '-',
+                  kategori: cats.hasData ? '${cats.data!.length}' : '-',
+                  bergabung: _bergabung(user, data),
+                );
+              },
+            );
+          },
+        );
+      },
+    );
+  }
+}
+
 /// ===================== HEADER =====================
 class _ProfileHeader extends StatelessWidget {
   final String nama, email, status, dompetAktif, kategori, bergabung;
@@ -303,12 +357,6 @@ class _ProfileHeader extends StatelessWidget {
                           child: Row(
                             mainAxisSize: MainAxisSize.min,
                             children: [
-                              const Icon(
-                                Icons.school_outlined,
-                                size: 13,
-                                color: ColorsPalet.mintGreen,
-                              ),
-                              const SizedBox(width: 5),
                               Text(
                                 status,
                                 style: const TextStyle(

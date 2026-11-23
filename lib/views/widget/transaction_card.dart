@@ -53,7 +53,9 @@ class TransactionCardWidget extends StatelessWidget {
         ? Colors.orange.shade800
         : isKeluar
         ? Colors.red.shade700
-        : isMasuk? ColorsPalet.iconProfilGreen:Colors.black;
+        : isMasuk
+        ? ColorsPalet.iconProfilGreen
+        : Colors.black;
 
     final Color iconColor = isTransfer
         ? Colors.orange.shade800
@@ -80,13 +82,7 @@ class TransactionCardWidget extends StatelessWidget {
           width: 44,
           height: 44,
           decoration: BoxDecoration(color: iconBgColor, shape: BoxShape.circle),
-          child: Icon(
-            isTransfer
-                ? Icons.swap_horiz_rounded
-                : TransactionHelper.getIcon(transaction.categoryName),
-            color: iconColor,
-            size: 22,
-          ),
+          child: Icon(transaction.icon, color: iconColor, size: 22),
         ),
 
         title: Text(
