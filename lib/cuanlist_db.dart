@@ -1028,6 +1028,10 @@ class CuanlistDb {
     }
   }
 
+  Future<void> deleteFCMToken(String uid) async {
+    await _users.doc(uid).update({'fcmToken': FieldValue.delete()});
+  }
+
   Future<void> saveFCMToken(String uid) async {
     final token = await FirebaseMessaging.instance.getToken();
 

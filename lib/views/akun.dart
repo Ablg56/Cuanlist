@@ -1,5 +1,6 @@
 import 'package:flutter/material.dart';
 
+import '../cuanlist_db.dart' as cuanlist;
 import '../palete/color_palet.dart';
 import '../auth/auth_locator.dart';
 import '../auth/auth_repository.dart';
@@ -93,6 +94,13 @@ class Akun extends StatelessWidget {
 
     if (yakin == true && context.mounted) {
       try {
+        final user = FirebaseAuth.instance.currentUser;
+        final cuanlist.CuanlistDb _db =  cuanlist.CuanlistDb();
+
+        if (user != null) {
+          await _db.deleteFCMToken(user.uid);
+        }
+
         await authRepository.signOut();
         // Auth guard otomatis mengalihkan ke /masuk setelah signOut.
       } on AuthFailure catch (e) {
