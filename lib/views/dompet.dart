@@ -101,7 +101,9 @@ class _DompetState extends State<Dompet> {
       builder: (ctx) => AlertDialog(
         title: Text('Hapus "${w.name}"?'),
         content: const Text(
-          'Dompet beserta seluruh riwayat transaksinya akan dihapus permanen.',
+          'Dompet beserta seluruh riwayat transaksinya akan dihapus permanen.'
+          'Transfer dari/ke dompet lain tetap tercatat di dompet lawannya '
+          'sebagai pemasukan (Isi Saldo) atau pengeluaran (Tarik Saldo).',
         ),
         actions: [
           TextButton(

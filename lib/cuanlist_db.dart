@@ -91,6 +91,8 @@ class CuanlistDb {
       ('Hiburan', TxType.expense, 'shopping'),
       ('Uang saku', TxType.income, 'payments'),
       ('Gaji', TxType.income, 'work'),
+      ('Isi Saldo', TxType.income, 'payments'),
+      ('Tarik Saldo', TxType.expense, 'payments'),
     ];
     for (final (n, t, i) in defaults) {
       batch.set(_cats(uid).doc(), {'name': n, 'type': t, 'icon': i});
@@ -152,35 +154,141 @@ class CuanlistDb {
     });
   }
 
-  /// Hanya pemilik. Menghapus dompet beserta seluruh transaksinya.
-  /// Catatan: sisi lawan dari transfer (di dompet lain) tidak ikut terhapus.
+  /// Hanya pemilik. Hapus dompet:
+  /// - pemasukan/pengeluaran dompet ini ikut dihapus;
+  /// - transfer TIDAK hilang: sisi dompet lawan dipertahankan sebagai
+  ///   pemasukan "Isi Saldo" (dompet asal dihapus) atau pengeluaran
+  ///   "Tarik Saldo" (dompet tujuan dihapus), memakai kategori sistem
+  ///   milik pembuat transfer (dibuat otomatis bila belum ada).
+  /// Saldo dompet lawan tidak berubah: uangnya sudah pindah saat transfer.
   Future<void> deleteWallet(String walletId) async {
-    var querySnapshotTransaksi = await _transaction
+    /// "<awalan> <nama dompet> - <catatan lama>", maksimal 100 karakter.
+    String ket(String awalan, Object? namaDompet, Object? catatanLama) {
+      final nama = namaDompet is String ? namaDompet.trim() : '';
+      final catatan = catatanLama is String ? catatanLama.trim() : '';
+      final dasar = '$awalan ${nama.isEmpty ? 'dompet yang dihapus' : nama}';
+      final hasil = catatan.isEmpty ? dasar : '$dasar - $catatan';
+      return hasil.length > 100 ? hasil.substring(0, 100) : hasil;
+    }
+
+    final txSnap = await _transaction
         .where('WALLET_ID', isEqualTo: walletId)
         .get();
-
-    WriteBatch batchTransaksi = FirebaseFirestore.instance.batch();
-
-    for (var doc in querySnapshotTransaksi.docs) {
-      batchTransaksi.delete(doc.reference);
-    }
-
-    await batchTransaksi.commit();
-    var querySnapshotTransfer = await _transfer
-        .where(
-          Filter.or(
-            Filter('WALLET_ID_SUMBER', isEqualTo: walletId),
-            Filter('WALLET_ID_TUJUAN', isEqualTo: walletId),
-          ),
-        )
+    final asSource = await _transfer
+        .where('WALLET_ID_SUMBER', isEqualTo: walletId)
+        .get();
+    final asTarget = await _transfer
+        .where('WALLET_ID_TUJUAN', isEqualTo: walletId)
         .get();
 
-    WriteBatch batchTransfer = FirebaseFirestore.instance.batch();
+    // Tiap grup dieksekusi dalam batch yang sama (tidak terpisah).
+    final groups = <List<void Function(WriteBatch)>>[];
+    final kategoriCache = <String, ({String? id, String icon})>{};
 
-    for (var doc in querySnapshotTransfer.docs) {
-      batchTransfer.delete(doc.reference);
+    /// Cari kategori sistem milik [uid]; buat bila belum ada. Bila gagal
+    /// dibaca (mis. tanpa izin), transaksi tetap dibuat tanpa KATEGORI_ID.
+    Future<({String? id, String icon})> kategoriSistem(
+      String? uid,
+      String nama,
+      String jenis,
+    ) async {
+      const ikon = 'payments';
+      if (uid == null) return (id: null, icon: ikon);
+      final key = '$uid|$nama';
+      final cached = kategoriCache[key];
+      if (cached != null) return cached;
+      try {
+        final snap = await _cats(uid).where('name', isEqualTo: nama).get();
+        final cocok = snap.docs
+            .where((d) => d.data()['type'] == jenis)
+            .firstOrNull;
+        if (cocok != null) {
+          final icon = (cocok.data()['icon'] as String?) ?? ikon;
+          return kategoriCache[key] = (id: cocok.id, icon: icon);
+        }
+        final ref = _cats(uid).doc();
+        groups.add([
+          (b) => b.set(ref, {'name': nama, 'type': jenis, 'icon': ikon}),
+        ]);
+        return kategoriCache[key] = (id: ref.id, icon: ikon);
+      } catch (_) {
+        return (id: null, icon: ikon);
+      }
     }
-    await batchTransfer.commit();
+
+    /// Ubah satu dokumen TRANSFER menjadi transaksi di dompet lawan,
+    /// lalu hapus dokumen TRANSFER-nya (satu grup, satu batch).
+    Future<void> konversi(
+      QueryDocumentSnapshot<Map<String, dynamic>> d, {
+      required bool dompetIniAsal,
+    }) async {
+      final m = d.data();
+      final lawan =
+          m[dompetIniAsal ? 'WALLET_ID_TUJUAN' : 'WALLET_ID_SUMBER'] as String?;
+      final write = <void Function(WriteBatch)>[];
+
+      if (lawan != null && lawan != walletId) {
+        final masuk = dompetIniAsal; // asal dihapus -> tujuan dapat pemasukan
+        final nama = masuk ? 'Isi Saldo' : 'Tarik Saldo';
+        final kat = await kategoriSistem(
+          m['USER_ID'] as String?,
+          nama,
+          masuk ? TxType.income : TxType.expense,
+        );
+        final ref = _transaction.doc();
+        write.add(
+          (b) => b.set(ref, {
+            'TRANSAKSI_ID': ref.id,
+            'USER_ID': m['USER_ID'],
+            'WALLET_ID': lawan,
+            'WALLET_NAMA':
+                m[masuk ? 'WALLET_TUJUAN_NAMA' : 'WALLET_SUMBER_NAMA'],
+            'KATEGORI_ID': kat.id,
+            'KATEGORI_NAMA': nama,
+            'KATEGORI_ICON': kat.icon,
+            'ALUR': masuk ? 'MASUK' : 'KELUAR',
+            'NOMINAL': m['NOMINAL'],
+            'TANGGAL': m['TANGGAL'],
+            'KETERANGAN': masuk
+                ? ket('Dari', m['WALLET_SUMBER_NAMA'], m['KETERANGAN'])
+                : ket('Ke', m['WALLET_TUJUAN_NAMA'], m['KETERANGAN']),
+          }),
+        );
+      }
+      write.add((b) => b.delete(d.reference));
+      groups.add(write);
+    }
+
+    for (final d in txSnap.docs) {
+      groups.add([(b) => b.delete(d.reference)]);
+    }
+    for (final d in asSource.docs) {
+      await konversi(d, dompetIniAsal: true);
+    }
+    for (final d in asTarget.docs) {
+      await konversi(d, dompetIniAsal: false);
+    }
+
+    // Commit bertahap (batas Firestore 500 operasi per batch).
+    var batch = _db.batch();
+    var count = 0;
+    Future<void> flush() async {
+      if (count == 0) return;
+      await batch.commit();
+      batch = _db.batch();
+      count = 0;
+    }
+
+    for (final g in groups) {
+      if (count + g.length > 400) await flush();
+      for (final w in g) {
+        w(batch);
+      }
+      count += g.length;
+    }
+    await flush();
+
+    // Dompet dihapus paling akhir.
     await _wallets.doc(walletId).delete();
   }
 
