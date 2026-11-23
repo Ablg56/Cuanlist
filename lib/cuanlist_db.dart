@@ -91,6 +91,8 @@ class CuanlistDb {
       ('Hiburan', TxType.expense, 'shopping'),
       ('Uang saku', TxType.income, 'payments'),
       ('Gaji', TxType.income, 'work'),
+      ('Isi Saldo', TxType.income, 'payments'),
+      ('Tarik Saldo', TxType.expense, 'payments'),
     ];
     for (final (n, t, i) in defaults) {
       batch.set(_cats(uid).doc(), {'name': n, 'type': t, 'icon': i});
