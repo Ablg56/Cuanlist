@@ -349,12 +349,6 @@ class _ProfileHeader extends StatelessWidget {
                           child: Row(
                             mainAxisSize: MainAxisSize.min,
                             children: [
-                              const Icon(
-                                Icons.school_outlined,
-                                size: 13,
-                                color: ColorsPalet.mintGreen,
-                              ),
-                              const SizedBox(width: 5),
                               Text(
                                 status,
                                 style: const TextStyle(
