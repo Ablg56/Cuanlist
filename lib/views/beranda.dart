@@ -68,9 +68,9 @@ class _BerandaState extends State<Beranda> {
 
       await NotificationService.getFCMToken(uid: user.uid);
 
-      debugPrint('FCM Beranda berhasil diinisialisasi');
+      // debugPrint('FCM Beranda berhasil diinisialisasi');
     } catch (e, stack) {
-      debugPrint('FCM initialization error: $e\n$stack');
+      // debugPrint('FCM initialization error: $e\n$stack');
     }
   }
 

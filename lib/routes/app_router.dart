@@ -9,6 +9,7 @@ import '../services/notification_service.dart';
 import '../views/wrapper.dart';
 import '../views/notification.dart';
 import '../views/invitation_detail.dart';
+import '../views/reminder_detail.dart';
 import '../views/beranda.dart';
 import '../views/history_transaksi.dart';
 import '../views/dompet.dart';
@@ -79,13 +80,12 @@ final GoRouter appRouter = GoRouter(
           path: '/tambah-transaksi',
           parentNavigatorKey: _shellNavigatorKey,
           builder: (context, state) {
-            debugPrint('=== ROUTER EDIT TRANSAKSI ===');
-            debugPrint('Extra: ${state.extra}');
-            debugPrint('Type: ${state.extra.runtimeType}');
+            final extra = state.extra;
 
-            final transaction = state.extra as HistCuanTransaction?;
-
-            return TambahTransaksi(transaction: transaction);
+            return TambahTransaksi(
+              transaction: extra is HistCuanTransaction ? extra : null,
+              reminder: extra is Reminder ? extra : null,
+            );
           },
         ),
         GoRoute(
@@ -107,6 +107,14 @@ final GoRouter appRouter = GoRouter(
       ],
     ),
 
+    GoRoute(
+      path: '/reminder-detail',
+      builder: (context, state) {
+        final reminderId = state.extra as String;
+
+        return ReminderDetailPage(reminderId: reminderId);
+      },
+    ),
     GoRoute(
       path: '/invitation-detail',
       builder: (context, state) {

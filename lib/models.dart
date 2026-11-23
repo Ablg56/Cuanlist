@@ -93,10 +93,12 @@ class AppNotification {
   final String iDDetail;
   final String isRead;
   final String type;
+  final String? archiveId;
 
   AppNotification({
     required this.id,
     this.createdAt,
+    this.archiveId,
     required this.iDDetail,
     required this.isRead,
     required this.type,
@@ -107,6 +109,7 @@ class AppNotification {
     return AppNotification(
       id: doc.id,
       createdAt: (data['createdAt'] as Timestamp?)?.toDate(),
+      archiveId: data['archiveId'] ?? '',
       iDDetail: data['iDDetail'] ?? '',
       isRead: data['isRead'] ?? false,
       type: data['type'] ?? '',
@@ -178,6 +181,7 @@ class Reminder {
   final int dayOfMonth; // 1-31 (dipotong ke hari terakhir bulan bila perlu)
   final String note;
   final bool active;
+  final bool? status;
 
   const Reminder({
     required this.id,
@@ -189,6 +193,7 @@ class Reminder {
     this.amount,
     this.note = '',
     this.active = true,
+    this.status,
   });
 
   factory Reminder.fromDoc(DocumentSnapshot<Map<String, dynamic>> d) {
@@ -203,6 +208,32 @@ class Reminder {
       dayOfMonth: (m['dayOfMonth'] as num).toInt(),
       note: (m['note'] as String?) ?? '',
       active: (m['active'] as bool?) ?? true,
+      status: (m['status'] as bool?) ?? false,
+    );
+  }
+
+  Reminder copyWith({
+    String? name,
+    String? walletId,
+    String? categoryId,
+    String? categoryName,
+    int? amount,
+    int? dayOfMonth,
+    String? note,
+    bool? active,
+    bool? status,
+  }) {
+    return Reminder(
+      id: id,
+      name: name ?? this.name,
+      walletId: walletId ?? this.walletId,
+      categoryId: categoryId ?? this.categoryId,
+      categoryName: categoryName ?? this.categoryName,
+      amount: amount ?? this.amount,
+      dayOfMonth: dayOfMonth ?? this.dayOfMonth,
+      note: note ?? this.note,
+      active: active ?? this.active,
+      status: status ?? this.status,
     );
   }
 
@@ -215,6 +246,7 @@ class Reminder {
     'dayOfMonth': dayOfMonth,
     'note': note.trim(),
     'active': active,
+    'status': status,
   };
 
   /// Tanggal jatuh tempo berikutnya (hari ini dihitung masih jatuh tempo).

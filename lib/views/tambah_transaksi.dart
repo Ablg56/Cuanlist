@@ -16,8 +16,9 @@ String _fmt(int n) =>
 
 class TambahTransaksi extends StatefulWidget {
   final HistCuanTransaction? transaction;
+  final Reminder? reminder;
 
-  const TambahTransaksi({super.key, this.transaction});
+  const TambahTransaksi({super.key, this.transaction, this.reminder});
 
   @override
   State<TambahTransaksi> createState() => _TambahTransaksiState();
@@ -51,28 +52,67 @@ class _TambahTransaksiState extends State<TambahTransaksi> {
     super.initState();
 
     final tx = widget.transaction;
+    final reminder = widget.reminder;
+
+    // MODE EDIT TRANSAKSI
     if (tx != null) {
       _amountC.text = _fmt(tx.amount);
       _noteC.text = tx.note;
       _type = tx.type;
       _fromId = tx.walletId;
       _date = tx.date;
+    } else if (reminder != null) {
+      _type = TxType.expense;
+
+      if (reminder.amount != null) {
+        _amountC.text = _fmt(reminder.amount!);
+      }
+
+      _noteC.text = reminder.note;
+
+      _fromId = reminder.walletId;
     }
 
     final uid = _uid;
     if (uid == null) return;
 
     _catStream = _db.watchCategories(uid, type: _type);
-    if (tx != null && !tx.isTransfer) {
+
+    final initialCategoryId = tx != null && !tx.isTransfer
+        ? tx.categoryId
+        : reminder?.categoryId;
+
+    if (initialCategoryId != null) {
       _categorySub = _catStream!.listen((list) {
         if (!mounted || _editCategoryInitialized) return;
-        final matches = list.where((c) => c.id == tx.categoryId);
+
+        final matches = list.where((c) => c.id == initialCategoryId);
+
         setState(() {
           _cat = matches.isEmpty ? null : matches.first;
           _editCategoryInitialized = true;
         });
       });
     }
+
+    // Ambil daftar dompet
+    _walletSub = _db.watchWallets(uid).listen((list) {
+      if (!mounted) return;
+
+      final usable = list.where((x) => x.canWrite(uid)).toList();
+
+      setState(() {
+        _wallets = usable;
+
+        if (_fromId == null || !usable.any((x) => x.id == _fromId)) {
+          _fromId = usable.isEmpty ? null : usable.first.id;
+        }
+
+        if (_toId != null && !usable.any((x) => x.id == _toId)) {
+          _toId = null;
+        }
+      });
+    });
 
     _walletSub = _db.watchWallets(uid).listen((list) {
       if (!mounted) return;
@@ -372,6 +412,12 @@ class _TambahTransaksiState extends State<TambahTransaksi> {
 
       if (old == null) {
         await _simpan(uid);
+        final reminder = widget.reminder;
+        if (reminder != null) {
+          final updatedReminder = reminder.copyWith(status: true);
+
+          await _db.updateReminder(reminder.id, updatedReminder);
+        }
         if (!mounted) return;
         _toast('Transaksi berhasil disimpan');
       } else {
@@ -479,7 +525,11 @@ class _TambahTransaksiState extends State<TambahTransaksi> {
         _toast('Transaksi berhasil diperbarui');
       }
 
-      _close();
+      if (widget.reminder != null) {
+        context.pop(true);
+      } else {
+        _close();
+      }
     } on InsufficientBalance catch (e) {
       _toast('Saldo tidak cukup. Tersedia Rp ${_fmt(e.balance)}');
     } catch (e) {
@@ -521,7 +571,8 @@ class _TambahTransaksiState extends State<TambahTransaksi> {
               child: Column(
                 crossAxisAlignment: CrossAxisAlignment.start,
                 children: [
-                  if (widget.transaction == null) ...[
+                  if (widget.transaction == null &&
+                      widget.reminder == null) ...[
                     _typeTabs(),
                     const SizedBox(height: 16),
                   ],

@@ -377,13 +377,6 @@ class _HistoryTransaksiState extends State<HistoryTransaksi> {
                     return;
                   }
 
-                  debugPrint('=== DATA SEBELUM PUSH ===');
-                  debugPrint('ID: ${transaction.id}');
-                  debugPrint('Nominal: ${transaction.amount}');
-                  debugPrint('Note: ${transaction.note}');
-                  debugPrint('Type: ${transaction.type}');
-                  debugPrint('Wallet ID: ${transaction.walletId}');
-                  debugPrint('Category ID: ${transaction.categoryId}');
 
                   context.pushNamed('edit-transaksi', extra: transaction);
                 },

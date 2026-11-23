@@ -38,6 +38,8 @@ class CuanlistDb {
       _db.collection('wallets');
   CollectionReference<Map<String, dynamic>> get _invites =>
       _db.collection('invitations');
+  CollectionReference<Map<String, dynamic>> get _reminderArchive =>
+      _db.collection('reminder_notification_archive');
   CollectionReference<Map<String, dynamic>> _cats(String uid) =>
       _users.doc(uid).collection('categories');
   CollectionReference<Map<String, dynamic>> _reminders(String uid) =>
@@ -394,6 +396,19 @@ class CuanlistDb {
           .snapshots()
           .map((s) => s.docs.map(Reminder.fromDoc).toList());
 
+  Future<Reminder?> getReminderById(String archiveId) async {
+    final doc = await _db
+        .collection('reminder_notification_archive')
+        .doc(archiveId)
+        .get();
+
+    if (!doc.exists || doc.data() == null) {
+      return null;
+    }
+
+    return Reminder.fromDoc(doc);
+  }
+
   Future<String> addReminder(String uid, Reminder r) async {
     if (r.name.trim().isEmpty) throw ArgumentError('Nama tagihan wajib diisi');
     if (r.dayOfMonth < 1 || r.dayOfMonth > 31)
@@ -404,7 +419,7 @@ class CuanlistDb {
   }
 
   Future<void> updateReminder(String uid, Reminder r) =>
-      _reminders(uid).doc(r.id).update(r.toMap());
+      _reminderArchive.doc(uid).update(r.toMap());
 
   Future<void> deleteReminder(String uid, String reminderId) =>
       _reminders(uid).doc(reminderId).delete();
