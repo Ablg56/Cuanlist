@@ -20,6 +20,11 @@ class _KelolaKategoriState extends State<KelolaKategori> {
 
   String? get _uid => FirebaseAuth.instance.currentUser?.uid;
 
+  /// Kategori sistem (dipakai otomatis saat dompet dihapus): disembunyikan.
+  static const _namaSistem = {'isi saldo', 'tarik saldo'};
+  bool _kategoriSistem(CuanCategory c) =>
+      _namaSistem.contains(c.name.trim().toLowerCase());
+
   void _pesan(String pesan) {
     ScaffoldMessenger.of(context).showSnackBar(SnackBar(content: Text(pesan)));
   }
@@ -33,6 +38,7 @@ class _KelolaKategoriState extends State<KelolaKategori> {
     // final namaController = TextEditingController(text: kategori?.name ?? '');
 
     String jenis = kategori?.type ?? _filter;
+    String? namaError;
 
     // Kategori lama (icon null / emoji) otomatis mulai dari 'other'
     String iconKey = kIkonKategori.containsKey(kategori?.icon)
@@ -59,9 +65,10 @@ class _KelolaKategoriState extends State<KelolaKategori> {
                     const SizedBox(height: 8),
                     TextField(
                       controller: namaController,
-                      decoration: const InputDecoration(
+                      decoration: InputDecoration(
                         hintText: 'Contoh: Belanja',
                         border: OutlineInputBorder(),
+                        errorText: namaError,
                       ),
                     ),
                     const SizedBox(height: 16),
@@ -142,7 +149,14 @@ class _KelolaKategoriState extends State<KelolaKategori> {
                 ),
                 ElevatedButton(
                   onPressed: () {
-                    if (namaController.text.trim().isEmpty) return;
+                    final nama = namaController.text.trim();
+                    if (nama.isEmpty) return;
+                    if (_namaSistem.contains(nama.toLowerCase())) {
+                      setDialogState(
+                        () => namaError = 'Nama ini dipakai oleh sistem',
+                      );
+                      return;
+                    }
                     Navigator.pop(dialogContext, true);
                   },
                   child: const Text('Simpan'),
@@ -274,7 +288,9 @@ class _KelolaKategoriState extends State<KelolaKategori> {
                   return const Center(child: CircularProgressIndicator());
                 }
 
-                final kategoriList = snapshot.data ?? [];
+                final kategoriList = (snapshot.data ?? [])
+                    .where((c) => !_kategoriSistem(c))
+                    .toList();
 
                 if (kategoriList.isEmpty) {
                   return const Center(child: Text('Belum ada kategori.'));

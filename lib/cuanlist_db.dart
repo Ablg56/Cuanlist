@@ -158,11 +158,11 @@ class CuanlistDb {
   /// - pemasukan/pengeluaran dompet ini ikut dihapus;
   /// - transfer TIDAK hilang: sisi dompet lawan dipertahankan sebagai
   ///   pemasukan "Isi Saldo" (dompet asal dihapus) atau pengeluaran
-  ///   "Tarik Saldo" (dompet tujuan dihapus). Saldo dompet lawan tidak
-  ///   berubah, karena uangnya memang sudah pindah saat transfer terjadi.
+  ///   "Tarik Saldo" (dompet tujuan dihapus), memakai kategori sistem
+  ///   milik pembuat transfer (dibuat otomatis bila belum ada).
+  /// Saldo dompet lawan tidak berubah: uangnya sudah pindah saat transfer.
   Future<void> deleteWallet(String walletId) async {
-    /// Bentuk: "<awalan> <nama dompet> - <catatan lama>", maksimal 100 karakter
-    /// (sesuai ERD: KETERANGAN CHAR(100)).
+    /// "<awalan> <nama dompet> - <catatan lama>", maksimal 100 karakter.
     String ket(String awalan, Object? namaDompet, Object? catatanLama) {
       final nama = namaDompet is String ? namaDompet.trim() : '';
       final catatan = catatanLama is String ? catatanLama.trim() : '';
@@ -183,57 +183,90 @@ class CuanlistDb {
 
     // Tiap grup dieksekusi dalam batch yang sama (tidak terpisah).
     final groups = <List<void Function(WriteBatch)>>[];
+    final kategoriCache = <String, ({String? id, String icon})>{};
+
+    /// Cari kategori sistem milik [uid]; buat bila belum ada. Bila gagal
+    /// dibaca (mis. tanpa izin), transaksi tetap dibuat tanpa KATEGORI_ID.
+    Future<({String? id, String icon})> kategoriSistem(
+      String? uid,
+      String nama,
+      String jenis,
+    ) async {
+      const ikon = 'payments';
+      if (uid == null) return (id: null, icon: ikon);
+      final key = '$uid|$nama';
+      final cached = kategoriCache[key];
+      if (cached != null) return cached;
+      try {
+        final snap = await _cats(uid).where('name', isEqualTo: nama).get();
+        final cocok = snap.docs
+            .where((d) => d.data()['type'] == jenis)
+            .firstOrNull;
+        if (cocok != null) {
+          final icon = (cocok.data()['icon'] as String?) ?? ikon;
+          return kategoriCache[key] = (id: cocok.id, icon: icon);
+        }
+        final ref = _cats(uid).doc();
+        groups.add([
+          (b) => b.set(ref, {'name': nama, 'type': jenis, 'icon': ikon}),
+        ]);
+        return kategoriCache[key] = (id: ref.id, icon: ikon);
+      } catch (_) {
+        return (id: null, icon: ikon);
+      }
+    }
+
+    /// Ubah satu dokumen TRANSFER menjadi transaksi di dompet lawan,
+    /// lalu hapus dokumen TRANSFER-nya (satu grup, satu batch).
+    Future<void> konversi(
+      QueryDocumentSnapshot<Map<String, dynamic>> d, {
+      required bool dompetIniAsal,
+    }) async {
+      final m = d.data();
+      final lawan =
+          m[dompetIniAsal ? 'WALLET_ID_TUJUAN' : 'WALLET_ID_SUMBER'] as String?;
+      final write = <void Function(WriteBatch)>[];
+
+      if (lawan != null && lawan != walletId) {
+        final masuk = dompetIniAsal; // asal dihapus -> tujuan dapat pemasukan
+        final nama = masuk ? 'Isi Saldo' : 'Tarik Saldo';
+        final kat = await kategoriSistem(
+          m['USER_ID'] as String?,
+          nama,
+          masuk ? TxType.income : TxType.expense,
+        );
+        final ref = _transaction.doc();
+        write.add(
+          (b) => b.set(ref, {
+            'TRANSAKSI_ID': ref.id,
+            'USER_ID': m['USER_ID'],
+            'WALLET_ID': lawan,
+            'WALLET_NAMA':
+                m[masuk ? 'WALLET_TUJUAN_NAMA' : 'WALLET_SUMBER_NAMA'],
+            'KATEGORI_ID': kat.id,
+            'KATEGORI_NAMA': nama,
+            'KATEGORI_ICON': kat.icon,
+            'ALUR': masuk ? 'MASUK' : 'KELUAR',
+            'NOMINAL': m['NOMINAL'],
+            'TANGGAL': m['TANGGAL'],
+            'KETERANGAN': masuk
+                ? ket('Dari', m['WALLET_SUMBER_NAMA'], m['KETERANGAN'])
+                : ket('Ke', m['WALLET_TUJUAN_NAMA'], m['KETERANGAN']),
+          }),
+        );
+      }
+      write.add((b) => b.delete(d.reference));
+      groups.add(write);
+    }
 
     for (final d in txSnap.docs) {
       groups.add([(b) => b.delete(d.reference)]);
     }
-
-    // Dompet ini = ASAL -> dompet tujuan jadi PEMASUKAN (isi saldo).
     for (final d in asSource.docs) {
-      final m = d.data();
-      final lawan = m['WALLET_ID_TUJUAN'] as String?;
-      final ref = _transaction.doc();
-      groups.add([
-        if (lawan != null && lawan != walletId)
-          (b) => b.set(ref, {
-            'TRANSAKSI_ID': ref.id,
-            'USER_ID': m['USER_ID'],
-            'WALLET_ID': lawan,
-            'WALLET_NAMA': m['WALLET_TUJUAN_NAMA'],
-            'KATEGORI_ID': null,
-            'KATEGORI_NAMA': 'Isi Saldo',
-            'KATEGORI_ICON': 'payments',
-            'ALUR': 'MASUK',
-            'NOMINAL': m['NOMINAL'],
-            'TANGGAL': m['TANGGAL'],
-            'KETERANGAN': ket('Dari', m['WALLET_SUMBER_NAMA'], m['KETERANGAN']),
-          }),
-        (b) => b.delete(d.reference),
-      ]);
+      await konversi(d, dompetIniAsal: true);
     }
-
-    // Dompet ini = TUJUAN -> dompet asal jadi PENGELUARAN (tarik saldo).
     for (final d in asTarget.docs) {
-      final m = d.data();
-      final lawan = m['WALLET_ID_SUMBER'] as String?;
-      final ref = _transaction.doc();
-      groups.add([
-        if (lawan != null && lawan != walletId)
-          (b) => b.set(ref, {
-            'TRANSAKSI_ID': ref.id,
-            'USER_ID': m['USER_ID'],
-            'WALLET_ID': lawan,
-            'WALLET_NAMA': m['WALLET_SUMBER_NAMA'],
-            'KATEGORI_ID': null,
-            'KATEGORI_NAMA': 'Tarik Saldo',
-            'KATEGORI_ICON': 'payments',
-            'ALUR': 'KELUAR',
-            'NOMINAL': m['NOMINAL'],
-            'TANGGAL': m['TANGGAL'],
-            'KETERANGAN': ket('Ke', m['WALLET_TUJUAN_NAMA'], m['KETERANGAN']),
-          }),
-        (b) => b.delete(d.reference),
-      ]);
+      await konversi(d, dompetIniAsal: false);
     }
 
     // Commit bertahap (batas Firestore 500 operasi per batch).
