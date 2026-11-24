@@ -8,6 +8,7 @@ import 'package:go_router/go_router.dart';
 import '../cuanlist_db.dart';
 import '../models.dart';
 import '../palete/color_palet.dart';
+import '../services/notification_service.dart';
 
 import 'package:cloud_firestore/cloud_firestore.dart';
 
@@ -308,7 +309,7 @@ class _TambahTransaksiState extends State<TambahTransaksi> {
     return null;
   }
 
-  Future<void> _simpan(String uid) async {
+  Future<String?> _simpan(String uid) async {
     final fs = FirebaseFirestore.instance;
     final amount = _amount;
     final ket = _noteC.text.trim();
@@ -318,6 +319,8 @@ class _TambahTransaksiState extends State<TambahTransaksi> {
     final cat = _cat;
     final fromRef = fs.collection('wallets').doc(_fromId);
     final toRef = _toId == null ? null : fs.collection('wallets').doc(_toId);
+
+    String? createdTransactionId;
 
     await fs.runTransaction((t) async {
       // semua read dulu, baru write
@@ -351,6 +354,7 @@ class _TambahTransaksiState extends State<TambahTransaksi> {
         if (next < 0) throw InsufficientBalance(fromBal, amount);
 
         final tRef = fs.collection('TRANSAKSI').doc();
+        createdTransactionId = tRef.id;
         t.update(fromRef, {'balance': next, 'updatedAt': stamp});
         t.set(tRef, {
           'TRANSAKSI_ID': tRef.id,
@@ -366,6 +370,7 @@ class _TambahTransaksiState extends State<TambahTransaksi> {
         });
       }
     });
+    return createdTransactionId;
   }
 
   Future<void> _save() async {
@@ -384,7 +389,19 @@ class _TambahTransaksiState extends State<TambahTransaksi> {
       final old = widget.transaction;
 
       if (old == null) {
-        await _simpan(uid);
+        final walletId = _fromId;
+        final txId = await _simpan(uid);
+        // debugPrint('HISTORY: txId=$txId walletId=$walletId type=$_type');
+        if (txId != null && walletId != null) {
+          // debugPrint('HISTORY: memanggil sendHistoryNotification');
+          await NotificationService.sendHistoryNotification(
+            transactionId: txId,
+            walletId: walletId,
+          );
+        } else {
+          // debugPrint('HISTORY: dilewati karena txId atau walletId null');
+        }
+
         if (!mounted) return;
         _toast('Transaksi berhasil disimpan');
       } else {

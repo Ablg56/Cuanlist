@@ -185,7 +185,7 @@ class _ReminderDetailPageState extends State<ReminderDetailPage> {
             ),
           ),
 
-          if (reminder.amount != null) ...[
+          if (reminder.amount != null && reminder.amount != 0) ...[
             const SizedBox(height: 5),
             Text(
               _formatRupiah(reminder.amount),
@@ -226,7 +226,7 @@ class _ReminderDetailPageState extends State<ReminderDetailPage> {
             reminder.name,
           ),
 
-          if (reminder.amount != null)
+          if (reminder.amount != null && reminder.amount != 0)
             _detailRow(
               Icons.payments_outlined,
               'Nominal Tagihan',
