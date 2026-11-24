@@ -170,9 +170,9 @@ class NotificationService {
     await _nativeChannel.invokeMethod('showNotification', {
       'title': notification.title ?? 'Notifikasi Cuanlist',
       'body': notification.body ?? '',
-      'invitationId': message.data['invitationId'] ?? '',
-      'walletId': message.data['walletId'] ?? '',
-      'type': message.data['type'] ?? '',
+      'data': Map<String, String>.from(
+        message.data.map((key, value) => MapEntry(key, value.toString())),
+      ),
     });
   }
 }

@@ -110,8 +110,7 @@ final GoRouter appRouter = GoRouter(
     GoRoute(
       path: '/reminder-detail',
       builder: (context, state) {
-        final reminderId = state.extra as String;
-
+        final reminderId = (state.extra as String?) ?? '';
         return ReminderDetailPage(reminderId: reminderId);
       },
     ),

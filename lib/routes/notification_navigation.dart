@@ -27,6 +27,11 @@ Future<void> navigateFromData(Map<String, dynamic> data) async {
           'invitationId': data['invitationId'],
         },
       );
+    } else if (type == 'reminder') {
+      final id = (data['archiveId'] ?? data['reminderId'])?.toString();
+      if (id != null && id.isNotEmpty) {
+        appRouter.push('/reminder-detail', extra: id);
+      }
     } else if (type == 'history') {
       appRouter.go('/history-transaksi');
     }

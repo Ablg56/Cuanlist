@@ -396,7 +396,7 @@ class _ReminderDetailPageState extends State<ReminderDetailPage> {
     try {
       final updatedReminder = reminder.copyWith(status: true);
 
-      await _db.updateReminder(reminder.id, updatedReminder);
+      await _db.updateReminderArchive(reminder.id, updatedReminder);
 
       if (!mounted) return;
       setState(() {

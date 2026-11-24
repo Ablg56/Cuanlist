@@ -418,9 +418,12 @@ class CuanlistDb {
         .id;
   }
 
-  Future<void> updateReminder(String uid, Reminder r) =>
+  Future<void> updateReminderArchive(String uid, Reminder r) =>
       _reminderArchive.doc(uid).update(r.toMap());
 
+  Future<void> updateReminder(String uid, Reminder r) =>
+      _reminders(uid).doc(r.id).update(r.toMap());
+      
   Future<void> deleteReminder(String uid, String reminderId) =>
       _reminders(uid).doc(reminderId).delete();
 
