@@ -96,45 +96,7 @@ class Akun extends StatelessWidget {
                 crossAxisAlignment: CrossAxisAlignment.start,
                 children: [
                   const _SectionTitle('MANAJEMEN KEUANGAN'),
-                  _MenuCard(
-                    items: [
-                      _MenuItem(
-                        icon: Icons.category_outlined,
-                        iconBg: ColorsPalet.bgIconProfilBlue,
-                        title: 'Kelola Kategori',
-                        subtitle: '14 kategori pemasukan & pengeluaran',
-                        onTap: () =>
-                            Navigator.of(context, rootNavigator: true).push(
-                              MaterialPageRoute(
-                                builder: (_) => const KelolaKategori(),
-                              ),
-                            ),
-                      ),
-                      _MenuItem(
-                        icon: Icons.group_outlined,
-                        iconBg: ColorsPalet.bgIconProfilGreen,
-                        title: 'Kolaborasi Dompet',
-                        subtitle: '1 dompet bersama aktif (Kas Kos)',
-                        badge: 'Aktif',
-                        onTap: () =>
-                            Navigator.of(context, rootNavigator: true).push(
-                              MaterialPageRoute(builder: (_) => const Dompet()),
-                            ),
-                      ),
-                      _MenuItem(
-                        icon: Icons.calendar_month_outlined,
-                        iconBg: ColorsPalet.bgIconProfilBlue,
-                        title: 'Pengingat Pembayaran Rutin',
-                        subtitle: 'Bayar Kos, Tagihan Wifi',
-                        onTap: () =>
-                            Navigator.of(context, rootNavigator: true).push(
-                              MaterialPageRoute(
-                                builder: (_) => const Pengingat(),
-                              ),
-                            ),
-                      ),
-                    ],
-                  ),
+                  const _MenuKeuangan(),
                   const SizedBox(height: 20),
                   const _SectionTitle('DATA & KEAMANAN'),
                   _MenuCard(
@@ -279,6 +241,116 @@ class _HeaderDariUserState extends State<_HeaderDariUser> {
                       wallets.hasData ? '${wallets.data!.length}' : '-',
                   kategori: cats.hasData ? '${cats.data!.length}' : '-',
                   bergabung: _bergabung(user, data),
+                );
+              },
+            );
+          },
+        );
+      },
+    );
+  }
+}
+
+class _MenuKeuangan extends StatefulWidget {
+  const _MenuKeuangan();
+
+  @override
+  State<_MenuKeuangan> createState() => _MenuKeuanganState();
+}
+
+class _MenuKeuanganState extends State<_MenuKeuangan> {
+  final CuanlistDb _db = CuanlistDb();
+  final String? _uid = FirebaseAuth.instance.currentUser?.uid;
+  Stream<List<CuanCategory>>? _categories;
+  Stream<List<Wallet>>? _wallets;
+  Stream<List<Reminder>>? _reminders;
+
+  @override
+  void initState() {
+    super.initState();
+    final u = _uid;
+    if (u == null) return;
+    _categories = _db.watchCategories(u);
+    _wallets = _db.watchWallets(u);
+    _reminders = _db.watchReminders(u);
+  }
+
+  void _buka(Widget halaman) {
+    Navigator.of(context, rootNavigator: true).push(
+      MaterialPageRoute(builder: (_) => halaman),
+    );
+  }
+
+  /// "A, B" atau "A, B +2 lainnya"
+  String _daftar(List<String> nama, {int maks = 2}) {
+    if (nama.length <= maks) return nama.join(', ');
+    return '${nama.take(maks).join(', ')} +${nama.length - maks} lainnya';
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    return StreamBuilder<List<CuanCategory>>(
+      stream: _categories,
+      builder: (context, cats) {
+        return StreamBuilder<List<Wallet>>(
+          stream: _wallets,
+          builder: (context, wallets) {
+            return StreamBuilder<List<Reminder>>(
+              stream: _reminders,
+              builder: (context, reminders) {
+                final kategori = cats.data;
+                final bersama = wallets.data
+                    ?.where((w) => w.isCollab == true || w.isShared)
+                    .toList();
+                final pengingat =
+                    reminders.data?.where((r) => r.active).toList();
+
+                final subKategori = kategori == null
+                    ? 'Memuat...'
+                    : kategori.isEmpty
+                        ? 'Belum ada kategori'
+                        : '${kategori.length} kategori pemasukan & pengeluaran';
+
+                final subBersama = bersama == null
+                    ? 'Memuat...'
+                    : bersama.isEmpty
+                        ? 'Belum ada dompet bersama'
+                        : '${bersama.length} dompet bersama aktif '
+                            '(${_daftar(bersama.map((w) => w.name).toList())})';
+
+                final subPengingat = pengingat == null
+                    ? 'Memuat...'
+                    : pengingat.isEmpty
+                        ? 'Belum ada pengingat'
+                        : _daftar(pengingat.map((r) => r.name).toList());
+
+                return _MenuCard(
+                  items: [
+                    _MenuItem(
+                      icon: Icons.category_outlined,
+                      iconBg: ColorsPalet.bgIconProfilBlue,
+                      title: 'Kelola Kategori',
+                      subtitle: subKategori,
+                      onTap: () => _buka(const KelolaKategori()),
+                    ),
+                    _MenuItem(
+                      icon: Icons.group_outlined,
+                      iconBg: ColorsPalet.bgIconProfilGreen,
+                      title: 'Kolaborasi Dompet',
+                      subtitle: subBersama,
+                      badge: (bersama != null && bersama.isNotEmpty)
+                          ? 'Aktif'
+                          : null,
+                      onTap: () => _buka(const Dompet()),
+                    ),
+                    _MenuItem(
+                      icon: Icons.calendar_month_outlined,
+                      iconBg: ColorsPalet.bgIconProfilBlue,
+                      title: 'Pengingat Pembayaran Rutin',
+                      subtitle: subPengingat,
+                      onTap: () => _buka(const Pengingat()),
+                    ),
+                  ],
                 );
               },
             );
