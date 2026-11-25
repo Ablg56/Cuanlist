@@ -9,7 +9,12 @@ import '../../palete/color_palet.dart';
 class PilihBankWidget extends StatefulWidget {
   final void Function(String? walletId, String? walletName) onWalletSelected;
 
-  const PilihBankWidget({super.key, required this.onWalletSelected});
+  final String? initialWalletId;
+  const PilihBankWidget({
+    super.key,
+    required this.onWalletSelected,
+    this.initialWalletId,
+  });
 
   @override
   State<PilihBankWidget> createState() => _PilihBankWidgetState();
@@ -21,6 +26,25 @@ class _PilihBankWidgetState extends State<PilihBankWidget> {
 
   final _db = CuanlistDb();
   final userId = FirebaseAuth.instance.currentUser?.uid ?? '';
+
+  @override
+  void initState() {
+    super.initState();
+
+    _selectedBankId = widget.initialWalletId;
+
+    debugPrint('========== DEBUG PILIH BANK INIT ==========');
+    debugPrint('Initial Wallet ID : ${widget.initialWalletId}');
+    debugPrint('Selected Bank ID : $_selectedBankId');
+  }
+
+  @override
+  void didUpdateWidget(covariant PilihBankWidget oldWidget) {
+    super.didUpdateWidget(oldWidget);
+    if (oldWidget.initialWalletId != widget.initialWalletId) {
+      setState(() => _selectedBankId = widget.initialWalletId);
+    }
+  }
 
   @override
   Widget build(BuildContext context) {

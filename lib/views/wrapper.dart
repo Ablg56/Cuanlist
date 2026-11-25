@@ -78,7 +78,7 @@ class Wrapper extends StatelessWidget {
                 ),
               ),
             ),
-      floatingActionButtonLocation: FloatingActionButtonLocation.centerDocked,
+      floatingActionButtonLocation: const _CenterDockedTetap(),
 
       bottomNavigationBar: sembunyikanNav
           ? null
@@ -145,5 +145,19 @@ class Wrapper extends StatelessWidget {
               ),
             ),
     );
+  }
+}
+
+class _CenterDockedTetap extends FloatingActionButtonLocation {
+  const _CenterDockedTetap();
+
+  @override
+  Offset getOffset(ScaffoldPrelayoutGeometry g) {
+    final x = (g.scaffoldSize.width - g.floatingActionButtonSize.width) / 2.0;
+    final fabY = g.contentBottom - g.floatingActionButtonSize.height / 2.0;
+    final maxY = g.scaffoldSize.height -
+        g.floatingActionButtonSize.height -
+        g.minViewPadding.bottom;
+    return Offset(x, fabY < maxY ? fabY : maxY);
   }
 }

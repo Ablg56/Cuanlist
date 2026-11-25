@@ -1,16 +1,16 @@
-
 package com.example.cuanlist
 
 import android.app.NotificationChannel
 import android.app.NotificationManager
-import android.os.Build
-import android.content.Context
 import android.app.PendingIntent
+import android.content.Context
 import android.content.Intent
+import android.os.Build
 import androidx.core.app.NotificationCompat
 import io.flutter.embedding.android.FlutterActivity
 import io.flutter.embedding.engine.FlutterEngine
 import io.flutter.plugin.common.MethodChannel
+import org.json.JSONObject
 
 class MainActivity : FlutterActivity() {
 
@@ -25,12 +25,11 @@ class MainActivity : FlutterActivity() {
         channel!!.setMethodCallHandler { call, result ->
             when (call.method) {
                 "showNotification" -> {
+                    val data = call.argument<Map<String, String>>("data") ?: emptyMap()
                     showNotification(
                         call.argument<String>("title") ?: "Notifikasi",
                         call.argument<String>("body") ?: "",
-                        call.argument<String>("type") ?: "",
-                        call.argument<String>("invitationId") ?: "",
-                        call.argument<String>("walletId") ?: ""
+                        data
                     )
                     result.success(true)
                 }
@@ -53,26 +52,28 @@ class MainActivity : FlutterActivity() {
 
     private fun extractTap(intent: Intent?): Map<String, String>? {
         if (intent?.getBooleanExtra("fromLocalNotif", false) != true) return null
-        val data = mapOf(
-            "type" to (intent.getStringExtra("type") ?: ""),
-            "invitationId" to (intent.getStringExtra("invitationId") ?: ""),
-            "walletId" to (intent.getStringExtra("walletId") ?: "")
-        )
+        val obj = JSONObject(intent.getStringExtra("payload") ?: "{}")
+        val data = obj.keys().asSequence().associateWith { obj.optString(it) }
         intent.removeExtra("fromLocalNotif")
+        intent.removeExtra("payload")
         return data
     }
 
     private fun showNotification(
-        title: String, body: String,
-        type: String, invitationId: String, walletId: String
+        title: String,
+        body: String,
+        data: Map<String, String>
     ) {
         val channelId = "cuanlist_fcm"
         val manager = getSystemService(Context.NOTIFICATION_SERVICE) as NotificationManager
 
         if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.O) {
             manager.createNotificationChannel(
-                NotificationChannel(channelId, "Cuanlist Notifications",
-                    NotificationManager.IMPORTANCE_HIGH)
+                NotificationChannel(
+                    channelId,
+                    "Cuanlist Notifications",
+                    NotificationManager.IMPORTANCE_HIGH
+                )
             )
         }
 
@@ -81,13 +82,13 @@ class MainActivity : FlutterActivity() {
         val intent = Intent(this, MainActivity::class.java).apply {
             flags = Intent.FLAG_ACTIVITY_SINGLE_TOP or Intent.FLAG_ACTIVITY_CLEAR_TOP
             putExtra("fromLocalNotif", true)
-            putExtra("type", type)
-            putExtra("invitationId", invitationId)
-            putExtra("walletId", walletId)
+            putExtra("payload", JSONObject(data).toString())
         }
 
         val pendingIntent = PendingIntent.getActivity(
-            this, id, intent,
+            this,
+            id,
+            intent,
             PendingIntent.FLAG_UPDATE_CURRENT or PendingIntent.FLAG_IMMUTABLE
         )
 

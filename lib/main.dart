@@ -4,7 +4,7 @@ import 'cuanlist_db.dart';
 import 'services/notification_service.dart';
 
 import 'package:firebase_messaging/firebase_messaging.dart';
-
+import 'package:intl/date_symbol_data_local.dart';
 import 'package:firebase_core/firebase_core.dart';
 import 'package:flutter/material.dart';
 
@@ -21,6 +21,7 @@ void main() async {
   FirebaseMessaging.onBackgroundMessage(
     NotificationService.firebaseMessagingBackgroundHandler,
   );
+  await initializeDateFormatting('id_ID', null);
 
   runApp(const MainApp());
   // FCMService().initialize(); // setelah runApp

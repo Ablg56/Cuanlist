@@ -30,6 +30,7 @@ class _KelolaProfilState extends State<KelolaProfil> {
   bool _loading = true;
   String? _error;
   bool _saving = false;
+  bool _picking = false;
   Uint8List? _pickedBytes;
   bool _removePhoto = false;
 
@@ -41,6 +42,7 @@ class _KelolaProfilState extends State<KelolaProfil> {
     _namaController.addListener(_onNamaChanged);
     _statusController.addListener(_onStatusChanged);
     _muatProfil();
+    _pulihkanDataHilang();
   }
 
   @override
@@ -150,33 +152,58 @@ class _KelolaProfilState extends State<KelolaProfil> {
     }
   }
 
-  Future<void> _pickImage() async {
+  Future<void> _pilihFoto(ImageSource source) async {
+    if (_picking) return;
+    setState(() => _picking = true);
     try {
       final picked = await ImagePicker().pickImage(
-        source: ImageSource.gallery,
+        source: source,
+        maxWidth: 2048,
+        maxHeight: 2048,
+        imageQuality: 90,
+        preferredCameraDevice:
+            source == ImageSource.camera ? CameraDevice.front : CameraDevice.rear,
       );
       if (!mounted) return;
       if (picked != null) {
-        await _cropImage(picked);
+        await _cropImage(picked, isCamera: source == ImageSource.camera);
       }
+      // Pembatalan (picked == null): tidak ada pesan apa pun.
     } catch (e) {
       if (!mounted) return;
+      debugPrint(e.runtimeType.toString());
       ScaffoldMessenger.of(context).hideCurrentSnackBar();
       ScaffoldMessenger.of(context).showSnackBar(
         const SnackBar(
-          content: Text('Gagal memilih foto, coba lagi'),
+          content: Text('Tidak dapat membuka kamera'),
           backgroundColor: ColorsPalet.error,
         ),
       );
+    } finally {
+      if (mounted) {
+        setState(() => _picking = false);
+      }
     }
   }
 
-  Future<void> _cropImage(XFile imageFile) async {
+  Future<void> _pulihkanDataHilang() async {
+    try {
+      final lostData = await ImagePicker().retrieveLostData();
+      if (!mounted) return;
+      if (!lostData.isEmpty && lostData.file != null) {
+        await _cropImage(lostData.file!, isCamera: true);
+      }
+    } catch (_) {
+      // Aman bila tidak ada hasil yang dikembalikan.
+    }
+  }
+
+  Future<void> _cropImage(XFile imageFile, {required bool isCamera}) async {
     final cropped = await ImageCropper().cropImage(
       sourcePath: imageFile.path,
       aspectRatio: const CropAspectRatio(ratioX: 1, ratioY: 1),
-      maxWidth: 1024,
-      maxHeight: 1024,
+      maxWidth: 512,
+      maxHeight: 512,
       compressFormat: ImageCompressFormat.jpg,
       compressQuality: 85,
       uiSettings: [
@@ -192,6 +219,19 @@ class _KelolaProfilState extends State<KelolaProfil> {
     if (!mounted) return;
     if (cropped != null) {
       final bytes = File(cropped.path).readAsBytesSync();
+      // Hapus berkas sementara setelah byte dibaca (cache, bukan asli pengguna).
+      try {
+        await File(cropped.path).delete();
+      } catch (_) {
+        // Abaikan kegagalan penghapusan berkas hasil crop.
+      }
+      if (isCamera) {
+        try {
+          await File(imageFile.path).delete();
+        } catch (_) {
+          // Abaikan kegagalan penghapusan berkas asli kamera (salinan cache).
+        }
+      }
       setState(() {
         _pickedBytes = bytes;
         _removePhoto = false;
@@ -226,6 +266,39 @@ class _KelolaProfilState extends State<KelolaProfil> {
         _pickedBytes = null;
       });
     }
+  }
+
+  void _bukaBottomSheetFoto() {
+    showModalBottomSheet(
+      context: context,
+      builder: (ctx) => Column(
+        mainAxisSize: MainAxisSize.min,
+        children: [
+          ListTile(
+            leading: const Icon(
+              Icons.photo_camera_outlined,
+              color: ColorsPalet.primaryNavy,
+            ),
+            title: const Text('Ambil foto'),
+            onTap: () {
+              Navigator.pop(ctx);
+              _pilihFoto(ImageSource.camera);
+            },
+          ),
+          ListTile(
+            leading: const Icon(
+              Icons.photo_library_outlined,
+              color: ColorsPalet.primaryNavy,
+            ),
+            title: const Text('Pilih dari galeri'),
+            onTap: () {
+              Navigator.pop(ctx);
+              _pilihFoto(ImageSource.gallery);
+            },
+          ),
+        ],
+      ),
+    );
   }
 
   Widget _buildAvatar() {
@@ -282,7 +355,7 @@ class _KelolaProfilState extends State<KelolaProfil> {
                 size: 20,
                 color: Colors.white,
               ),
-              onPressed: _pickImage,
+              onPressed: _picking ? null : _bukaBottomSheetFoto,
               padding: EdgeInsets.zero,
             ),
           ),
@@ -439,7 +512,7 @@ class _KelolaProfilState extends State<KelolaProfil> {
                 width: double.infinity,
                 height: 50,
                 child: ElevatedButton(
-                  onPressed: _saving || !_adaPerubahan ? null : _simpanProfil,
+                  onPressed: _saving || _picking || !_adaPerubahan ? null : _simpanProfil,
                   style: ElevatedButton.styleFrom(
                     backgroundColor: ColorsPalet.primaryTeal,
                     foregroundColor: Colors.white,

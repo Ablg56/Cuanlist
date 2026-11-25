@@ -162,6 +162,39 @@ class NotificationService {
     'com.example.cuanlist/notifications',
   );
 
+  static Future<void> sendHistoryNotification({
+    required String transactionId,
+    required String walletId,
+  }) async {
+    try {
+      final user = FirebaseAuth.instance.currentUser;
+      if (user == null) return;
+
+      final idToken = await user.getIdToken();
+      if (idToken == null) return;
+
+      const renderUrl =
+          'https://flutter-notifier.onrender.com/send-history-notification';
+
+      final response = await http.post(
+        Uri.parse(renderUrl),
+        headers: {
+          'Content-Type': 'application/json',
+          'Authorization': 'Bearer $idToken',
+        },
+        body: jsonEncode({
+          'transactionId': transactionId,
+          'walletId': walletId,
+        }),
+      );
+
+      debugPrint('HISTORY STATUS: ${response.statusCode}');
+      debugPrint('HISTORY RESPONSE: ${response.body}');
+    } catch (e) {
+      debugPrint('HISTORY NOTIF ERROR: $e');
+    }
+  }
+
   static Future<void> showNativeNotification(RemoteMessage message) async {
     final notification = message.notification;
 
@@ -170,9 +203,9 @@ class NotificationService {
     await _nativeChannel.invokeMethod('showNotification', {
       'title': notification.title ?? 'Notifikasi Cuanlist',
       'body': notification.body ?? '',
-      'invitationId': message.data['invitationId'] ?? '',
-      'walletId': message.data['walletId'] ?? '',
-      'type': message.data['type'] ?? '',
+      'data': Map<String, String>.from(
+        message.data.map((key, value) => MapEntry(key, value.toString())),
+      ),
     });
   }
 }

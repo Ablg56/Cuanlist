@@ -3,10 +3,13 @@ import 'package:flutter/material.dart';
 import 'package:go_router/go_router.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
 
+import '../models.dart';
+
 import '../services/notification_service.dart';
 import '../views/wrapper.dart';
 import '../views/notification.dart';
 import '../views/invitation_detail.dart';
+import '../views/reminder_detail.dart';
 import '../views/beranda.dart';
 import '../views/history_transaksi.dart';
 import '../views/dompet.dart';
@@ -70,12 +73,29 @@ final GoRouter appRouter = GoRouter(
         GoRoute(
           path: '/history-transaksi',
           parentNavigatorKey: _shellNavigatorKey,
-          builder: (context, state) => const HistoryTransaksi(),
+          builder: (context, state) {
+            final walletId =
+                state.uri.queryParameters['walletId'] ??
+                (state.extra as String?);
+
+            return HistoryTransaksi(
+              key: ValueKey(walletId ?? 'all'),
+              initialWalletId: walletId,
+            );
+          },
         ),
         GoRoute(
+          name: 'edit-transaksi',
           path: '/tambah-transaksi',
           parentNavigatorKey: _shellNavigatorKey,
-          builder: (context, state) => const TambahTransaksi(),
+          builder: (context, state) {
+            final extra = state.extra;
+
+            return TambahTransaksi(
+              transaction: extra is HistCuanTransaction ? extra : null,
+              reminder: extra is Reminder ? extra : null,
+            );
+          },
         ),
         GoRoute(
           path: '/laporan',
@@ -96,6 +116,13 @@ final GoRouter appRouter = GoRouter(
       ],
     ),
 
+    GoRoute(
+      path: '/reminder-detail',
+      builder: (context, state) {
+        final reminderId = (state.extra as String?) ?? '';
+        return ReminderDetailPage(reminderId: reminderId);
+      },
+    ),
     GoRoute(
       path: '/invitation-detail',
       builder: (context, state) {
