@@ -182,6 +182,7 @@ Future<void> _hapusTransaksi() async {
       });
     }
 
+// Ambil daftar dompet
     _walletSub = _db.watchWallets(uid).listen((list) {
       if (!mounted) return;
       final usable = list.where((x) => x.canWrite(uid)).toList();
