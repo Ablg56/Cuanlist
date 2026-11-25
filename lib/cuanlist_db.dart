@@ -319,6 +319,24 @@ class CuanlistDb {
     await _personalNotification(uid).doc(nUid).update({'isRead': 'readed'});
   }
 
+  Future<Wallet?> notifHistory(String transactionId) async {
+    var doc = await _transaction.doc(transactionId).get();
+    var data = doc.data();
+    if (!doc.exists || data == null || data['WALLET_ID'] == null) {
+      doc = await _transaction.doc(transactionId).get();
+      data = doc.data();
+    }
+  
+    if (!doc.exists || data == null) return null;
+
+    final walletId = data['WALLET_ID'] as String?;
+
+    if (walletId == null || walletId.isEmpty) {
+      return null;
+    }
+    return getWalletById(walletId);
+  }
+
   Future<User?> notifInvitation(String uid) async {
     final doc = await _invites.doc(uid).get();
     if (!doc.exists) return null;
@@ -423,7 +441,7 @@ class CuanlistDb {
 
   Future<void> updateReminder(String uid, Reminder r) =>
       _reminders(uid).doc(r.id).update(r.toMap());
-      
+
   Future<void> deleteReminder(String uid, String reminderId) =>
       _reminders(uid).doc(reminderId).delete();
 

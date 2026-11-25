@@ -73,7 +73,16 @@ final GoRouter appRouter = GoRouter(
         GoRoute(
           path: '/history-transaksi',
           parentNavigatorKey: _shellNavigatorKey,
-          builder: (context, state) => const HistoryTransaksi(),
+          builder: (context, state) {
+            final walletId =
+                state.uri.queryParameters['walletId'] ??
+                (state.extra as String?);
+
+            return HistoryTransaksi(
+              key: ValueKey(walletId ?? 'all'),
+              initialWalletId: walletId,
+            );
+          },
         ),
         GoRoute(
           name: 'edit-transaksi',

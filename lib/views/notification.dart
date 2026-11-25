@@ -17,8 +17,15 @@ class NotificationPage extends StatefulWidget {
 class _NotificationPageState extends State<NotificationPage> {
   final CuanlistDb _db = CuanlistDb();
 
-  // Cache supaya nama pengundang nggak di-fetch ulang tiap rebuild
   final Map<String, Future<User?>> _senderCache = {};
+  final Map<String, Future<Wallet?>> _walletCache = {};
+
+  Future<Wallet?> _getwallet(String transactionId) {
+    return _walletCache.putIfAbsent(
+      transactionId,
+      () => _db.notifHistory(transactionId),
+    );
+  }
 
   Future<User?> _getSender(String invitationId) {
     return _senderCache.putIfAbsent(
@@ -206,6 +213,45 @@ class _NotificationPageState extends State<NotificationPage> {
                       fontWeight: status ? FontWeight.normal : FontWeight.w500,
                     ),
                   );
+                } else if (notif.type == 'history') {
+                  notifIcon = Icons.group_add;
+                  iconColor = status
+                      ? ColorsPalet.readedNotifMain
+                      : const Color(0xFF10B981);
+                  iconBgColor = status
+                      ? const Color(0xFFF1F5F9)
+                      : const Color(0xFFF0FDF4);
+                  titleText = 'Catatan baru telah di tambahkan';
+                  subtitleWidget = FutureBuilder<Wallet?>(
+                    future: _getwallet(notif.iDDetail),
+                    builder: (context, snap) {
+                      if (snap.connectionState == ConnectionState.waiting) {
+                        return Text(
+                          'Memuat...',
+                          style: TextStyle(
+                            fontSize: 13,
+                            color: status
+                                ? ColorsPalet.readedNotifMain
+                                : ColorsPalet.textSecondary,
+                            fontWeight: FontWeight.w500,
+                          ),
+                        );
+                      }
+                      final walletName = snap.data?.name ?? 'Anda';
+                      return Text(
+                        'Ada catatan baru pada dompet $walletName',
+                        style: TextStyle(
+                          fontSize: 13,
+                          color: status
+                              ? ColorsPalet.readedNotifMain
+                              : ColorsPalet.textPrimary,
+                          fontWeight: status
+                              ? FontWeight.normal
+                              : FontWeight.w500,
+                        ),
+                      );
+                    },
+                  );
                 } else {
                   notifIcon = Icons.notifications;
                   iconColor = ColorsPalet.textSecondary;
@@ -295,7 +341,7 @@ class _NotificationPageState extends State<NotificationPage> {
                         ),
                       ],
                     ),
-                    onTap: () {
+                    onTap: () async {
                       // final String nUid=notifications[index].toString();
                       // _db.updateStatusNotif(userId, nUid);
                       _db.updateStatusNotif(userId, notif.id);
@@ -309,7 +355,25 @@ class _NotificationPageState extends State<NotificationPage> {
                           },
                         );
                       } else if (notif.type == 'history') {
-                        appRouter.go('/history-transaksi');
+                        final wallet = await _getwallet(notif.iDDetail);
+
+                        debugPrint('Wallet ID sebelum navigasi: ${wallet?.id}');
+
+                        if (!mounted) return;
+
+                        if (wallet == null) {
+                          debugPrint('Wallet tidak ditemukan!');
+                          return;
+                        }
+
+                        debugPrint('Mengirim Extra: ${wallet.id}');
+
+                        appRouter.go(
+                          Uri(
+                            path: '/history-transaksi',
+                            queryParameters: {'walletId': wallet.id},
+                          ).toString(),
+                        );
                       } else if (notif.type == 'reminder') {
                         final reminderId = notif.archiveId;
                         appRouter.push('/reminder-detail', extra: reminderId);

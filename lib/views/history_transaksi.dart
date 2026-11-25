@@ -16,8 +16,9 @@ import 'tambah_transaksi.dart';
 import 'dart:async';
 
 class HistoryTransaksi extends StatefulWidget {
-  const HistoryTransaksi({super.key});
+  final String? initialWalletId;
 
+  const HistoryTransaksi({super.key, this.initialWalletId});
   @override
   State<HistoryTransaksi> createState() => _HistoryTransaksiState();
 }
@@ -33,15 +34,40 @@ class _HistoryTransaksiState extends State<HistoryTransaksi> {
 
   StreamSubscription<List<CuanCategory>>? _catSub;
   Map<String, String?> _iconByCat = {}; // id kategori -> kunci ikon
+  @override
+  void didUpdateWidget(covariant HistoryTransaksi oldWidget) {
+    super.didUpdateWidget(oldWidget);
+
+    debugPrint('========== DEBUG HISTORY UPDATE ==========');
+    debugPrint('Old Wallet ID : ${oldWidget.initialWalletId}');
+    debugPrint('New Wallet ID : ${widget.initialWalletId}');
+
+    if (oldWidget.initialWalletId != widget.initialWalletId) {
+      setState(() {
+        _selectedWalletId = widget.initialWalletId;
+      });
+    }
+  }
 
   @override
   void initState() {
     super.initState();
+
+    _selectedWalletId = widget.initialWalletId;
+
+    debugPrint('========== DEBUG HISTORY INIT ==========');
+    debugPrint('Widget Initial Wallet ID : ${widget.initialWalletId}');
+    debugPrint('Selected Wallet ID : $_selectedWalletId');
+
     final uid = userId;
+
     if (uid != null) {
       _catSub = CuanlistDb().watchCategories(uid).listen((list) {
         if (!mounted) return;
-        setState(() => _iconByCat = {for (final c in list) c.id: c.icon});
+
+        setState(() {
+          _iconByCat = {for (final c in list) c.id: c.icon};
+        });
       });
     }
   }
@@ -96,6 +122,7 @@ class _HistoryTransaksiState extends State<HistoryTransaksi> {
               _buildFilterChips(),
               const SizedBox(height: 10),
               PilihBankWidget(
+                initialWalletId: _selectedWalletId,
                 onWalletSelected: (walletId, walletName) {
                   setState(() {
                     _selectedWalletId = walletId;
@@ -376,7 +403,6 @@ class _HistoryTransaksiState extends State<HistoryTransaksi> {
                     );
                     return;
                   }
-
 
                   context.pushNamed('edit-transaksi', extra: transaction);
                 },
