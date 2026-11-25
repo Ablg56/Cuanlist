@@ -46,6 +46,100 @@ class _TambahTransaksiState extends State<TambahTransaksi> {
   bool _saving = false;
   bool _submitted = false;
 
+Future<void> _hapusTransaksi() async {
+  final tx = widget.transaction;
+  if (tx == null || tx.isTransfer) return;
+
+  final konfirmasi = await showDialog<bool>(
+    context: context,
+    builder: (context) => AlertDialog(
+      title: const Text('Hapus Transaksi?'),
+      content: const Text(
+        'Transaksi ini akan dihapus dan saldo dompet akan disesuaikan.',
+      ),
+      actions: [
+        TextButton(
+          onPressed: () => Navigator.pop(context, false),
+          child: const Text('Batal'),
+        ),
+        FilledButton(
+          onPressed: () => Navigator.pop(context, true),
+          style: FilledButton.styleFrom(
+            backgroundColor: Colors.red,
+          ),
+          child: const Text('Hapus'),
+        ),
+      ],
+    ),
+  );
+
+  if (konfirmasi != true || !mounted) return;
+
+  try {
+    setState(() => _saving = true);
+
+    await FirebaseFirestore.instance.runTransaction((transaction) async {
+      final txRef = FirebaseFirestore.instance
+          .collection('TRANSAKSI')
+          .doc(tx.id);
+
+      final walletRef = FirebaseFirestore.instance
+          .collection('wallets')
+          .doc(tx.walletId);
+
+      final txSnap = await transaction.get(txRef);
+      final walletSnap = await transaction.get(walletRef);
+
+      if (!txSnap.exists) {
+        throw StateError('Transaksi tidak ditemukan.');
+      }
+
+      if (!walletSnap.exists) {
+        throw StateError('Dompet tidak ditemukan.');
+      }
+
+      final data = txSnap.data()!;
+      final amount = (data['NOMINAL'] as num).toInt();
+      final balance = (walletSnap.data()!['balance'] as num).toInt();
+      final isIncome = data['ALUR'] == 'MASUK';
+
+      final newBalance = isIncome
+          ? balance - amount
+          : balance + amount;
+
+      if (newBalance < 0) {
+        throw StateError(
+          'Saldo tidak cukup untuk menghapus transaksi pemasukan ini.',
+        );
+      }
+
+      transaction.update(walletRef, {
+        'balance': newBalance,
+        'updatedAt': FieldValue.serverTimestamp(),
+      });
+
+      transaction.delete(txRef);
+    });
+
+    if (!mounted) return;
+
+    ScaffoldMessenger.of(context).showSnackBar(
+      const SnackBar(content: Text('Transaksi berhasil dihapus')),
+    );
+
+    context.pop();
+  } catch (e) {
+    if (!mounted) return;
+
+    ScaffoldMessenger.of(context).showSnackBar(
+      SnackBar(content: Text('Gagal menghapus transaksi: $e')),
+    );
+  } finally {
+    if (mounted) setState(() => _saving = false);
+  }
+}
+
+
   @override
   void initState() {
     super.initState();
@@ -589,6 +683,7 @@ class _TambahTransaksiState extends State<TambahTransaksi> {
               ),
             ),
           ),
+          
           Container(
             padding: const EdgeInsets.fromLTRB(16, 12, 16, 12),
             decoration: const BoxDecoration(
@@ -599,37 +694,61 @@ class _TambahTransaksiState extends State<TambahTransaksi> {
             ),
             child: SafeArea(
               top: false,
-              child: SizedBox(
-                width: double.infinity,
-                height: 52,
-                child: FilledButton.icon(
-                  onPressed: (_saving || _insufficient) ? null : _save,
-                  style: FilledButton.styleFrom(
-                    backgroundColor: ColorsPalet.labelBg,
-                    shape: RoundedRectangleBorder(
-                      borderRadius: BorderRadius.circular(12),
+              child: Column(
+                mainAxisSize: MainAxisSize.min,
+                children: [
+                  if (widget.transaction != null &&
+                      !widget.transaction!.isTransfer) ...[
+                    SizedBox(
+                      width: double.infinity,
+                      height: 48,
+                      child: OutlinedButton.icon(
+                        onPressed: _saving ? null : _hapusTransaksi,
+                        icon: const Icon(
+                          Icons.delete_outline,
+                          color: Colors.red,
+                        ),
+                        label: const Text(
+                          'Hapus Transaksi',
+                          style: TextStyle(color: Colors.red),
+                        ),
+                      ),
+                    ),
+                    const SizedBox(height: 10),
+                  ],
+                  SizedBox(
+                    width: double.infinity,
+                    height: 52,
+                    child: FilledButton.icon(
+                      onPressed: (_saving || _insufficient) ? null : _save,
+                      style: FilledButton.styleFrom(
+                        backgroundColor: ColorsPalet.labelBg,
+                        shape: RoundedRectangleBorder(
+                          borderRadius: BorderRadius.circular(12),
+                        ),
+                      ),
+                      icon: _saving
+                          ? const SizedBox(
+                              width: 18,
+                              height: 18,
+                              child: CircularProgressIndicator(
+                                strokeWidth: 2,
+                                color: Colors.white,
+                              ),
+                            )
+                          : const Icon(Icons.check_circle_outline),
+                      label: Text(
+                        widget.transaction == null
+                            ? 'Simpan Transaksi'
+                            : 'Simpan Perubahan',
+                        style: const TextStyle(
+                          fontSize: 16,
+                          fontWeight: FontWeight.w700,
+                        ),
+                      ),
                     ),
                   ),
-                  icon: _saving
-                      ? const SizedBox(
-                          width: 18,
-                          height: 18,
-                          child: CircularProgressIndicator(
-                            strokeWidth: 2,
-                            color: Colors.white,
-                          ),
-                        )
-                      : const Icon(Icons.check_circle_outline),
-                  label: Text(
-                    widget.transaction == null
-                        ? 'Simpan Transaksi'
-                        : 'Simpan Perubahan',
-                    style: const TextStyle(
-                      fontSize: 16,
-                      fontWeight: FontWeight.w700,
-                    ),
-                  ),
-                ),
+                ],
               ),
             ),
           ),
