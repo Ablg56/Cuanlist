@@ -158,9 +158,9 @@ class _KelolaProfilState extends State<KelolaProfil> {
     try {
       final picked = await ImagePicker().pickImage(
         source: source,
-        maxWidth: 512,
-        maxHeight: 512,
-        imageQuality: 80,
+        maxWidth: 2048,
+        maxHeight: 2048,
+        imageQuality: 90,
         preferredCameraDevice:
             source == ImageSource.camera ? CameraDevice.front : CameraDevice.rear,
       );
@@ -202,8 +202,8 @@ class _KelolaProfilState extends State<KelolaProfil> {
     final cropped = await ImageCropper().cropImage(
       sourcePath: imageFile.path,
       aspectRatio: const CropAspectRatio(ratioX: 1, ratioY: 1),
-      maxWidth: 1024,
-      maxHeight: 1024,
+      maxWidth: 512,
+      maxHeight: 512,
       compressFormat: ImageCompressFormat.jpg,
       compressQuality: 85,
       uiSettings: [
@@ -219,12 +219,17 @@ class _KelolaProfilState extends State<KelolaProfil> {
     if (!mounted) return;
     if (cropped != null) {
       final bytes = File(cropped.path).readAsBytesSync();
-      // Hapus berkas sementara hasil kamera setelah byte dibaca.
+      // Hapus berkas sementara setelah byte dibaca (cache, bukan asli pengguna).
+      try {
+        await File(cropped.path).delete();
+      } catch (_) {
+        // Abaikan kegagalan penghapusan berkas hasil crop.
+      }
       if (isCamera) {
         try {
           await File(imageFile.path).delete();
         } catch (_) {
-          // Abaikan kegagalan penghapusan berkas sementara.
+          // Abaikan kegagalan penghapusan berkas asli kamera (salinan cache).
         }
       }
       setState(() {
