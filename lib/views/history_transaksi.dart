@@ -395,17 +395,8 @@ class _HistoryTransaksiState extends State<HistoryTransaksi> {
                     (_selectedWalletId == null || _selectedWalletId!.isEmpty) &&
                     (_selectedAlur == 3),
                 onTransactionTap: (transaction) {
-                  if (transaction.isTransfer) {
-                    ScaffoldMessenger.of(context).showSnackBar(
-                      const SnackBar(
-                        content: Text('Transaksi transfer belum bisa diedit'),
-                      ),
-                    );
-                    return;
-                  }
-
-                  context.pushNamed('edit-transaksi', extra: transaction);
-                },
+                context.pushNamed('edit-transaksi', extra: transaction);
+              },
               );
             }),
         ],
