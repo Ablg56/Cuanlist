@@ -325,7 +325,9 @@ class _NotificationPageState extends State<NotificationPage> {
                     onTap: () async {
                       // final String nUid=notifications[index].toString();
                       // _db.updateStatusNotif(userId, nUid);
+                      if (notif.isRead == 'unread' && notif.readAt == null) {
                       _db.updateStatusNotif(userId, notif.id);
+}
                       final wlId = notif.iDDetail.split('_').first;
                       if (notif.type == 'invitation') {
                         appRouter.push(

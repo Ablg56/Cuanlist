@@ -94,10 +94,12 @@ class AppNotification {
   final String isRead;
   final String type;
   final String? archiveId;
+  final DateTime? readAt;
 
   AppNotification({
     required this.id,
     this.createdAt,
+    this.readAt,
     this.archiveId,
     required this.iDDetail,
     required this.isRead,
@@ -112,6 +114,7 @@ class AppNotification {
       archiveId: data['archiveId'] ?? '',
       iDDetail: data['iDDetail'] ?? '',
       isRead: data['isRead'] ?? false,
+      readAt: (data['readAt'] as Timestamp?)?.toDate(),
       type: data['type'] ?? '',
     );
   }

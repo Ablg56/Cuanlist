@@ -567,6 +567,9 @@ class _BerandaState extends State<Beranda> {
                             Row(
                               children: [
                                 Container(
+                                  constraints: const BoxConstraints(
+                                    maxWidth: 120,
+                                  ),
                                   padding: const EdgeInsets.symmetric(
                                     horizontal: 8,
                                     vertical: 4,
@@ -577,6 +580,8 @@ class _BerandaState extends State<Beranda> {
                                   ),
                                   child: Text(
                                     wallet.name,
+                                    maxLines: 1,
+                                    overflow: TextOverflow.ellipsis,
                                     style: const TextStyle(
                                       color: ColorsPalet.primaryNavy,
                                       fontSize: 10,
@@ -584,7 +589,7 @@ class _BerandaState extends State<Beranda> {
                                     ),
                                   ),
                                 ),
-                                const Spacer(),
+                                const Expanded(child: SizedBox()),
                                 Icon(
                                   _walletIcon(wallet.type),
                                   color: _walletIconColor(wallet.type),
