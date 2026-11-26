@@ -8,6 +8,7 @@ import 'widget/collab_dompet.dart';
 import '../cuanlist_db.dart';
 import '../models.dart';
 import '../palete/color_palet.dart';
+import '../wallet/collab_rules.dart';
 
 class Dompet extends StatefulWidget {
   const Dompet({super.key});
@@ -618,6 +619,7 @@ class _WalletFormState extends State<_WalletForm> {
   @override
   void initState() {
     super.initState();
+    _memberCount = widget.wallet?.memberIds.length ?? 0;
 
     if (widget.wallet != null) {
       _membersFuture = _db.getWalletMembers(widget.wallet!.id);
@@ -643,6 +645,7 @@ class _WalletFormState extends State<_WalletForm> {
   bool _saving = false;
   String? _error;
   late bool _isCollab = widget.wallet?.isCollab ?? false;
+  late int _memberCount;
 
   bool get _isEdit => widget.wallet != null;
 
@@ -747,6 +750,12 @@ class _WalletFormState extends State<_WalletForm> {
 
         final members = snapshot.data ?? [];
 
+        if (members.length != _memberCount) {
+          WidgetsBinding.instance.addPostFrameCallback((_) {
+            if (mounted) setState(() => _memberCount = members.length);
+          });
+        }
+
         return Column(
           crossAxisAlignment: CrossAxisAlignment.start,
           children: [
@@ -834,6 +843,11 @@ class _WalletFormState extends State<_WalletForm> {
   @override
   Widget build(BuildContext context) {
     final isCash = _type == WalletType.cash;
+    final canDisable = CollabRules.canDisableCollaboration(
+      memberCount: _memberCount,
+      pendingInvitationCount: 0,
+    );
+    final locked = _isCollab && !canDisable;
     return Padding(
       padding: EdgeInsets.fromLTRB(
         20,
@@ -944,7 +958,7 @@ class _WalletFormState extends State<_WalletForm> {
             ),
             if (_isEdit) ...[
               const SizedBox(height: 12),
-              SwitchListTile(
+              ListTile(
                 contentPadding: EdgeInsets.zero,
                 title: const Text(
                   'Aktifkan Colaborasi',
@@ -953,25 +967,67 @@ class _WalletFormState extends State<_WalletForm> {
                     color: ColorsPalet.primaryNavy,
                   ),
                 ),
-                subtitle: const Text(
-                  'Undang orang lain untuk mengelola dompet',
+                subtitle: Text(
+                  locked
+                      ? CollabRules.collabLockedHint()
+                      : 'Undang orang lain untuk mengelola dompet',
+                  style: TextStyle(
+                    color: locked ? ColorsPalet.textSecondary : null,
+                  ),
                 ),
-                value: _isCollab,
-                activeColor: ColorsPalet.primaryNavy,
-                onChanged: (value) async {
-                  setState(() {
-                    _isCollab = value;
-                  });
-                  try {
-                    await _db.updateWallet(widget.wallet!.id, isCollab: value);
-                  } catch (e) {
-                    setState(() {
-                      _isCollab = !value;
-                    });
+                trailing: Switch(
+                  value: _isCollab,
+                  activeColor: ColorsPalet.primaryNavy,
+                  thumbColor: WidgetStateProperty.resolveWith(
+                    (states) {
+                      if (states.contains(WidgetState.disabled)) {
+                        return ColorsPalet.textSecondary.withValues(
+                          alpha: 0.5,
+                        );
+                      }
+                      return null;
+                    },
+                  ),
+                  trackColor: WidgetStateProperty.resolveWith(
+                    (states) {
+                      if (states.contains(WidgetState.disabled)) {
+                        return ColorsPalet.border;
+                      }
+                      return null;
+                    },
+                  ),
+                  onChanged: locked
+                      ? null
+                      : (value) async {
+                          if (!value &&
+                              !CollabRules.canDisableCollaboration(
+                                memberCount: _memberCount,
+                                pendingInvitationCount: 0,
+                              )) {
+                            if (mounted) {
+                              _toast(
+                                'Hapus semua anggota terlebih dahulu',
+                              );
+                            }
+                            return;
+                          }
+                          setState(() {
+                            _isCollab = value;
+                          });
+                          try {
+                            await _db.updateWallet(
+                              widget.wallet!.id,
+                              isCollab: value,
+                            );
+                          } catch (e) {
+                            setState(() {
+                              _isCollab = !value;
+                            });
 
-                    _toast('Gagal mengubah status dompet');
-                  }
-                },
+                            _toast('Gagal mengubah status dompet');
+                          }
+                        },
+                ),
               ),
               if (_isCollab) ...[
                 const SizedBox(height: 12),
