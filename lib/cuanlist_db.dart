@@ -316,7 +316,9 @@ class CuanlistDb {
       );
 
   Future<void> updateStatusNotif(String uid, String nUid) async {
-    await _personalNotification(uid).doc(nUid).update({'isRead': 'readed'});
+    await _personalNotification(uid)
+        .doc(nUid)
+        .update({'isRead': 'readed', 'readAt': FieldValue.serverTimestamp()});
   }
 
   Future<Wallet?> notifHistory(String transactionId) async {
@@ -326,7 +328,7 @@ class CuanlistDb {
       doc = await _transaction.doc(transactionId).get();
       data = doc.data();
     }
-  
+
     if (!doc.exists || data == null) return null;
 
     final walletId = data['WALLET_ID'] as String?;
