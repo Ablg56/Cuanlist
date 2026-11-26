@@ -33,9 +33,9 @@ class _PilihBankWidgetState extends State<PilihBankWidget> {
 
     _selectedBankId = widget.initialWalletId;
 
-    debugPrint('========== DEBUG PILIH BANK INIT ==========');
-    debugPrint('Initial Wallet ID : ${widget.initialWalletId}');
-    debugPrint('Selected Bank ID : $_selectedBankId');
+    // debugPrint('========== DEBUG PILIH BANK INIT ==========');
+    // debugPrint('Initial Wallet ID : ${widget.initialWalletId}');
+    // debugPrint('Selected Bank ID : $_selectedBankId');
   }
 
   @override

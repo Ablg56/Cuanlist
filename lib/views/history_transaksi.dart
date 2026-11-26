@@ -38,9 +38,9 @@ class _HistoryTransaksiState extends State<HistoryTransaksi> {
   void didUpdateWidget(covariant HistoryTransaksi oldWidget) {
     super.didUpdateWidget(oldWidget);
 
-    debugPrint('========== DEBUG HISTORY UPDATE ==========');
-    debugPrint('Old Wallet ID : ${oldWidget.initialWalletId}');
-    debugPrint('New Wallet ID : ${widget.initialWalletId}');
+    // debugPrint('========== DEBUG HISTORY UPDATE ==========');
+    // debugPrint('Old Wallet ID : ${oldWidget.initialWalletId}');
+    // debugPrint('New Wallet ID : ${widget.initialWalletId}');
 
     if (oldWidget.initialWalletId != widget.initialWalletId) {
       setState(() {
@@ -55,9 +55,9 @@ class _HistoryTransaksiState extends State<HistoryTransaksi> {
 
     _selectedWalletId = widget.initialWalletId;
 
-    debugPrint('========== DEBUG HISTORY INIT ==========');
-    debugPrint('Widget Initial Wallet ID : ${widget.initialWalletId}');
-    debugPrint('Selected Wallet ID : $_selectedWalletId');
+    // debugPrint('========== DEBUG HISTORY INIT ==========');
+    // debugPrint('Widget Initial Wallet ID : ${widget.initialWalletId}');
+    // debugPrint('Selected Wallet ID : $_selectedWalletId');
 
     final uid = userId;
 

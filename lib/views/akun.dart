@@ -31,7 +31,7 @@ class Akun extends StatelessWidget {
     if (user != null) {
       final token = user.getIdToken(true);
 
-      debugPrint('FIREBASE ID TOKEN: $token');
+      // debugPrint('FIREBASE ID TOKEN: $token');
     }
     // Auth guard akan mengalihkan ke /masuk kalau belum login.
     if (user == null) return const SizedBox.shrink();

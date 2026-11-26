@@ -32,7 +32,7 @@ class NotificationService {
     listenForegroundMessage();
 
     FirebaseMessaging.onMessageOpenedApp.listen((message) {
-      debugPrint('NOTIFICATION OPENED FROM BACKGROUND');
+      // debugPrint('NOTIFICATION OPENED FROM BACKGROUND');
       navigateFromData(message.data);
     });
 
@@ -54,13 +54,13 @@ class NotificationService {
 
     _initialized = true;
 
-    debugPrint('FULL FCM INITIALIZED');
+    // debugPrint('FULL FCM INITIALIZED');
   }
 
   static Future<void> getFCMToken({String? uid}) async {
     final token = await FirebaseMessaging.instance.getToken();
 
-    debugPrint('FCM TOKEN: $token');
+    // debugPrint('FCM TOKEN: $token');
 
     final userId = uid ?? FirebaseAuth.instance.currentUser?.uid;
 
@@ -71,7 +71,7 @@ class NotificationService {
     final snapshot = await userRef.get();
 
     if (!snapshot.exists) {
-      debugPrint('USER BELUM BOOTSTRAP, FCM TOKEN BELUM DISIMPAN');
+      // debugPrint('USER BELUM BOOTSTRAP, FCM TOKEN BELUM DISIMPAN');
       return;
     }
 
@@ -93,7 +93,7 @@ class NotificationService {
     _tokenListenerInitialized = true;
 
     FirebaseMessaging.instance.onTokenRefresh.listen((token) async {
-      debugPrint('FCM TOKEN UPDATED: $token');
+      // debugPrint('FCM TOKEN UPDATED: $token');
       await saveFCMToken(token);
     });
   }
@@ -104,10 +104,10 @@ class NotificationService {
     _messageListenerInitialized = true;
 
     FirebaseMessaging.onMessage.listen((RemoteMessage message) async {
-      debugPrint('FCM FOREGROUND DITERIMA');
-      debugPrint('TITLE: ${message.notification?.title}');
-      debugPrint('BODY: ${message.notification?.body}');
-      debugPrint('DATA: ${message.data}');
+      // debugPrint('FCM FOREGROUND DITERIMA');
+      // debugPrint('TITLE: ${message.notification?.title}');
+      // debugPrint('BODY: ${message.notification?.body}');
+      // debugPrint('DATA: ${message.data}');
 
       await showNativeNotification(message);
     });
@@ -121,8 +121,8 @@ class NotificationService {
       options: DefaultFirebaseOptions.currentPlatform,
     );
 
-    debugPrint('FCM BACKGROUND DITERIMA');
-    debugPrint('DATA: ${message.data}');
+    // debugPrint('FCM BACKGROUND DITERIMA');
+    // debugPrint('DATA: ${message.data}');
   }
 
   static Future<void> sendInvitationNotification(String invitationId) async {
@@ -150,8 +150,8 @@ class NotificationService {
       body: jsonEncode({'invitationId': invitationId}),
     );
 
-    debugPrint('RENDER STATUS: ${response.statusCode}');
-    debugPrint('RENDER RESPONSE: ${response.body}');
+    // debugPrint('RENDER STATUS: ${response.statusCode}');
+    // debugPrint('RENDER RESPONSE: ${response.body}');
 
     if (response.statusCode != 200) {
       throw Exception('Gagal mengirim notifikasi: ${response.body}');
@@ -188,10 +188,10 @@ class NotificationService {
         }),
       );
 
-      debugPrint('HISTORY STATUS: ${response.statusCode}');
-      debugPrint('HISTORY RESPONSE: ${response.body}');
+      // debugPrint('HISTORY STATUS: ${response.statusCode}');
+      // debugPrint('HISTORY RESPONSE: ${response.body}');
     } catch (e) {
-      debugPrint('HISTORY NOTIF ERROR: $e');
+      // debugPrint('HISTORY NOTIF ERROR: $e');
     }
   }
 

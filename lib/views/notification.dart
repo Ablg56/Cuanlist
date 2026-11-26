@@ -175,25 +175,6 @@ class _NotificationPageState extends State<NotificationPage> {
                       );
                     },
                   );
-                } else if (notif.type == 'transaction') {
-                  notifIcon = Icons.receipt_long;
-                  iconColor = status
-                      ? ColorsPalet.readedNotifMain
-                      : const Color(0xFF10B981);
-                  iconBgColor = status
-                      ? const Color(0xFFF1F5F9)
-                      : const Color(0xFFF0FDF4);
-                  titleText = 'Transaksi Baru';
-                  subtitleWidget = Text(
-                    'Seseorang baru saja menambahkan sesuatu',
-                    style: TextStyle(
-                      fontSize: 13,
-                      color: status
-                          ? ColorsPalet.readedNotifMain
-                          : ColorsPalet.textPrimary,
-                      fontWeight: status ? FontWeight.normal : FontWeight.w500,
-                    ),
-                  );
                 } else if (notif.type == 'reminder') {
                   notifIcon = Icons.notifications;
                   iconColor = status
@@ -214,7 +195,7 @@ class _NotificationPageState extends State<NotificationPage> {
                     ),
                   );
                 } else if (notif.type == 'history') {
-                  notifIcon = Icons.group_add;
+                  notifIcon = Icons.receipt_long;
                   iconColor = status
                       ? ColorsPalet.readedNotifMain
                       : const Color(0xFF10B981);
@@ -357,16 +338,16 @@ class _NotificationPageState extends State<NotificationPage> {
                       } else if (notif.type == 'history') {
                         final wallet = await _getwallet(notif.iDDetail);
 
-                        debugPrint('Wallet ID sebelum navigasi: ${wallet?.id}');
+                        // debugPrint('Wallet ID sebelum navigasi: ${wallet?.id}');
 
                         if (!mounted) return;
 
                         if (wallet == null) {
-                          debugPrint('Wallet tidak ditemukan!');
+                          // debugPrint('Wallet tidak ditemukan!');
                           return;
                         }
 
-                        debugPrint('Mengirim Extra: ${wallet.id}');
+                        // debugPrint('Mengirim Extra: ${wallet.id}');
 
                         appRouter.go(
                           Uri(
