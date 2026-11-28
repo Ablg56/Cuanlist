@@ -3,6 +3,7 @@ import 'package:firebase_auth/firebase_auth.dart';
 import 'package:flutter/material.dart';
 
 import '../cuanlist_db.dart';
+import '../history/history_summary.dart';
 import '../models.dart';
 import '../utils/transaksi_helper.dart';
 import '../palete/color_palet.dart';
@@ -244,11 +245,7 @@ class _HistoryTransaksiState extends State<HistoryTransaksi> {
                                   }
 
                                   final monthlyModels =
-                                      (monthlySnapshot.data ?? [])
-                                          .where(
-                                            (tx) => tx.type != TxType.transfer,
-                                          )
-                                          .toList();
+                                      monthlySnapshot.data ?? [];
                                   return _buildGroupedTransactions(
                                     context,
                                     filteredModels,
@@ -395,8 +392,8 @@ class _HistoryTransaksiState extends State<HistoryTransaksi> {
                     (_selectedWalletId == null || _selectedWalletId!.isEmpty) &&
                     (_selectedAlur == 3),
                 onTransactionTap: (transaction) {
-                context.pushNamed('edit-transaksi', extra: transaction);
-              },
+                  context.pushNamed('edit-transaksi', extra: transaction);
+                },
               );
             }),
         ],
@@ -405,11 +402,14 @@ class _HistoryTransaksiState extends State<HistoryTransaksi> {
   }
 
   Widget _buildMonthlySummary(List<HistCuanTransaction> transactions) {
-    final summary = TransactionHelper.ringkasanBulanIni(transactions);
+    final summary = monthlyTotals(
+      transactions,
+      selectedWalletId: _selectedWalletId,
+    );
 
-    final pemasukan = summary['pemasukan']!;
-    final pengeluaran = summary['pengeluaran']!;
-    final surplus = summary['surplus']!;
+    final pemasukan = summary.income;
+    final pengeluaran = summary.expense;
+    final surplus = summary.net;
 
     final now = DateTime.now();
 

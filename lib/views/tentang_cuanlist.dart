@@ -4,7 +4,7 @@ import 'package:flutter/services.dart';
 import '../palete/color_palet.dart';
 
 // TODO: ganti dengan data asli.
-const _versi = 'v2.4.1 (Build 1084) • Okt 2026';
+const _versi = 'v1.0 • Nov 2026';
 const _linkKomunitas = 'https://t.me/cuanlist';
 
 BoxDecoration _kartu() => BoxDecoration(

@@ -150,7 +150,7 @@ class Akun extends StatelessWidget {
                   const SizedBox(height: 14),
                   const Center(
                     child: Text(
-                      'Cuanlist Indonesia • Versi 2.4.0 (Build 984A)',
+                      'Cuanlist Indonesia • Versi 1.0',
                       style: TextStyle(
                         fontSize: 12,
                         color: ColorsPalet.textSecondary,
