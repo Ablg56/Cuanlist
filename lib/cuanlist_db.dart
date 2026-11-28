@@ -321,6 +321,57 @@ class CuanlistDb {
         .update({'isRead': 'readed', 'readAt': FieldValue.serverTimestamp()});
   }
 
+  Future<void> updateNotifStatusFromData(
+    String uid,
+    Map<String, dynamic> data,
+  ) async {
+    final type = data['type']?.toString();
+
+    if (type == null) return;
+
+    final notifRef = FirebaseFirestore.instance
+        .collection('users')
+        .doc(uid)
+        .collection('notification');
+
+    Query query = notifRef.where('type', isEqualTo: type);
+
+    if (type == 'invitation') {
+      final invitationId = data['invitationId']?.toString();
+
+      if (invitationId == null) return;
+
+      query = query.where('iDDetail', isEqualTo: invitationId);
+    } else if (type == 'history') {
+      final transactionId = data['transactionId']?.toString();
+
+      if (transactionId == null) return;
+
+      query = query.where('iDDetail', isEqualTo: transactionId);
+    } else if (type == 'reminder') {
+      final archiveId = data['archiveId']?.toString();
+
+      if (archiveId == null) return;
+
+      query = query.where('archiveId', isEqualTo: archiveId);
+    } else {
+      return;
+    }
+
+    final snapshot = await query.limit(1).get();
+
+    if (snapshot.docs.isEmpty) {
+      return;
+    }
+
+    final doc = snapshot.docs.first;
+
+    await doc.reference.update({
+      'isRead': 'readed',
+      'readAt': FieldValue.serverTimestamp(),
+    });
+  }
+
   Future<Wallet?> notifHistory(String transactionId) async {
     var doc = await _transaction.doc(transactionId).get();
     var data = doc.data();
