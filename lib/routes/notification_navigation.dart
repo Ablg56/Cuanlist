@@ -1,21 +1,33 @@
 import 'package:firebase_auth/firebase_auth.dart';
 
+import '../cuanlist_db.dart';
+
 import 'dart:developer';
 
 import 'package:firebase_messaging/firebase_messaging.dart';
 import 'package:flutter/material.dart';
 import 'package:go_router/go_router.dart';
 
-// Impor file router Anda tempat rootNavigatorKey didefinisikan
 import 'app_router.dart';
 
 import 'package:flutter/widgets.dart';
 
 import 'app_router.dart';
 
+final CuanlistDb _db = CuanlistDb();
+
 Future<void> navigateFromData(Map<String, dynamic> data) async {
-  // tunggu auth siap supaya redirect router tidak membuang navigasi
   await FirebaseAuth.instance.authStateChanges().first;
+
+  final user = FirebaseAuth.instance.currentUser;
+
+  if (user == null) return;
+
+  try {
+    await _db.updateNotifStatusFromData(user.uid, data);
+  } catch (e) {
+    debugPrint('Gagal update status notifikasi: $e');
+  }
 
   WidgetsBinding.instance.addPostFrameCallback((_) {
     final type = data['type'];
