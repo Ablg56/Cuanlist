@@ -19,6 +19,7 @@ import '../views/laporan_widgets/currency_formatter.dart';
 import 'widget/appbar_beranda.dart';
 
 import 'dart:async';
+import 'dart:math';
 
 class Beranda extends StatefulWidget {
   const Beranda({super.key});
@@ -455,13 +456,15 @@ class _BerandaState extends State<Beranda> {
       child: ClipRRect(
         borderRadius: BorderRadius.circular(18),
         child: Image.asset(
-          'assets/images/banner_beranda.png',
+          'assets/images/banner_beranda.webp',
           width: double.infinity,
           fit: BoxFit.fitWidth,
-          cacheWidth:
-              (MediaQuery.of(context).size.width *
-                      MediaQuery.of(context).devicePixelRatio)
-                  .round(),
+          cacheWidth: min(
+            1200,
+            (MediaQuery.of(context).size.width *
+                    MediaQuery.of(context).devicePixelRatio)
+                .round(),
+          ),
           gaplessPlayback: true,
           semanticLabel: 'Banner Cuanlist: mulai transaksi',
           errorBuilder: (context, error, stackTrace) {
