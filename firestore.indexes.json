@@ -77,19 +77,41 @@
         }
       ]
     },
+
     {
       "collectionGroup": "notification",
       "queryScope": "COLLECTION_GROUP",
       "fields": [
-        { "fieldPath": "isRead", "order": "ASCENDING" },
-        { "fieldPath": "readAt", "order": "ASCENDING" }
+        {
+          "fieldPath": "archiveId",
+          "order": "ASCENDING"
+        },
+        {
+          "fieldPath": "type",
+          "order": "ASCENDING"
+        },
+        {
+          "fieldPath": "__name__",
+          "order": "ASCENDING"
+        }
       ]
     }
   ],
+
   "fieldOverrides": [
     {
       "collectionGroup": "reminders",
       "fieldPath": "active",
+      "indexes": [
+        {
+          "order": "ASCENDING",
+          "queryScope": "COLLECTION_GROUP"
+        }
+      ]
+    },
+    {
+      "collectionGroup": "notification",
+      "fieldPath": "archiveId",
       "indexes": [
         {
           "order": "ASCENDING",
